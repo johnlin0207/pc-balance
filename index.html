@@ -528,7 +528,7 @@ const I18N = {
     c_cpu:'处理器', c_cpu_h:'CPU', c_gpu:'显卡', c_gpu_h:'GPU', c_ram:'内存', c_ram_h:'RAM',
     c_ssd:'硬盘', c_ssd_h:'固态 / 机械',
     f_brand:'品牌', f_model:'型号', f_tdp:'标称功耗', unit_mts:'MT/s',
-    combo_ph:'搜索型号…', combo_none:'没有匹配的型号', ref_cpu:'CPU 匹配值', need_mark:'CPU 匹配值',
+    combo_ph:'搜索型号…', combo_none:'没有匹配的型号', ref_cpu:'CPU 匹配值', need_mark:'CPU 匹配值', raster:'光栅',
     theme_to_dark:'切换到深色', theme_to_light:'切换到浅色', tdp_note:'仅展示，不计入评分',
     f_type:'类型', f_freq:'频率', f_chan:'通道', f_size:'容量',
     f_iface:'接口', f_rd:'读取速度', f_wr:'写入速度', f_ifacemax:'这个接口最快',
@@ -645,7 +645,7 @@ const I18N = {
     c_cpu:'Processor', c_cpu_h:'CPU', c_gpu:'Graphics card', c_gpu_h:'GPU', c_ram:'Memory', c_ram_h:'RAM',
     c_ssd:'Storage', c_ssd_h:'SSD / HDD',
     f_brand:'Brand', f_model:'Model', f_tdp:'Rated power', unit_mts:'MT/s',
-    combo_ph:'Search model…', combo_none:'No matching model', ref_cpu:'CPU-matched value', need_mark:'CPU-matched value',
+    combo_ph:'Search model…', combo_none:'No matching model', ref_cpu:'CPU-matched value', need_mark:'CPU-matched value', raster:'Raster',
     theme_to_dark:'Switch to dark', theme_to_light:'Switch to light', tdp_note:'shown for reference only, not scored',
     f_type:'Type', f_freq:'Speed', f_chan:'Channels', f_size:'Capacity',
     f_iface:'Interface', f_rd:'Read speed', f_wr:'Write speed', f_ifacemax:'Interface max',
@@ -744,7 +744,7 @@ const I18N = {
     c_cpu:'CPU', c_cpu_h:'CPU', c_gpu:'グラフィックボード', c_gpu_h:'GPU', c_ram:'メモリ', c_ram_h:'RAM',
     c_ssd:'ストレージ', c_ssd_h:'SSD / HDD',
     f_brand:'メーカー', f_model:'型号', f_tdp:'定格電力', unit_mts:'MT/s',
-    combo_ph:'型号を検索…', combo_none:'該当する型号がありません', ref_cpu:'CPU適合値', need_mark:'CPU適合値',
+    combo_ph:'型号を検索…', combo_none:'該当する型号がありません', ref_cpu:'CPU適合値', need_mark:'CPU適合値', raster:'ラスタ',
     theme_to_dark:'ダークに切替', theme_to_light:'ライトに切替', tdp_note:'表示のみ、スコアには含まれません',
     f_type:'種類', f_freq:'動作周波数', f_chan:'チャンネル', f_size:'容量',
     f_iface:'インターフェース', f_rd:'読み込み速度', f_wr:'書き込み速度', f_ifacemax:'この規格の上限',
@@ -1187,6 +1187,11 @@ const CPU_CAP_REF = 1.161;
    → 帧率 ≈ 指数 / 78 × 78 = 指数本身，即"1 点指数 ≈ 1 FPS @2K高画质"
    帧率 = GPU指数 × 78 / (78 × 分辨率系数 × 画质系数)，再受 CPU 帧率上限约束 */
 const ANCHOR = 78;                                 // 参考显卡指数（RTX 3070）
+const TS_ANCHOR = 13647;                           // RTX 3070 的 3DMark Time Spy 显卡分（光栅性能）
+/* 下拉里显示的「绝对理论性能跑分」= 3DMark Time Spy 显卡分。
+   库中存的是折算指数（锚定 3070 = 78），反算回原始分即可：
+   TimeSpy = 指数 ÷ 78 × 13647 */
+const tsScore = idx => Math.round(idx / ANCHOR * TS_ANCHOR);
 const ANCHOR_FPS = 78;                             // 该显卡在 2K/高画质/3A 的帧率
 const QUALITY_FPS = {low:0.55, mid:0.78, high:1.00, ultra:1.28};   // 画质折算（越大越吃性能）
 /* 各档画质下 CPU 能提供的帧率上限（按 CPU 指数 100 归一） */
@@ -2302,7 +2307,7 @@ makeCombo('cpu', 'cpuModel', 'cpuSearch', 'cpuList',
   it => cpuSpec(it[3]));
 makeCombo('gpu', 'gpuModel', 'gpuSearch', 'gpuList',
   () => GPU_DB[state.gpuBrand],
-  it => it[2] + 'W');
+  it => t('raster') + ' ' + tsScore(it[1]));
 $('cpuSearch').placeholder = t('combo_ph');
 $('gpuSearch').placeholder = t('combo_ph');
 
