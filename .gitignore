@@ -1,3 +1,6 @@
 .DS_Store
 .idea/
 .vscode/
+
+# 本地记忆目录，永不提交（用户明确要求）
+.kunlunxiaozhi/
