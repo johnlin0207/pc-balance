@@ -85,6 +85,8 @@
   .tier-lab{font-size:11.5px;color:var(--txt3);}
   .tier-lab i{font-style:normal;opacity:.7;}
   /* 子项区小标题：说明"水平"这个数字怎么读 */
+  /* 范围条：浅色底表示可接受范围，亮色条表示实际值落在哪 */
+  .track.range{background:linear-gradient(90deg,#1a222c 0%,#26303c 12%,#26303c 88%,#1a222c 100%);}
   .sub-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:14px 0 2px;flex-wrap:wrap;}
   @media(max-width:560px){.sub-head{flex-direction:column;align-items:flex-start;gap:2px;}.sub-head em{text-align:left;}}
   .sub-head span{font-size:11.5px;color:var(--txt2);font-weight:600;}
@@ -469,7 +471,8 @@ const I18N = {
     // 子项
     n_cpu:'处理器', n_gpu:'显卡', n_ram:'内存', n_ssd:'硬盘',
     level:'水平 {n}', read:'读 {n} MB/s',
-    match:'匹配', drag:'拖后腿', underuse:'用不满', not_judged:'不参与判定',
+    match:'匹配', drag:'拖后腿', underuse:'用不满', not_judged:'不参与判定', is_ref:'基准',
+    need_by_gpu:'显卡要求 {lo} ~ {hi}（理想 {need}）', need_by_cpu:'CPU 要求 {lo} ~ {hi}（理想 {need}）',
     cpu_bench_hi:'跑分 {mt} · 游戏 {g}（大缓存加成，游戏帧数比跑分更高）',
     cpu_bench_lo:'跑分 {mt} · 游戏 {g}（核数多，但游戏用不上）',
     ssd_notin:'不参与均衡判定（实测不影响帧数）',
@@ -492,6 +495,10 @@ const I18N = {
     f2t:'难以达标', f2d:'需要降分辨率、降画质或开启超分才能达标',
     f1t:'远低于目标', f1d:'这台机器的定位与目标帧率不在同一档，建议重设目标',
     // 建议
+    tip_cpu_low:'<b>CPU 低于这块显卡的要求</b>：显卡要 {lo}~{hi}，当前只有 {cur}。在 {res} 下处理器会先成为瓶颈，显卡性能发挥不出来。',
+    tip_cpu_high:'<b>CPU 高于这块显卡的要求</b>：显卡只要 {lo}~{hi}，当前已达 {cur}。多花的钱换不到帧数，把预算向显卡倾斜更划算。',
+    tip_mem_low:'<b>内存低于这颗 CPU 的要求</b>：CPU 要 {lo}~{hi}，当前只有 {cur}。内存带宽会卡住处理器，升级内存比换 CPU 更划算。',
+    tip_mem_high:'<b>内存高于这颗 CPU 的要求</b>：CPU 只要 {lo}~{hi}，当前已达 {cur}。再往上的内存几乎用不满。',
     tip_short_gpu:'在 {res} 下显卡最先成为瓶颈，帧数会受限',
     tip_short_cpu:'处理器明显跟不上其他部件的水平',
     tip_short_oth:'它是三项中偏离重心最远的一项，整机的实际发挥被它压住',
@@ -512,6 +519,7 @@ const I18N = {
     pen_cpuover:'CPU 约为显卡需求的 {n} 倍，游戏场景处理器明显过剩',
     pen_chan:'内存单通道运行：实测双通道在中高端平台能多 16~26% 帧数，1% 低帧差距更大',
     pen_ddr3:'现代 CPU 搭配 DDR3，平台严重不匹配',
+    pen_platform:'{got} 平台装不上：这颗 CPU 只支持 {need}，内存插槽不通用',
     pen_ddr4low:'高端 CPU 搭配 DDR4 低频内存，带宽跟不上',
     pen_hdd:'机械硬盘做系统盘：随机读写差两个数量级，加载比 SATA SSD 慢 73%',
     pen_sata:'高端平台用 SATA SSD：加载比 NVMe 慢 2~8 秒，帧数无差别，但大文件读写明显拖后腿',
@@ -572,7 +580,8 @@ const I18N = {
     goalline:'(target {n})',
     n_cpu:'Processor', n_gpu:'Graphics card', n_ram:'Memory', n_ssd:'Storage',
     level:'Level {n}', read:'Read {n} MB/s',
-    match:'Matched', drag:'Holding it back', underuse:'Underused', not_judged:'not scored',
+    match:'Matched', drag:'Holding it back', underuse:'Underused', not_judged:'not scored', is_ref:'reference',
+    need_by_gpu:'GPU wants {lo} ~ {hi} (ideal {need})', need_by_cpu:'CPU wants {lo} ~ {hi} (ideal {need})',
     cpu_bench_hi:'Benchmark {mt} · gaming {g} (large cache: games run better than its benchmark suggests)',
     cpu_bench_lo:'Benchmark {mt} · gaming {g} (many cores, but games cannot use them)',
     ssd_notin:'Not counted toward balance (measured: no effect on FPS)',
@@ -592,6 +601,10 @@ const I18N = {
     f3t:'Close', f3d:'Playable in most scenes; big fights will drop below target',
     f2t:'Falls short', f2d:'Lower resolution, quality or enable upscaling to hit it',
     f1t:'Far below target', f1d:'This build sits in a different class than your target — reconsider the goal',
+    tip_cpu_low:'<b>CPU is below what this GPU needs</b>: the GPU wants {lo}~{hi}, yours is {cur}. At {res} the processor becomes the bottleneck first and the GPU cannot reach its potential.',
+    tip_cpu_high:'<b>CPU is above what this GPU needs</b>: the GPU only wants {lo}~{hi}, yours reaches {cur}. The extra money buys no frames — shift it toward the GPU.',
+    tip_mem_low:'<b>Memory is below what this CPU needs</b>: the CPU wants {lo}~{hi}, yours is {cur}. Memory bandwidth is capping the processor; upgrading RAM pays off more than a new CPU.',
+    tip_mem_high:'<b>Memory is above what this CPU needs</b>: the CPU only wants {lo}~{hi}, yours reaches {cur}. Faster memory would go largely unused.',
     tip_short_gpu:'at {res} the graphics card becomes the bottleneck first, capping frame rate',
     tip_short_cpu:'the processor is clearly behind the other parts',
     tip_short_oth:'it is the part furthest from the system average and caps what the rest can do',
@@ -611,6 +624,7 @@ const I18N = {
     pen_cpuover:'The CPU is {n}× what the graphics card needs — clearly over-specified for gaming',
     pen_chan:'Single-channel memory: measured, dual channel gives 16–26% more FPS on mid-to-high builds, with a bigger gap in 1% lows',
     pen_ddr3:'A modern CPU paired with DDR3 — a badly mismatched platform',
+    pen_platform:'{got} will not fit: this CPU only supports {need}, and the slots are not compatible',
     pen_ddr4low:'A high-end CPU on low-speed DDR4 — memory bandwidth is holding it back',
     pen_hdd:'HDD as the system drive: random I/O is two orders of magnitude worse, and loading is ~73% slower than a SATA SSD',
     pen_sata:'SATA SSD on a high-end build: loading is 2–8 s slower than NVMe. FPS is identical, but large file work suffers',
@@ -667,7 +681,8 @@ const I18N = {
     goalline:'（目標 {n}）',
     n_cpu:'CPU', n_gpu:'グラフィックボード', n_ram:'メモリ', n_ssd:'ストレージ',
     level:'レベル {n}', read:'読込 {n} MB/s',
-    match:'適正', drag:'足を引っ張っている', underuse:'持て余している', not_judged:'判定対象外',
+    match:'適正', drag:'足を引っ張っている', underuse:'持て余している', not_judged:'判定対象外', is_ref:'基準',
+    need_by_gpu:'GPUの要求 {lo} 〜 {hi}（理想 {need}）', need_by_cpu:'CPUの要求 {lo} 〜 {hi}（理想 {need}）',
     cpu_bench_hi:'ベンチ {mt} · ゲーム {g}（大容量キャッシュにより、ベンチ以上のゲーム性能）',
     cpu_bench_lo:'ベンチ {mt} · ゲーム {g}（コア数は多いが、ゲームでは使い切れない）',
     ssd_notin:'バランス判定には含みません（実測でFPSに影響なし）',
@@ -687,6 +702,10 @@ const I18N = {
     f3t:'ほぼ達成', f3d:'多くの場面でプレイ可能。大きな戦闘では目標を下回ります',
     f2t:'達成困難', f2d:'解像度・画質を下げるか、超解像を有効にしてください',
     f1t:'目標に遠く及ばず', f1d:'この構成と目標FPSは別のクラスです。目標を見直しましょう',
+    tip_cpu_low:'<b>CPUがGPUの要求を下回っています</b>：GPUは {lo}~{hi} を要求しますが、現在は {cur} です。{res} ではCPUが先にボトルネックになり、GPUの性能を発揮できません。',
+    tip_cpu_high:'<b>CPUがGPUの要求を上回っています</b>：GPUは {lo}~{hi} で十分ですが、現在は {cur} です。追加の出費に見合うFPSは得られません。予算をGPUに回す方が得です。',
+    tip_mem_low:'<b>メモリがCPUの要求を下回っています</b>：CPUは {lo}~{hi} を要求しますが、現在は {cur} です。メモリ帯域がCPUの足を引っ張ります。',
+    tip_mem_high:'<b>メモリがCPUの要求を上回っています</b>：CPUは {lo}~{hi} で十分ですが、現在は {cur} です。これ以上速いメモリはほぼ使い切れません。',
     tip_short_gpu:'{res} ではグラフィックボードが最初にボトルネックになり、FPSが頭打ちになります',
     tip_short_cpu:'CPUが他のパーツに明らかに追いついていません',
     tip_short_oth:'3つの中で全体平均から最も離れているパーツで、全体の性能を制限しています',
@@ -706,6 +725,7 @@ const I18N = {
     pen_cpuover:'CPUはグラフィックボードの要求の {n} 倍。ゲーム用途では明らかに過剰です',
     pen_chan:'メモリがシングルチャンネル：実測では、ミドル〜ハイエンド構成でデュアルチャンネルにするとFPSが16〜26%向上し、1%低フレームの差はさらに大きくなります',
     pen_ddr3:'最新CPUにDDR3。プラットフォームの世代が著しくずれています',
+    pen_platform:'{got} は装着できません：このCPUは {need} 専用で、スロットに互換性がありません',
     pen_ddr4low:'ハイエンドCPUに低速DDR4。メモリ帯域が足を引っ張っています',
     pen_hdd:'システムドライブがHDD：ランダムI/Oが2桁違い、ロードはSATA SSDより約73%遅くなります',
     pen_sata:'ハイエンド構成にSATA SSD：ロードはNVMeより2〜8秒遅れます。FPSは同じですが、大容量ファイルの扱いで劣ります',
@@ -904,6 +924,16 @@ const CPU_DB = {
    存结构化数据只需翻译 6 个片段，改一处全表生效。
      c=核数  t=线程数  gen=Intel 代数  oc=可超频  big=大缓存版  bin=官方特挑
      z=Zen 架构(1..6 对应 Zen/Zen+/Zen2..Zen5)  x3d=3D缓存  launch=首发  al=Arrow Lake */
+/* CPU 支持的内存代际：4=DDR4、5=DDR5、0=两者都支持（12~14 代酷睿看主板）。
+   用于算「这颗 CPU 需要什么级别的内存」——DDR4 与 DDR5 平台的带宽基准完全不同。 */
+function cpuDdr(sp){
+  if (!sp || typeof sp !== 'object') return 4;
+  if (sp.al) return 5;                        // Arrow Lake 只支持 DDR5
+  if (sp.z) return sp.z >= 5 ? 5 : 4;         // Zen4/Zen5 只支持 DDR5
+  if (sp.gen) return sp.gen >= 12 ? 0 : 4;    // 8~11 代 DDR4，12 代起两者都支持
+  return 0;   // 规格里没写 gen 的 Intel 条目都是 12~14 代（名字已含代数），DDR4/DDR5 皆可
+}
+
 function cpuSpec(sp){
   if (!sp || typeof sp !== 'object') return String(sp || '');
   const parts = [];
@@ -1093,6 +1123,35 @@ function ssdIndex(bus, read, write){
   return Math.max(3, Math.min(96, 52 + t * 38));
 }
 
+/* 各代内存的最高档水平（范围模型的上限用）。
+   上限定为"市场顶端"而不是"理想值 × 系数"：内存只要不低于下限就不会拖累性能，
+   往上堆到顶也只是花冤枉钱，不该按比例重罚。 */
+const MEM_TOP = {
+  ddr3: memIndex('ddr3', 2133, 2),
+  ddr4: memIndex('ddr4', 4800, 2),
+  ddr5: memIndex('ddr5', 8000, 2)
+};
+
+/* 范围匹配的单项惩罚（分段线性）：
+     d    = |log2(实际 / 理想)|        偏离理想多少个"2 倍档"
+     band = 理想值到上限（或下限）的档数
+     带内：loss = d × 0.35            宽松
+     带外：loss = band×0.35 + (d−band) × 1.40   陡峭（4 倍）
+   带内仍扣分，所以"越偏离均衡得分越低"成立；带外陡降，对应"明显拖累/明显过剩"。 */
+function bandLoss(actual, need, lo, hi){
+  const r = actual / Math.max(1e-6, need);
+  const d = Math.abs(Math.log2(Math.max(1e-6, r)));
+  const band = r >= 1 ? Math.log2(Math.max(1.0001, hi / need)) : Math.log2(Math.max(1.0001, need / lo));
+  const over = Math.max(0, d - band);
+  return {
+    d, band, over,
+    loss: d * 0.35 + over * 1.40,
+    side: r >= 1 ? 'over' : 'under',
+    inBand: over <= 0,
+    ratio: r
+  };
+}
+
 /* =========================================================
    3. 核心评分
    ========================================================= */
@@ -1139,47 +1198,44 @@ function evaluate(c){
     {key:'ssd', name:t('n_ssd'), i:ssd,     w:W.ssd}
   ];
 
-  /* ---------- 核心思路（v6：标尺统一 + 偏离度直接扣分）----------
+  /* ---------- 核心思路（v9：范围匹配）----------
 
      【两个读数，互不干扰】
-     均衡度     = "配得搭不搭"：CPU / 显卡 / 内存三者的性能指数是否处在同一个水平上。
+     均衡度     = "配得搭不搭"：显卡要的 CPU、CPU 要的内存，是否落在可接受范围内。
      整机绝对性能 = "它能跑多快"：截断掉远超场景需求的堆料后，四项（含硬盘）的几何平均水平。
      一台配得很搭的 i3-12100F + 3050，绝对性能低但均衡度可以很高；
-     一台 14900KS + 3070，绝对性能不低但均衡度极差。两者刻意不做任何加权拼合，
+     一台 14900KS + 3070，绝对性能不低但均衡度很差。两者刻意不做任何加权拼合，
      否则"贵"会混进"搭"，用户就没法单独判断自己那笔钱花得对不对。
 
-     【用户到底想要什么】
-     他要判断"这套搭配合不合理"——不是"这机器强不强"。
-     所以均衡度只回答：CPU / 显卡 / 内存是不是处在同一个性能水平上。
+     【为什么不用"同一维度叠加"】
+     v6~v8 一直把 CPU / 显卡 / 内存压到同一把尺子上再比"偏离重心"。
+     这在边界必然失真：显卡 Time Spy 跨度 13.75×，CPU 游戏指数只有 2.66×，
+     于是 RTX 5090 配最强的 9800X3D 仍显示"显卡用不满 +134%、CPU 内存都拖后腿"。
+     v8.3 靠幂次压缩（gpu^0.263）把高端压平，但那仍是把物理量硬凑到同量纲，
+     压缩系数取多少全凭经验，边界处照样出问题——用户指出"容易出现边界情况严重失真"。
+
+     【v9 = 范围匹配】
+     不问"三项是否在同一水平"，而是问两个有物理意义的问题：
+       ① 这块显卡需要什么级别的 CPU？（显卡越强，需要的 CPU 越高）
+       ② 这颗 CPU 需要什么级别的内存？（平台 DDR4/DDR5 与档次共同决定）
+     每个关系给出"理想值 + 可接受范围"：
+       低于下限 → 明显拖累（性能问题）
+       高于上限 → 明显过剩（钱花错方向）
+     惩罚分段：带内 0.35/档（宽松），带外 1.40/档（4 倍陡峭）。
+     带内仍按偏离度扣分，"越偏离均衡得分越低"依然成立，只是不会出现断崖。
+
+     【保留判据 B2】它衡量"预算错配"（CPU 多线程能力 vs 显卡吞吐量），
+     不属于性能匹配，但用户明确说过 14900KS+3070 就是配错方向，所以保留。
 
      【历史弯路，留档避免重犯】
      v1 以加权平均为基准 → 升级任一单件抬高基准 → 其他件被判欠配 → 总分反降。
-        用户实测 2666 分 > 3200 分，升级内存反被扣分。硬伤。
      v2 改以最弱件为锚点 → 锚点若不在被升级那件上，升级只增加"富余" → 同样扣分。
-     v3 用"其余部件重心"比较 → 单调性修好，但参数越叠越多，每调一个崩一处，不可解释。
-     v4 用"供需比区间"判定 → 单调性好、办公核显也正确，但漏掉一类情况：
-        14900KS(160) + 3070(78) 的重心被 CPU 拉高到 98，其余三件反而"都在区间内"，
-        只剩 CPU 略超 → 只扣 1.4%，判成"比较均衡"。可它明显是一套极不搭的配置。
-     v5 给 CPU/GPU 与 内存/硬盘 各设一套区间（0.72~1.55 / 0.62~2.20）→
-        内存/硬盘的宽容区间把"接近程度"这件事完全掩盖掉了：
-        硬盘 75、内存 89（相差 18%）都落在区间内，判成 100 分满分。用户当场指出不对。
-      v6 = 现在这一版：先统一标尺，再按偏离度直接扣分（见下）。
-
-     【v6 的两个前提】
-     一、标尺必须统一。内存/硬盘的指数要落在 CPU/GPU 的中位数附近，
-         否则"偏离重心"这个说法本身就不成立（v5 的 DDR4-2666 双通 = 89 > RTX3070 = 78）。
-     二、不能有死区。只要设了"区间内不罚"，就必然出现"差得很远却是满分"。
-
-     【判据】
-     判据 A —— 每个部件按偏离重心的档数直接扣分：
-        dev = log2(该件 / 重心)。短板侧 pen = |dev| × 1.30，富余侧 pen = dev × 0.45。
-        回答"哪一件离整体最远、远了多少"。没有死区，也没有"越界才突然开罚"的台阶。
-     判据 B —— 整机落差 span = CPU/GPU 中最强 / 最弱：
-        同档搭配的 span 通常在 1.3~1.8×；超过约 1.95~3.2×（随档位放宽）算两极分化。
-        回答"算力隔了几档"——判据 A 会被重心拖住的情况由它兜住。
-     判据 B2 —— CPU 单侧突出，且方向不对称：CPU 溢出重罚（钱花错方向），GPU 溢出免罚。
-
-     最终损失 = max(A, B, B2)，三者都随失衡程度单调上升。
+     v3 用"其余部件重心"比较 → 单调性修好，但参数越叠越多，每调一个崩一处。
+     v4 用"供需比区间"判定 → 漏掉 14900KS+3070（重心被 CPU 拉高，其余三件"都在区间内"）。
+     v5 给 CPU/GPU 与 内存/硬盘 各设一套区间 → 硬盘 75、内存 89 相差 18% 却判 100 分满分。
+     v6~v8 统一标尺 + 偏离重心 → 高端显卡必然显示其他部件拖后腿（跨度差 5 倍）。
+     v8.3 幂次压缩 → 缓解但边界仍失真。
+     v9 范围匹配 = 现在这一版。
   ---------- */
 
   // 整机"够用的性能上限"：仅用于绝对性能计算（防堆料刷分），不参与均衡度
@@ -1212,17 +1268,35 @@ function evaluate(c){
   // 标记参与判定的项：办公模式下显卡不进 judge，渲染时要显示成"不参与"而不是"拖后腿"
   items.forEach(it => { it.judged = judge.indexOf(it) >= 0; });
 
-  /* ---- 重心 gm ----
-     重心 = 参与判定的各项指数的加权几何平均（权重来自使用场景）。
-     几何平均而非算术：搭配的本质是"相对关系"，72 vs 78 是 1.08 倍；
-     算术平均会把 14900KS(161)+3070(78) 的重心停在 119，看不出 3070 已经落后一档。 */
+  /* =========================================================
+     v9 范围匹配模型（用户方案）
+     =========================================================
+     【为什么推翻"同一维度叠加"】
+     v6~v8 一直把 CPU / 显卡 / 内存压到同一把尺子上再比"偏离重心"。
+     这在边界必然失真：显卡 Time Spy 跨度 13.75×，CPU 游戏指数只有 2.66×，
+     于是 RTX 5090 配最强的 9800X3D 仍显示"显卡用不满 +134%、CPU 内存都拖后腿"。
+     靠幂次压缩（gpu^0.263）能把高端压平，但那是把物理量硬凑到同量纲，
+     压缩系数取多少全凭经验，边界处照样出问题。
+
+     【改成什么】
+     不再问"三项是否在同一水平"，而是问两个有物理意义的问题：
+       ① 这块显卡需要什么级别的 CPU？——显卡越强，需要的 CPU 越高
+       ② 这颗 CPU 需要什么级别的内存？——平台（DDR4/DDR5）与档次共同决定
+     每个关系算出一个"理想值"和一个"可接受范围"：
+       低于下限 → 明显拖累（性能问题）
+       高于上限 → 明显过剩（钱花错方向）
+     惩罚分段：带内斜率 0.35/档（宽松），带外 1.40/档（4 倍陡峭）。
+     带内仍按偏离度扣分，所以"越偏离均衡得分越低"依然成立，只是不会出现
+     "只差 3% 就从 100 掉到 60"这种断崖。
+
+     【两种关系的权重】
+     显卡→CPU 0.65（决定帧数上限），CPU→内存 0.35（影响的是 CPU 喂数据的效率）。
+     内存与显卡之间没有直接物理关系，不单独判定。
+
+     【保留判据 B2】它衡量的是"预算错配"（CPU 多线程能力 vs 显卡吞吐量），
+     不属于性能匹配，但用户明确说过 14900KS+3070 这种就是配错方向，所以保留。 */
+
   const core = judge.filter(it => it.key === 'cpu' || it.key === 'gpu');
-  let cw = 0, clog = 0;
-  judge.forEach(it => {
-    cw += it.w;
-    clog += it.w * Math.log(Math.max(1, it.i));
-  });
-  const gm = Math.exp(clog / Math.max(0.001, cw));
 
   // ---- 整机绝对性能（副指标）：用截断后的全部部件，防止 5090 配 1080p 把分数刷高 ----
   let wSumAll = 0, logSumAll = 0;
@@ -1233,95 +1307,51 @@ function evaluate(c){
   const gmUse = Math.exp(logSumAll / Math.max(0.001, wSumAll));
   const absLevel = Math.min(1, Math.log10(1 + gmUse / 12) / Math.log10(1 + 120 / 12));
 
-  /* ==== 判据 A：偏离度直接扣分 ====
-     均衡度的本义就是"各项离重心有多近"。所以不做"越界才罚"的区间判定，
-     而是每一份偏离都计入——只是短板侧比富余侧更敏感（缺料比堆料更伤体验）。
+  /* ---- 关系①：显卡需要什么级别的 CPU ----
+     cpuNeed 用经验配对反推：3070(78) ↔ i5-13490F 游戏指数 72；5090(275) ↔ 9800X3D 的 101。
+     即 cpuNeed = 26.71 × gpuEff^0.2630 ÷ 1.161（1.161 是 CPU_CAP_REF 换算系数）。
+     下限 ×0.78：低于此，CPU 明显喂不动显卡；上限 ×1.40：高于此，CPU 明显过剩。 */
+  /* 注意单位：UI 显示的 CPU「水平」是 cpu.eff（= 游戏指数 × CPU_CAP_REF），
+     所以范围也要乘上同一个系数，否则会出现"水平 111 但范围写 56~101"的量纲错位。
+     乘常数不改变比值，loss 数值完全不变，只统一显示单位。 */
+  const cpuGame = cpu.gameRaw;
+  const cpuNeedGame = 26.71 * Math.pow(Math.max(1, gpuEff), 0.2630) / 1.161;
+  const cpuNeed = cpuNeedGame * CPU_CAP_REF;
+  const cpuLo = cpuNeed * 0.78, cpuHi = cpuNeed * 1.40;
+  const bCpu = bandLoss(cpu.eff, cpuNeed, cpuLo, cpuHi);
 
-       偏离 d = log2( r )， r = 该件 / 重心      （d 的单位是"2 倍档"）
-       短板侧（r < 1）：pen = |d| × 1.30
-       富余侧（r > 1）：pen =  d  × 0.45
+  /* ---- 关系②：CPU 需要什么级别的内存 ----
+     平台基准：DDR4 取 76（DDR4-3200），DDR5 取 96（DDR5-6000）。
+     再按 CPU 游戏指数微调：每高 1 点，内存需求 +0.15（越强的 CPU 越吃带宽）。
+     12~14 代酷睿 DDR4/DDR5 皆可，按用户实际选的代际取基准。
+     下限 ×0.85：低于此，内存带宽明显卡住 CPU；上限 = 该代内存最高档（市场顶端）。 */
+  const ddr = cpuDdr(c.cpuSpecObj);
+  const memBase = (ddr === 5 || (ddr === 0 && c.memGen === 'ddr5')) ? 96 : 76;
+  const memNeed = memBase + 0.15 * (cpuGame - 72);
+  const memTop = MEM_TOP[c.memGen] || memNeed * 1.5;
+  const memLo = memNeed * 0.85, memHi = Math.max(memTop, memNeed * 1.05);
+  const bMem = bandLoss(mem, memNeed, memLo, memHi);
 
-     短板侧是富余侧的约 2.9 倍。为什么富余侧这么轻：
-     一旦富余侧罚得重，"只升显卡"反而会掉分——升显卡会抬高重心，把内存/硬盘/CPU
-     全变成短板，扣分比显卡自己省下的还多。富余侧压轻并配合 1.25 的总系数后，
-     这个博弈基本消失；剩下的情形（如 128 的 CPU 配着 DDR4-3200 只升显卡到 126）
-     是"越配越向一个已经失衡的方向滑"，掉分反而是对的——真要升级就该连内存一起换。
-
-     用 log2 而不是百分比：指数是线性标尺，72→78 与 144→156 都是"差 6 点"，
-     但对比值分别感受为 1.08 倍和 1.08 倍——比值在对数空间里才可加、可比。
-     用百分比会让 5% 的偏离在低端显得很小、在高端显得很大，正是上一版"满分"的成因。
-
-     每一步都连续：不存在"越界才突然开罚"的台阶，所以升级任何一件都不会跳变。
-
-     【档位宽容度】
-     判据 B 早就有一条"低配机不被误伤"的机制（tol 随档位放宽），判据 A 却一直缺这一条，
-     于是 i3-12100F + RTX 3050 这种最常见的入门搭配被判成 49 分——因为显卡权重最高，
-     它的偏离独自决定了整个损失。
-     低端配置的比值天然波动更大：入门 CPU 六核卖 800 元、入门显卡卖 1200 元，
-     性能上 CPU 却是显卡的 2 倍，这个比值在高端根本不会出现（没有哪个高端 U 只卖显卡一半的钱）。
-     所以给 dev 加一个随档位收缩的宽容度：gm=20 时 0.15 档，gm=78 时 0.07 档，gm=150 时 0.04 档。
-     注意这不是上一版那种"区间内完全免责"——① 的内存偏离 -0.169 档仍然会被扣，
-     只是低端配置不必为 1.3 倍的天然落差付出满分代价。 */
-  const P_SHORT = 1.30, P_OVER = 0.45;
-  const devTol = Math.max(0, 0.15 - 0.04 * Math.log2(Math.max(20, gm) / 20));
-  let lossA = 0, lossW = 0;
-  judge.forEach(it => {
-    const r = it.i / gm;
-    it.ratio = r;
-    it.headroom = r - 1;
-    const rawDev = Math.log2(Math.max(1e-6, r));      // 偏离档数，带符号
-    it.dev = rawDev;                                   // UI 显示用真实偏离
-    const ad = Math.abs(rawDev) - devTol;              // 超出宽容度的部分
-    const effDev = ad > 0 ? (rawDev < 0 ? -ad : ad) : 0;
-    const pen = effDev < 0 ? -effDev * P_SHORT : effDev * P_OVER;
-    it.zonePen = pen;
-    lossA += it.w * Math.min(1.1, pen);
-    lossW += it.w;
-  });
-  /* 归一化后放大 1.25 倍。
-     这个系数决定"扣分有多狠"：1.35 会让各项偏离 10% 的配置掉到 78 分左右，
-     与用户认可的"相对比较均衡"（13490F+3070+2666）对不上；1.25 下它落在 82.6 分。
-     不改 P_SHORT/P_OVER 而只调这个总系数，是为了保留"短板侧 2.9 倍于富余侧"的比例。 */
-  const lossRateA = Math.min(0.85, (lossA / Math.max(0.001, lossW)) * 1.25);
-
-  /* ==== 判据 B：整机落差 ====
-     只取 CPU/GPU —— 落差的意义是"算力隔了几档"。
-     内存/硬盘偏低的情况由硬性扣分（容量不足 / DDR3 / 机械盘 / 带宽没跑满）兜底。 */
-  const cmp = core.length ? core : judge;
-  const gpuItem = cmp.find(it => it.key === 'gpu');
-  const hi = Math.max(...cmp.map(it => it.i));
-  const lo = Math.min(...cmp.map(it => it.i));
-  const spread = hi / Math.max(1, lo);
-  /* 落差的"可接受上限"随档位变化——低配机不被误伤的关键。
-     低端件绝对值小，比值天然波动大：i5-8400(32) 配 RX6600(40) 是 1.25×，
-     R5 1600(28) 配 1650(22) 能到 1.3×，但它们体验上都算相称的低配机。
-     而高端件绝对值大，2 倍差距意味着一整档的性能鸿沟（14900KS 160 vs 3070 78）。 */
-  const tol = Math.max(1.95, 3.2 - 0.85 * Math.log2(Math.max(1, lo) / 22));
-  const lossRateB = Math.min(0.72, Math.max(0, Math.log2(spread / tol)) * 0.62);
+  /* 权重：显卡→CPU 0.65，CPU→内存 0.35。
+     办公用途下显卡不进判定（核显是正解），显卡→CPU 这层关系不成立，
+     否则核显(8) 会算出"理想 CPU 只要 43"，把 i5-12400F(64) 判成"用不满"。 */
+  const wCpu = c.usage === 'office' ? 0 : 0.65;
+  const lossRateA = Math.min(0.85, bCpu.loss * wCpu + bMem.loss * (1 - wCpu));
 
   /* ==== 判据 B2：CPU 单侧突出（"钱花错方向"）====
-     关键：这一条**故意用多线程指数**，而不是混合后的游戏指数。
-     原因：14900KS 的游戏指数只比 13490F 高 25%（90 vs 72），从纯游戏性能看它配 3070
-     甚至算"搭配合理"——但它比 3070 贵一倍多，多花的钱换不到帧数，这正是用户说的
-     "不均衡"。用户花钱买的是 CPU 的绝对档次，多线程指数才是"这颗 U 值多少钱"的代理。
-     用游戏指数会把这个判断完全抹掉（实测：改用游戏指数后 14900KS+3070 从 57 分升到 73 分）。
-
-     方向不对称：
-       CPU 溢出 —— 重罚。每超出一档罚 1.0（比判据 A 的富余侧重得多，因为这是预算错配）。
-       GPU 溢出 —— 不罚。显卡强、CPU 中端是"游戏优先"的正解，i5-10400F+3070 合理。 */
-  /* 注意这里必须用**线性**显卡指数 gpuEff，不能用压缩后的 gpuB。
-     判据 B2 衡量的是"CPU 多线程能力 vs 显卡吞吐量"的预算错配，属于原始性能对比；
-     压缩是为了让判据 A 的重心可比，不能套用到这条。
-     （踩坑：改用压缩值后 14900KS+3070 的 soloSpan 从 2.06 掉到 1.92，
-       B2 惩罚被削弱，分数从 55.4 升到 66.1——用户明确说过这套不均衡。） */
-  const soloSpan = gpuItem ? cpu.mt / Math.max(1, gpuEff) : 1;
-  const soloD = Math.log2(Math.max(1, soloSpan));    // CPU 领先显卡的档数
+     这一条**故意用多线程指数**与**线性**显卡指数，不参与范围匹配：
+     14900KS 的游戏指数只比 13490F 高 25%，纯游戏性能看它配 3070 甚至算合理；
+     但它比 3070 贵一倍多。用户花钱买的是 CPU 的绝对档次，多线程指数才是
+     "这颗 U 值多少钱"的代理。范围匹配回答不了"预算配比"这个问题，所以保留。 */
+  const hasGpu = judge.some(it => it.key === 'gpu');
+  const soloSpan = hasGpu ? cpu.mt / Math.max(1, gpuEff) : 1;
+  const soloD = Math.log2(Math.max(1, soloSpan));
   const soloTol = 0.62;                              // ≈1.54 倍起扣
-  const lossRateB2 = (gpuItem && c.usage !== 'work')
+  const lossRateB2 = (hasGpu && c.usage !== 'work')
     ? Math.min(0.62, Math.max(0, soloD - soloTol) * 1.00)
     : 0;
 
-  const lossRate = Math.max(lossRateA, lossRateB, lossRateB2);
+  const lossRate = Math.max(lossRateA, lossRateB2);
 
   // 有效最弱件（供 UI 展示"谁在决定天花板"）
   const wMax = Math.max(...items.map(it => it.w)) || 1;
@@ -1352,6 +1382,12 @@ function evaluate(c){
     if (c.usage === 'work' || c.usage === 'mixed') v = lvl > 90 ? 16 : 11;
     else v = lvl > 90 ? 13 : lvl > 60 ? 9 : 6;
     pens.push({v, t: t('pen_chan')});
+  }
+
+  // 平台代际不兼容：CPU 只能 DDR5 却选了 DDR4（或反之），物理上装不上。
+  // 这不是"搭配不均衡"，而是配置不存在，必须走硬性扣分而不是范围匹配。
+  if ((ddr === 5 && c.memGen !== 'ddr5') || (ddr === 4 && c.memGen !== 'ddr4')){
+    pens.push({v: 26, t: t('pen_platform', {need: ddr === 5 ? 'DDR5' : 'DDR4', got: c.memGen.toUpperCase()})});
   }
 
   // 内存代际与 CPU 不匹配
@@ -1408,14 +1444,22 @@ function evaluate(c){
   // 绝对性能分（副指标）：整机绝对水平，不参与均衡度
   const tier = Math.round(100 * absLevel);
 
+  /* 把范围信息挂到 items 上，UI 直接读 */
+  const cpuIt = items.find(it => it.key === 'cpu');
+  const gpuIt = items.find(it => it.key === 'gpu');
+  const memIt = items.find(it => it.key === 'mem');
+  if (cpuIt){ cpuIt.need = cpuNeed; cpuIt.lo = cpuLo; cpuIt.hi = cpuHi; cpuIt.band = bCpu; cpuIt.judged = judge.indexOf(cpuIt) >= 0; }
+  if (gpuIt){ gpuIt.judged = judge.indexOf(gpuIt) >= 0; }
+  if (memIt){ memIt.need = memNeed; memIt.lo = memLo; memIt.hi = memHi; memIt.band = bMem; memIt.judged = judge.indexOf(memIt) >= 0; }
+
   return {
-    score, items, pens, spread, base: 100 * cohesion, penSum,
-    cohesion, tier, absLevel, gm, cpu,
-    lossA: lossRateA, lossB: lossRateB, tol,
-    lossB2: lossRateB2, soloSpan, soloTol,
-    target: anchor,                 // 兼容旧字段：最弱件指数
-    anchor, anchorItem, lossRate,
-    penRaw
+    score, items, pens, base: 100 * cohesion, penSum,
+    cohesion, tier, absLevel, cpu,
+    lossA: lossRateA, lossB2: lossRateB2, soloSpan, soloTol,
+    anchor, anchorItem, lossRate, penRaw,
+    // 范围匹配明细（UI 展示"谁要求什么范围"）
+    cpuNeed, cpuLo, cpuHi, bCpu,
+    memNeed, memLo, memHi, bMem, memBase, ddr
   };
 }
 
@@ -1550,7 +1594,7 @@ function readConfig(){
   const cpu = CPU_DB[state.cpuBrand][+$('cpuModel').value];
   const gpu = GPU_DB[state.gpuBrand][+$('gpuModel').value];
   return {
-    cpu: cpu[1], cpuMt: cpu[1], cpuGame: cpu[4] != null ? cpu[4] : cpu[1],
+    cpu: cpu[1], cpuMt: cpu[1], cpuGame: cpu[4] != null ? cpu[4] : cpu[1], cpuSpecObj: cpu[3],
     tdp: +$('cpuTdp').value || cpu[2], cooler: +$('cooler').value,
     gpu: gpu[1],
     memGen: $('memGen').value, memFreq: +$('memFreq').value, memChan: +$('memChan').value, memSize: +$('memSize').value,
@@ -1622,80 +1666,82 @@ function compute(){
         <div style="font-size:10.5px;color:var(--txt3);margin-top:4px;line-height:1.5">${ssdLoad.d}${utilTxt} · ${t('ssd_notin')}</div>
       </div>`;
     }
-    const ratio = it.ratio || (it.i / r.gm);
-    const dev = it.dev != null ? it.dev : Math.log2(Math.max(1e-6, ratio));
-    const pct = Math.min(100, (ratio / 2) * 100);   // 重心落在中线
-    const d = (ratio - 1) * 100;
-    const dTxt = `${d >= 0 ? '+' : ''}${d.toFixed(0)}%`;
-    let barCol, tag;
+    /* 范围匹配显示：每项给出"谁要求什么范围、实际落在哪"。
+       显卡是基准项（它决定 CPU 的要求），不显示范围。 */
     if (!it.judged){
-      // 不参与判定（如办公模式的显卡）：显示中性状态。
-      // 否则会拿 i/gm 兜底算出"拖后腿 -28%"，但办公机配核显本就是正解。
-      barCol = '#6b7885';
-      tag = `<span style="color:var(--txt3)">${t('not_judged')}</span>`;
-    } else if (dev < -0.15){
-      barCol = '#f0a23a';
-      tag = `<span style="color:#f0a23a">${t('drag')} ${dTxt}</span>`;
-    } else if (dev > 0.15){
-      barCol = '#c8d15a';
-      tag = `<span style="color:#c8d15a">${t('underuse')} ${dTxt}</span>`;
+      return `<div class="sub-item">
+        <div class="sub-top">
+          <span class="nm">${it.name}</span>
+          <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · <span style="color:var(--txt3)">${t('not_judged')}</span></span>
+        </div>
+        <div class="track"><i style="width:50%;background:#6b7885"></i></div>
+      </div>`;
+    }
+    if (!it.band){
+      // 显卡：基准项
+      return `<div class="sub-item">
+        <div class="sub-top">
+          <span class="nm">${it.name}</span>
+          <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · <span style="color:var(--txt3)">${t('is_ref')}</span></span>
+        </div>
+        <div class="track"><i style="width:${Math.max(4, Math.min(100, it.i / 1.4))}%;background:#78cd5a"></i></div>
+      </div>`;
+    }
+    const b = it.band;
+    const dPct = (b.ratio - 1) * 100;
+    const dTxt = `${dPct >= 0 ? '+' : ''}${dPct.toFixed(0)}%`;
+    let barCol, tag;
+    if (!b.inBand){
+      barCol = b.side === 'under' ? '#f0a23a' : '#c8d15a';
+      tag = `<span style="color:${barCol}">${b.side === 'under' ? t('drag') : t('underuse')} ${dTxt}</span>`;
     } else {
       barCol = '#30c47e';
       tag = `<span style="color:#78cd5a">${t('match')} ${dTxt}</span>`;
     }
-    // CPU 额外标注两个指数的构成，让用户看得见"多线程强但游戏弱"这类背离
+    /* 条形：把可接受范围画成一段浅色底，实际值用竖线标出 */
+    const span = Math.max(1, it.hi - it.lo);
+    const pos = Math.max(0, Math.min(100, ((it.i - it.lo) / span) * 100));
+    const rangeTxt = it.key === 'cpu'
+      ? t('need_by_gpu', {lo: it.lo.toFixed(0), hi: it.hi.toFixed(0), need: it.need.toFixed(0)})
+      : t('need_by_cpu', {lo: it.lo.toFixed(0), hi: it.hi.toFixed(0), need: it.need.toFixed(0)});
     let extra = '';
     if (it.key === 'cpu' && r.cpu){
-      const g = r.cpu;
-      const gap = g.gameRaw / g.mt;
-      if (gap > 1.25){
-        extra = `<div style="font-size:10.5px;color:var(--txt3);margin-top:4px;line-height:1.5">${t('cpu_bench_hi', {mt: g.mt.toFixed(0), g: g.gameRaw.toFixed(0)})}</div>`;
-      } else if (gap < 0.72){
-        extra = `<div style="font-size:10.5px;color:var(--txt3);margin-top:4px;line-height:1.5">${t('cpu_bench_lo', {mt: g.mt.toFixed(0), g: g.gameRaw.toFixed(0)})}</div>`;
-      }
+      const g = r.cpu, gap = g.gameRaw / g.mt;
+      if (gap > 1.25) extra = `<div style="font-size:10.5px;color:var(--txt3);margin-top:3px;line-height:1.5">${t('cpu_bench_hi', {mt: g.mt.toFixed(0), g: g.gameRaw.toFixed(0)})}</div>`;
+      else if (gap < 0.72) extra = `<div style="font-size:10.5px;color:var(--txt3);margin-top:3px;line-height:1.5">${t('cpu_bench_lo', {mt: g.mt.toFixed(0), g: g.gameRaw.toFixed(0)})}</div>`;
     }
     return `<div class="sub-item">
       <div class="sub-top">
         <span class="nm">${it.name}</span>
         <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · ${tag}</span>
       </div>
-      <div class="track"><i style="width:${Math.max(4, pct)}%;background:${barCol}"></i></div>
+      <div class="track range"><i style="width:${pos.toFixed(1)}%;background:${barCol}"></i></div>
+      <div style="font-size:10.5px;color:var(--txt3);margin-top:4px;line-height:1.5">${rangeTxt}</div>
       ${extra}
     </div>`;
   }).join('');
 
-  // 建议
+  // 建议：按范围匹配的结果给出，谁超范围就说谁
   const tips = [];
-  const judge = r.items.filter(it => it.key !== 'ssd' && !(c.usage === 'office' && it.key === 'gpu'));
-  // 直接按 it.dev（偏离重心的档数）排序，无需再为内存设放宽区间。
-  const devOf = it => (it.dev != null ? it.dev : Math.log2(Math.max(1e-6, it.i / r.gm)));
-  const weak = [...judge].sort((a, b) => devOf(a) - devOf(b))[0];
-  const strong = [...judge].sort((a, b) => devOf(b) - devOf(a))[0];
   const resTxt = t('r_' + c.res);
-  const cpuEffNow = r.cpu ? r.cpu.eff : c.cpu;
-  const cpuOver = cpuEffNow / (c.gpu / (RES_GPU[c.res] || 1)) > 1.9 && cpuEffNow > 95;
-  const weakIsShort = devOf(weak) < -0.24;   // 约 -15% 才算真短板；
-  // 原来 -0.15（约 -10%）太低，95.9 分的均衡配置也会被提示"主要短板是内存"，过于耸动
+  const cpuIt = r.items.find(it => it.key === 'cpu');
+  const memIt = r.items.find(it => it.key === 'mem');
 
-  // 短板提示：偏离重心超过约 10%（0.15 档）才说"补强它"
-  if (weakIsShort){
-    const why = weak.key === 'gpu' ? t('tip_short_gpu', {res: resTxt})
-      : weak.key === 'cpu' ? t('tip_short_cpu')
-      : t('tip_short_oth');
-    tips.push(`<div class="t"><span class="dot" style="background:#f0a23a"></span><div>${t('tip_short', {name: weak.name, why})}</div></div>`);
+  // ① 显卡→CPU 超范围
+  if (cpuIt && cpuIt.band && !cpuIt.band.inBand){
+    const under = cpuIt.band.side === 'under';
+    tips.push(`<div class="t"><span class="dot" style="background:${under ? '#f0a23a' : '#c8d15a'}"></span><div>${t(under ? 'tip_cpu_low' : 'tip_cpu_high', {
+      lo: cpuIt.lo.toFixed(0), hi: cpuIt.hi.toFixed(0), cur: cpuIt.i.toFixed(0), res: resTxt
+    })}</div></div>`);
   }
-  // 过剩提示
-  if (devOf(strong) > 0.24){
-    const why = (strong.key === 'cpu' && cpuOver)
-      ? t('tip_over_gpu', {name: strong.name, n: strong.ratio.toFixed(1)})
-      : t('tip_over_oth', {n: ((strong.ratio - 1) * 100).toFixed(0)});
-    tips.push(`<div class="t"><span class="dot" style="background:#c8d15a"></span><div>${t('tip_over', {name: strong.name, why, target: weakIsShort ? weak.name : t('n_gpu')})}</div></div>`);
+  // ② CPU→内存 超范围
+  if (memIt && memIt.band && !memIt.band.inBand){
+    const under = memIt.band.side === 'under';
+    tips.push(`<div class="t"><span class="dot" style="background:${under ? '#f0a23a' : '#c8d15a'}"></span><div>${t(under ? 'tip_mem_low' : 'tip_mem_high', {
+      lo: memIt.lo.toFixed(0), hi: memIt.hi.toFixed(0), cur: memIt.i.toFixed(0)
+    })}</div></div>`);
   }
-  // 落差说明：整机跨度
-  if (r.lossB > 0.02){
-    tips.push(`<div class="t"><span class="dot" style="background:#e5a23a"></span><div>${t('tip_spread', {n: r.spread.toFixed(1), tol: r.tol.toFixed(1)})}</div></div>`);
-  }
-  // CPU 单方面突出（判据 B2 触发时给出明确解释，避免用户只看到分数掉了不知道为什么）
+  // ③ 预算错配（判据 B2）：解释为什么分数掉了
   if (r.lossB2 > 0.02){
     tips.push(`<div class="t"><span class="dot" style="background:#e57a3a"></span><div>${t('tip_solo', {n: r.soloSpan.toFixed(1)})}</div></div>`);
   }
