@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>台式机配置均衡度检测器</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c222b; --line:#2a323d;
+    --txt:#e6edf3; --txt2:#9aa7b4; --txt3:#6b7885; --accent:#4c9aff; --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;background:radial-gradient(1200px 620px at 18% -12%,#1a2230 0%,var(--bg) 58%) fixed;
+    color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;
+    font-size:14px;line-height:1.6;padding:26px 18px 70px;
+  }
+  .wrap{max-width:1200px;margin:0 auto;}
+  h1{font-size:23px;margin:0 0 4px;letter-spacing:.4px;}
+  .sub{color:var(--txt2);font-size:12.5px;margin-bottom:20px;line-height:1.75;}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:18px;align-items:start;}
+  @media(max-width:980px){
+    .layout{grid-template-columns:1fr;}
+    .result{position:static;}
+    .score-num{font-size:40px;}
+  }
+  @media(max-width:460px){
+    body{padding:18px 12px 60px;}
+    .card{padding:13px 13px;}
+    .row{grid-template-columns:62px minmax(0,1fr) 62px;gap:7px;}
+    .row label{font-size:12px;}
+    .unit{font-size:11px;}
+    .sub-top{flex-direction:column;align-items:flex-start;gap:1px;}
+    .sub-top .vv{font-size:11px;}
+    .sub-top .vv em{display:block;}
+    .foot{text-align:left;font-size:10.5px;line-height:1.8;padding:0 4px;}
+    .btns button{font-size:11.5px;}
+  }
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:15px 17px;}
+  .card + .card{margin-top:14px;}
+  .card h2{font-size:13.5px;margin:0 0 13px;color:var(--txt);font-weight:600;display:flex;align-items:center;gap:8px;}
+  .card h2::before{content:"";width:3px;height:13px;border-radius:2px;background:var(--accent);}
+  .card h2 .hint{font-weight:400;color:var(--txt3);font-size:11.5px;letter-spacing:.3px;}
+
+  .row{display:grid;grid-template-columns:74px minmax(0,1fr) 78px;gap:9px;align-items:center;margin-bottom:9px;}
+  .row:last-child{margin-bottom:0;}
+  .row label{color:var(--txt2);font-size:12.5px;}
+  select,input[type=number]{
+    width:100%;background:var(--panel2);color:var(--txt);border:1px solid var(--line);
+    border-radius:7px;padding:7px 9px;font-size:12.5px;font-family:inherit;outline:none;
+    transition:border-color .15s, box-shadow .15s;
+  }
+  select:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(76,154,255,.14);}
+  .unit{color:var(--txt3);font-size:11.5px;text-align:right;}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px;}
+  .chip{background:var(--panel2);border:1px solid var(--line);color:var(--txt2);
+    padding:5px 12px;border-radius:999px;font-size:12px;cursor:pointer;user-select:none;transition:all .15s;}
+  .chip:hover{border-color:#3d4a5a;color:var(--txt);}
+  .chip.on{background:rgba(76,154,255,.16);border-color:var(--accent);color:#9dcaff;}
+
+  .mini{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:2px;}
+  @media(max-width:560px){.mini{grid-template-columns:1fr;}}
+  .mini .row{grid-template-columns:52px minmax(0,1fr);margin-bottom:5px;}
+  .stat{font-size:11px;color:var(--txt3);}
+  .stat b{color:var(--txt2);font-weight:500;}
+
+  .result{position:sticky;top:18px;}
+  .score-num{font-size:44px;font-weight:700;letter-spacing:-1.5px;line-height:1;text-align:center;transition:color .45s;font-variant-numeric:tabular-nums;}
+  .score-lab{font-size:11.5px;color:var(--txt3);margin-top:7px;text-align:center;}
+  .verdict{margin-top:13px;text-align:center;font-size:14.5px;font-weight:600;padding:9px;border-radius:8px;transition:all .45s;}
+  .verdict small{display:block;font-size:11.5px;font-weight:400;opacity:.85;margin-top:3px;line-height:1.5;}
+
+  .bar{height:11px;border-radius:999px;margin-top:16px;position:relative;
+    background:linear-gradient(90deg,#e5484d 0%,#f0763a 30%,#f5a623 48%,#f5e223 63%,#78cd5a 82%,#30c47e 100%);}
+  .bar .mark{position:absolute;top:-4px;width:3px;height:19px;background:#fff;border-radius:2px;
+    box-shadow:0 0 8px rgba(255,255,255,.75);transition:left .5s cubic-bezier(.4,0,.2,1);transform:translateX(-50%);}
+  .scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--txt3);margin-top:5px;}
+
+  /* ---------- 整机绝对性能（与均衡度解耦的副指标） ---------- */
+  .tier{margin-top:14px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 11px 8px;}
+  .tier-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+  .tier-lab{font-size:11.5px;color:var(--txt3);}
+  .tier-lab i{font-style:normal;opacity:.7;}
+  /* 子项区小标题：说明"水平"这个数字怎么读 */
+  .sub-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:14px 0 2px;flex-wrap:wrap;}
+  @media(max-width:560px){.sub-head{flex-direction:column;align-items:flex-start;gap:2px;}.sub-head em{text-align:left;}}
+  .sub-head span{font-size:11.5px;color:var(--txt2);font-weight:600;}
+  .sub-head em{font-size:10.5px;color:var(--txt3);font-style:normal;text-align:right;}
+  .tier-num{font-size:19px;font-weight:700;letter-spacing:-.5px;line-height:1;font-variant-numeric:tabular-nums;transition:color .45s;}
+  .tier-track{height:5px;background:#1a222c;border-radius:999px;overflow:hidden;margin-top:7px;}
+  .tier-track i{display:block;height:100%;border-radius:999px;transition:width .5s cubic-bezier(.4,0,.2,1),background .45s;}
+  .tier-note{font-size:10.5px;color:var(--txt3);margin-top:6px;line-height:1.55;}
+
+  .sub-list{margin-top:15px;border-top:1px solid var(--line);padding-top:12px;}
+  .sub-item{margin-bottom:10px;}
+  .sub-item:last-child{margin-bottom:0;}
+  .sub-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;gap:6px;}
+  .sub-top .nm{color:var(--txt2);white-space:nowrap;}
+  .sub-top .vv{color:var(--txt);font-variant-numeric:tabular-nums;font-size:11.5px;}
+  .sub-top .vv em{font-style:normal;color:var(--txt3);}
+  .track{height:6px;background:var(--panel2);border-radius:999px;overflow:hidden;}
+  .track i{display:block;height:100%;border-radius:999px;transition:width .5s cubic-bezier(.4,0,.2,1),background .45s;}
+
+  .tips{margin-top:13px;border-top:1px solid var(--line);padding-top:11px;font-size:12px;color:var(--txt2);line-height:1.65;}
+  .tips .t{display:flex;gap:7px;margin-bottom:6px;}
+  .tips .t:last-child{margin-bottom:0;}
+  .dot{flex:0 0 auto;width:5px;height:5px;border-radius:50%;margin-top:8px;}
+  .pen{color:#f5a623;font-variant-numeric:tabular-nums;}
+
+  .btns{display:flex;gap:7px;margin-top:13px;}
+  button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--txt2);
+    padding:8px 4px;border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit;transition:all .15s;}
+  button:hover{border-color:#3d4a5a;color:var(--txt);}
+  button.primary{background:rgba(76,154,255,.14);border-color:rgba(76,154,255,.45);color:#9dcaff;}
+
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .langsw{display:flex;gap:4px;flex:0 0 auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px;}
+  .langsw button{appearance:none;border:0;background:transparent;color:var(--txt3);font:inherit;font-size:11.5px;
+    padding:4px 10px;border-radius:6px;cursor:pointer;transition:background .15s,color .15s;
+    white-space:nowrap;flex:0 0 auto;}
+  .langsw button:hover{color:var(--txt);}
+  .langsw button.on{background:var(--line);color:var(--txt);font-weight:600;}
+  .foot{color:var(--txt3);font-size:11px;margin-top:26px;}
+  .foot-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+  .foot-grid b{color:var(--txt2);font-size:11.5px;}
+  .foot-grid p{margin:5px 0 0;line-height:1.75;}
+  .foot-grid p b{font-size:inherit;color:var(--txt2);font-weight:600;}
+  /* 必须写在 .foot-grid 基础规则之后：同优先级下后写者胜，写在前面会被覆盖 */
+  @media(max-width:820px){.foot-grid{grid-template-columns:1fr;gap:14px;}}
+
+  /* ---------- 游戏性能卡片 ---------- */
+  .game-hero{display:flex;align-items:center;gap:14px;margin-bottom:12px;}
+  .game-fps{flex:0 0 auto;display:flex;align-items:baseline;gap:3px;}
+  .game-fps span{font-size:36px;font-weight:700;letter-spacing:-1.5px;line-height:1;
+    font-variant-numeric:tabular-nums;transition:color .4s;}
+  .game-fps small{font-size:11px;color:var(--txt3);font-weight:500;}
+  .game-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+  .game-row{display:flex;justify-content:space-between;font-size:11.5px;gap:8px;}
+  .game-row span{color:var(--txt3);white-space:nowrap;}
+  .game-row b{color:var(--txt2);font-weight:500;text-align:right;font-variant-numeric:tabular-nums;}
+
+  .fps-bar{height:9px;border-radius:999px;background:var(--panel2);position:relative;overflow:hidden;}
+  .fps-bar i{display:block;height:100%;border-radius:999px;transition:width .5s cubic-bezier(.4,0,.2,1),background .45s;}
+  .fps-bar .goal-line{position:absolute;top:-2px;width:2px;height:13px;background:#fff;opacity:.85;border-radius:1px;
+    box-shadow:0 0 6px rgba(255,255,255,.6);transform:translateX(-50%);transition:left .45s;}
+  .fps-scale{display:flex;justify-content:space-between;font-size:10px;color:var(--txt3);margin-top:4px;font-variant-numeric:tabular-nums;}
+
+  .game-verdict{margin-top:11px;font-size:12px;line-height:1.65;color:var(--txt2);
+    background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:8px 10px;transition:all .4s;}
+
+  .game-games{margin-top:11px;display:flex;flex-direction:column;gap:6px;}
+  .gg{display:grid;grid-template-columns:92px 1fr 54px;gap:8px;align-items:center;font-size:11.5px;}
+  .gg .gn{color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .gg .gt{height:5px;background:var(--panel2);border-radius:999px;overflow:hidden;}
+  .gg .gt i{display:block;height:100%;border-radius:999px;transition:width .45s,background .45s;}
+  .gg .gv{text-align:right;font-variant-numeric:tabular-nums;font-weight:500;}
+  .game-note{margin-top:10px;font-size:10.5px;color:var(--txt3);line-height:1.6;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1 data-i18n="title">台式机配置均衡度检测器</h1>
+    <div class="langsw" id="langSw" role="group" aria-label="Language"></div>
+  </div>
+  <div class="sub" id="subtitle">选好各部件 → 实时算出均衡度评分</div>
+
+  <div class="layout">
+    <div>
+      <div class="card">
+        <h2><span data-i18n="c_cpu">处理器</span> <span class="hint" data-i18n="c_cpu_h">CPU</span></h2>
+        <div class="row">
+          <label data-i18n="f_brand">品牌</label>
+          <div class="chips" id="cpuBrandChips">
+            <div class="chip on" data-v="intel">Intel</div>
+            <div class="chip" data-v="amd">AMD</div>
+          </div>
+          <div class="unit"></div>
+        </div>
+        <div class="row">
+          <label data-i18n="f_model">型号</label>
+          <select id="cpuModel"></select>
+          <div class="unit" id="cpuInfo"></div>
+        </div>
+        <div class="mini">
+          <div>
+            <div class="row"><label data-i18n="f_power">功耗</label><input type="number" id="cpuTdp" value="65" min="15" max="400" step="5"></div>
+            <div class="stat"><span data-i18n="f_tdp">标称功耗</span> <b id="cpuTdpShow">65 W</b></div>
+          </div>
+          <div>
+            <div class="row">
+              <label data-i18n="f_cool">散热</label>
+              <select id="cooler">
+                <option value="1" data-i18n="cool1">原装 / 入门风冷</option>
+                <option value="2" selected data-i18n="cool2">单塔双热管</option>
+                <option value="3" data-i18n="cool3">双塔六热管</option>
+                <option value="4" data-i18n="cool4">240 一体水</option>
+                <option value="5" data-i18n="cool5">360 一体水</option>
+              </select>
+            </div>
+            <div class="stat"><span data-i18n="f_tier">档位</span> <b id="coolShow">2 / 5</b></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span data-i18n="c_gpu">显卡</span> <span class="hint" data-i18n="c_gpu_h">GPU</span></h2>
+        <div class="row">
+          <label data-i18n="f_brand">品牌</label>
+          <div class="chips" id="gpuBrandChips">
+            <div class="chip on" data-v="nvidia">NVIDIA</div>
+            <div class="chip" data-v="amd">AMD</div>
+            <div class="chip" data-v="intel">Intel</div>
+          </div>
+          <div class="unit"></div>
+        </div>
+        <div class="row">
+          <label data-i18n="f_model">型号</label>
+          <select id="gpuModel"></select>
+          <div class="unit" id="gpuInfo"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span data-i18n="c_ram">内存</span> <span class="hint" data-i18n="c_ram_h">RAM</span></h2>
+        <div class="row">
+          <label data-i18n="f_type">类型</label>
+          <select id="memGen">
+            <option value="ddr3">DDR3</option>
+            <option value="ddr4">DDR4</option>
+            <option value="ddr5" selected>DDR5</option>
+          </select>
+          <div class="unit" id="memBand"></div>
+        </div>
+        <div class="row">
+          <label data-i18n="f_freq">频率</label>
+          <select id="memFreq"></select>
+          <div class="unit" data-i18n="unit_mts">MT/s</div>
+        </div>
+        <div class="stat" data-i18n="freq_hint">即内存条标称的 3200 这个数字；实际时钟只有一半（1600 MHz），厂商常把它误写成 MHz</div>
+        <div class="row">
+          <label data-i18n="f_chan">通道</label>
+          <select id="memChan">
+            <option value="1" data-i18n="chan1">单通道（只插一根）</option>
+            <option value="2" selected data-i18n="chan2">双通道（两根或四根）</option>
+          </select>
+          <div class="unit" id="memChanTip">×2</div>
+        </div>
+        <div class="row">
+          <label data-i18n="f_size">容量</label>
+          <select id="memSize">
+            <option>8</option><option>16</option><option selected>32</option><option>48</option><option>64</option><option>96</option><option>128</option>
+          </select>
+          <div class="unit">GB</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span data-i18n="c_ssd">硬盘</span> <span class="hint" data-i18n="c_ssd_h">固态 / 机械</span></h2>
+        <div class="row">
+          <label data-i18n="f_iface">接口</label>
+          <select id="ssdBus">
+            <option value="pcie3">PCIe 3.0 ×4</option>
+            <option value="pcie4" selected>PCIe 4.0 ×4</option>
+            <option value="pcie5">PCIe 5.0 ×4</option>
+            <option value="sata">SATA 3.0</option>
+            <option value="hdd" data-i18n="bus_hdd">机械硬盘</option>
+          </select>
+          <div class="unit" id="ssdBandTip"></div>
+        </div>
+        <div class="mini">
+          <div>
+            <div class="row"><label data-i18n="f_rd">读取速度</label><input type="number" id="ssdRead" value="7000" min="50" max="20000" step="50"></div>
+            <div class="stat">MB/s</div>
+          </div>
+          <div>
+            <div class="row"><label data-i18n="f_wr">写入速度</label><input type="number" id="ssdWrite" value="6500" min="50" max="20000" step="50"></div>
+            <div class="stat">MB/s</div>
+          </div>
+        </div>
+        <div class="row">
+          <label data-i18n="f_size">容量</label>
+          <select id="ssdSize">
+            <option>256</option><option>512</option><option selected>1024</option><option>2048</option><option>4096</option>
+          </select>
+          <div class="unit">GB</div>
+        </div>
+        <div class="stat" style="margin-top:2px"><span data-i18n="f_ifacemax">这个接口最快</span> <b id="ssdBandShow">≈ 7300 MB/s</b></div>
+      </div>
+
+      <div class="card">
+        <h2><span data-i18n="c_usage">使用场景</span> <span class="hint" data-i18n="c_usage_h">决定各部件的重要性</span></h2>
+        <div class="row">
+          <label data-i18n="f_purpose">用途</label>
+          <select id="usage">
+            <option value="game" selected data-i18n="u_game">游戏为主</option>
+            <option value="mixed" data-i18n="u_mixed">游戏 + 生产力</option>
+            <option value="work" data-i18n="u_work">生产力 / 内容创作</option>
+            <option value="office" data-i18n="u_office">办公 / 家用轻负载</option>
+          </select>
+          <div class="unit"></div>
+        </div>
+        <div class="row">
+          <label data-i18n="f_res">分辨率</label>
+          <select id="res">
+            <option value="1080">1080p (1920×1080)</option>
+            <option value="1440" selected>2K (2560×1440)</option>
+            <option value="2160">4K (3840×2160)</option>
+          </select>
+          <div class="unit"></div>
+        </div>
+        <div class="row">
+          <label data-i18n="f_fps">目标帧率</label>
+          <select id="fpsTarget">
+            <option value="60" data-i18n="fps60">60 FPS · 流畅</option>
+            <option value="90" data-i18n="fps90">90 FPS · 顺滑</option>
+            <option value="120" data-i18n="fps120">120 FPS · 高刷入门</option>
+            <option value="144" selected data-i18n="fps144">144 FPS · 电竞高刷</option>
+            <option value="240" data-i18n="fps240">240 FPS · 硬核电竞</option>
+          </select>
+          <div class="unit"></div>
+        </div>
+        <div class="row">
+          <label data-i18n="f_quality">画质预设</label>
+          <select id="quality">
+            <option value="low" data-i18n="q_low">低 / 竞技</option>
+            <option value="mid" data-i18n="q_mid">中</option>
+            <option value="high" selected data-i18n="q_high">高</option>
+            <option value="ultra" data-i18n="q_ultra">极致 / 光追</option>
+          </select>
+          <div class="unit"></div>
+        </div>
+        <div class="stat" style="margin-top:4px"><span data-i18n="f_curtarget">当前目标</span>：<b id="targetLine">2K · 144 FPS · 高画质</b></div>
+      </div>
+    </div>
+
+    <div class="result">
+      <div class="card">
+        <h2><span data-i18n="c_balance">均衡度</span> <span class="hint" data-i18n="c_balance_h">0–100 分</span></h2>
+        <div class="score-num" id="scoreNum">--</div>
+        <div class="score-lab" data-i18n="scorelab">只看搭配是否协调，与整机绝对性能无关</div>
+        <div class="verdict" id="verdict" data-i18n="waiting">等待计算</div>
+
+        <div class="bar"><div class="mark" id="mark" style="left:0%"></div></div>
+        <div class="scale"><span data-i18n="sc_bad">失衡</span><span data-i18n="sc_mid">一般</span><span data-i18n="sc_ok">良好</span><span data-i18n="sc_good">均衡</span></div>
+
+        <!-- 绝对性能副指标：回答"这套机器本身强不强"，与均衡度互不干扰 -->
+        <div class="tier">
+          <div class="tier-top">
+            <span class="tier-lab"><span data-i18n="absperf">整机绝对性能</span> <i>/ 100</i></span>
+            <span class="tier-num" id="tierNum">--</span>
+          </div>
+          <div class="tier-track"><i id="tierBar"></i></div>
+          <div class="tier-note" data-i18n="tiernote">两个互不干扰的读数</div>
+        </div>
+
+        <div class="sub-head">
+          <span data-i18n="subhead">各部件水平对比</span>
+          <em data-i18n="subheadhint">数值越高越强 · 百分数是比整机平均高出或低了多少</em>
+        </div>
+        <div class="sub-list" id="subList"></div>
+        <div class="tips" id="tips"></div>
+
+        <div class="btns">
+          <button id="btnBalanced" class="primary" data-i18n="btn_bal">载入均衡示例</button>
+          <button id="btnUnbalanced" data-i18n="btn_unbal">载入失衡示例</button>
+        </div>
+      </div>
+
+      <div class="card" id="gameCard">
+        <h2><span data-i18n="c_game">游戏性能预估</span> <span class="hint" id="gameSub">2K · 高画质</span></h2>
+
+        <div class="game-hero">
+          <div class="game-fps">
+            <span id="fpsEst">--</span><small>FPS</small>
+          </div>
+          <div class="game-meta">
+            <div class="game-row"><span data-i18n="goalfps">目标帧率</span><b id="fpsGoal">144</b></div>
+            <div class="game-row"><span data-i18n="goalreach">目标达成</span><b id="fpsRate">--</b></div>
+            <div class="game-row"><span data-i18n="bottleneck">谁在拖慢帧数</span><b id="bottleneck">--</b></div>
+          </div>
+        </div>
+
+        <div class="fps-bar"><i id="fpsFill"></i><span class="goal-line" id="goalLine"></span></div>
+        <div class="fps-scale"><span>0</span><span id="midScale">--</span><span id="maxScale">--</span></div>
+
+        <div class="game-verdict" id="gameVerdict">--</div>
+
+        <div class="game-games" id="gameGames"></div>
+        <div class="game-note" data-i18n="gamenote">按显卡强弱、分辨率和画质折算的估算值，不是实测帧数</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="foot-grid">
+      <div>
+        <b data-i18n="foot1t">均衡度怎么算</b>
+        <p data-i18n="foot1p"></p>
+      </div>
+      <div>
+        <b data-i18n="foot2t">游戏帧数怎么估</b>
+        <p data-i18n="foot2p"></p>
+      </div>
+      <div>
+        <b data-i18n="foot3t">数据从哪来</b>
+        <p data-i18n="foot3p"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   0. 多语言
+   =========================================================
+   变量插值用 {name}，避免拼接字符串——不同语种的语序差异很大
+   （中文「A 是 B」英文是 "A is B"，日文要倒装成「B は A」）。
+   缺失的键回退到 zh-CN，保证新增文案时不会白屏。 */
+const I18N = {
+  'zh-CN': {
+    _name:'简体中文',
+    title:'台式机配置均衡度检测器',
+    subtitle:'选好各部件 → 实时算出均衡度评分（{red}＝严重失衡 / {yellow}＝有短板 / {green}＝均衡）',
+    lg_red:'红', lg_yellow:'黄', lg_green:'绿', refonly:'仅供参考',
+    lang_label:'语言',
+    // 卡片与字段
+    c_cpu:'处理器', c_cpu_h:'CPU', c_gpu:'显卡', c_gpu_h:'GPU', c_ram:'内存', c_ram_h:'RAM',
+    c_ssd:'硬盘', c_ssd_h:'固态 / 机械',
+    f_brand:'品牌', f_model:'型号', f_power:'功耗', f_cool:'散热', f_tdp:'标称功耗', f_tier:'档位',
+    unit_mts:'MT/s', freq_hint:'即内存条标称的 3200 这个数字；实际时钟只有一半（1600 MHz），厂商常把它误写成 MHz',
+    f_type:'类型', f_freq:'频率', f_chan:'通道', f_size:'容量',
+    f_iface:'接口', f_rd:'读取速度', f_wr:'写入速度', f_ifacemax:'这个接口最快',
+    f_purpose:'用途', f_res:'分辨率', f_fps:'目标帧率', f_quality:'画质预设', f_curtarget:'当前目标',
+    c_usage:'使用场景', c_usage_h:'决定各部件的重要性',
+    c_balance:'均衡度', c_balance_h:'0–100 分', c_game:'游戏性能预估',
+    // 散热
+    cool1:'原装 / 入门风冷', cool2:'单塔双热管', cool3:'双塔六热管', cool4:'240 一体水', cool5:'360 一体水',
+    // 内存通道
+    chan1:'单通道（只插一根）', chan2:'双通道（两根或四根）',
+    // 硬盘接口
+    bus_hdd:'机械硬盘',
+    // 用途
+    u_game:'游戏为主', u_mixed:'游戏 + 生产力', u_work:'生产力 / 内容创作', u_office:'办公 / 家用轻负载',
+    // 帧率档
+    fps60:'60 FPS · 流畅', fps90:'90 FPS · 顺滑', fps120:'120 FPS · 高刷入门',
+    fps144:'144 FPS · 电竞高刷', fps240:'240 FPS · 硬核电竞',
+    // 画质
+    q_low:'低 / 竞技', q_mid:'中', q_high:'高', q_ultra:'极致 / 光追',
+    qn_low:'低画质', qn_mid:'中画质', qn_high:'高画质', qn_ultra:'极致/光追',
+    // 分辨率
+    r_1080:'1080p', r_1440:'2K', r_2160:'4K',
+    // 结果卡片
+    scorelab:'只看搭配是否协调，与整机绝对性能无关',
+    waiting:'等待计算',
+    sc_bad:'失衡', sc_mid:'一般', sc_ok:'良好', sc_good:'均衡',
+    absperf:'整机绝对性能',
+    tiernote:'两个互不干扰的读数：均衡度看"配得搭不搭"，绝对性能看"它能跑多快"。配得很搭的低配机，这里低、上面高。',
+    subhead:'各部件水平对比',
+    subheadhint:'数值越高越强 · 百分数是比整机平均高出或低了多少',
+    btn_bal:'载入均衡示例', btn_unbal:'载入失衡示例',
+    // 游戏卡片
+    goalfps:'目标帧率', goalreach:'目标达成', bottleneck:'谁在拖慢帧数',
+    gamenote:'按显卡强弱、分辨率和画质折算的估算值，不是实测帧数',
+    goalline:'（目标线 {n}）',
+    // 子项
+    n_cpu:'处理器', n_gpu:'显卡', n_ram:'内存', n_ssd:'硬盘',
+    level:'水平 {n}', read:'读 {n} MB/s',
+    match:'匹配', drag:'拖后腿', underuse:'用不满',
+    cpu_bench_hi:'跑分 {mt} · 游戏 {g}（大缓存加成，游戏帧数比跑分更高）',
+    cpu_bench_lo:'跑分 {mt} · 游戏 {g}（核数多，但游戏用不上）',
+    ssd_notin:'不参与均衡判定（实测不影响帧数）',
+    ssd_util:'跑到接口 {p}%',
+    load_hdd:'机械盘 · 加载慢', load_hdd_d:'比 SATA SSD 慢约 73%',
+    load_sata:'SATA · 加载够用', load_sata_d:'与 NVMe 帧数无差别',
+    load_p3:'PCIe3 · 加载快', load_p3_d:'比 SATA 快 2~8 秒',
+    load_p4:'PCIe4 · 加载很快', load_p4_d:'主流甜点，已无感知差距',
+    load_p5:'Gen5 · 加载极快', load_p5_d:'对游戏几乎无额外收益',
+    // 均衡度结论
+    v5t:'非常均衡', v5d:'各部件性能高度匹配，无短板也无明显浪费',
+    v4t:'比较均衡', v4d:'整体协调，个别部件略有富余或偏弱',
+    v3t:'基本均衡', v3d:'存在可见短板，建议把预算向弱项倾斜',
+    v2t:'不够均衡', v2d:'明显头重脚轻，花的钱换不到对应体验',
+    v1t:'严重失衡', v1d:'部件跨度太大，最弱一项严重拖累整机',
+    // 帧率结论
+    f5t:'轻松达标', f5d:'有余量应对复杂场景与后续优化',
+    f4t:'刚好达标', f4d:'目标帧率基本达成，重载场景可能小幅掉帧',
+    f3t:'接近达标', f3d:'多数场景可用，复杂战斗/大场景会掉到目标线下',
+    f2t:'难以达标', f2d:'需要降分辨率、降画质或开启超分才能达标',
+    f1t:'远低于目标', f1d:'这台机器的定位与目标帧率不在同一档，建议重设目标',
+    // 建议
+    tip_short_gpu:'在 {res} 下显卡最先成为瓶颈，帧数会受限',
+    tip_short_cpu:'处理器明显跟不上其他部件的水平',
+    tip_short_oth:'它是三项中偏离重心最远的一项，整机的实际发挥被它压住',
+    tip_short:'<b>主要短板是{name}</b>：{why}，优先补强它收益最大。',
+    tip_over_gpu:'游戏主要吃显卡，{name}已是其余部件的 {n} 倍',
+    tip_over_oth:'它比重心高出 {n}%，多花的钱换不到对应体验',
+    tip_over:'<b>{name}偏过剩</b>：{why}，把预算向{target}倾斜更划算。',
+    tip_spread:'最强件是<b>{n} 倍</b>于最弱件（搭配协调的配置通常在 {tol} 倍以内），两极分化明显。',
+    tip_solo:'<b>处理器比显卡高出一整档以上</b>（{n} 倍）：游戏帧数由显卡决定，多花的处理器预算换不到画面提升，属于配比失衡。',
+    tip_ok:'处理器、显卡、内存处在同一性能水平，未发现短板或硬性瓶颈，搭配合理。',
+    tip_sum:'各部件协调度 {a} 分 ｜ 硬伤扣分 −{b} 分{capped} → 均衡度',
+    tip_capped:'（最多扣 45）',
+    // 硬性扣分
+    pen_memsize:'内存仅 {n}GB，该用途建议 ≥ {need}GB',
+    pen_memfreq:'{gen}-{f} 偏低，主流为 {std}',
+    pen_ssdutil:'{iface} 接口下只跑到 {n} MB/s，未发挥带宽',
+    pen_cool:'{w}W 的 CPU 建议散热等级 ≥ {need}，当前为 {cur}',
+    pen_cpuover:'CPU 约为显卡需求的 {n} 倍，游戏场景处理器明显过剩',
+    pen_chan:'内存单通道运行：实测双通道在中高端平台能多 16~26% 帧数，1% 低帧差距更大',
+    pen_ddr3:'现代 CPU 搭配 DDR3，平台严重不匹配',
+    pen_ddr4low:'高端 CPU 搭配 DDR4 低频内存，带宽跟不上',
+    pen_hdd:'机械硬盘做系统盘：随机读写差两个数量级，加载比 SATA SSD 慢 73%',
+    pen_sata:'高端平台用 SATA SSD：加载比 NVMe 慢 2~8 秒，帧数无差别，但大文件读写明显拖后腿',
+    // 游戏类型
+    g_esports:'电竞射击', g_online:'热门网游', g_openworld:'开放世界 3A', g_raytrace:'重光追',
+    // 升级提示
+    up1:'处理器余量充足，只升显卡就能直接换来帧数。',
+    up2:'处理器还有余量，升显卡有收益但会逐渐受限。',
+    up3:'处理器余量不多，显卡与 CPU 需一并考虑。',
+    up4:'处理器已达上限，单独升级显卡收益有限，需同时升级平台。',
+    // 页脚
+    foot1t:'均衡度怎么算',
+    foot1p:'处理器、显卡、内存各算出一个「水平」分（越高越强），再求三者的平均作为基准。每个部件离基准越远扣得越多——<b>拖后腿的扣得重，用不满的扣得轻</b>。硬盘不参与：实测它不影响游戏帧数。',
+    foot2t:'游戏帧数怎么估',
+    foot2p:'以「RTX 3070 跑 2K 高画质 3A 约 78 帧」为基准，按显卡强弱等比缩放，再用分辨率、画质两个系数打折；最后看处理器能不能撑住这个帧数。',
+    foot3t:'数据从哪来',
+    foot3p:'处理器跑分取自 PassMark，游戏帧数取自多家媒体实测，显卡取自 3DMark Time Spy。均为公开数据折算，<b>仅供装机参考，不是实测</b>。',
+    // CPU 规格（结构化生成，避免逐条翻译）
+    sp_cores:'{c}核{t}线程', sp_coreonly:'{c}核', sp_gen:'{n}代', sp_oc:'可超频',
+    sp_x3d:'3D缓存', sp_bigcache:'大缓存版', sp_binned:'官方特挑', sp_launch:'首发',
+    sp_sep:' · '
+  },
+  'en': {
+    _name:'English',
+    title:'Desktop PC Balance Checker',
+    subtitle:'Pick your parts → get a live balance score ({red} = badly unbalanced / {yellow} = has a weak link / {green} = balanced)',
+    lg_red:'red', lg_yellow:'yellow', lg_green:'green', refonly:'for reference',
+    lang_label:'Language',
+    c_cpu:'Processor', c_cpu_h:'CPU', c_gpu:'Graphics card', c_gpu_h:'GPU', c_ram:'Memory', c_ram_h:'RAM',
+    c_ssd:'Storage', c_ssd_h:'SSD / HDD',
+    f_brand:'Brand', f_model:'Model', f_power:'Power', f_cool:'Cooler', f_tdp:'Rated power', f_tier:'Tier',
+    unit_mts:'MT/s', freq_hint:'This is the 3200 printed on the module. The real clock is half that (1600 MHz); many vendors wrongly label it MHz',
+    f_type:'Type', f_freq:'Speed', f_chan:'Channels', f_size:'Capacity',
+    f_iface:'Interface', f_rd:'Read speed', f_wr:'Write speed', f_ifacemax:'Interface max',
+    f_purpose:'Purpose', f_res:'Resolution', f_fps:'Target FPS', f_quality:'Quality preset', f_curtarget:'Current target',
+    c_usage:'Use case', c_usage_h:'sets how much each part matters',
+    c_balance:'Balance', c_balance_h:'0–100', c_game:'Gaming performance estimate',
+    cool1:'Stock / entry air cooler', cool2:'Single-tower, 2 heatpipes', cool3:'Dual-tower, 6 heatpipes',
+    cool4:'240mm AIO liquid', cool5:'360mm AIO liquid',
+    chan1:'Single channel (one stick)', chan2:'Dual channel (two or four sticks)',
+    bus_hdd:'Hard disk drive',
+    u_game:'Gaming first', u_mixed:'Gaming + productivity', u_work:'Productivity / content creation', u_office:'Office / light home use',
+    fps60:'60 FPS · smooth', fps90:'90 FPS · very smooth', fps120:'120 FPS · entry high-refresh',
+    fps144:'144 FPS · esports high-refresh', fps240:'240 FPS · hardcore esports',
+    q_low:'Low / competitive', q_mid:'Medium', q_high:'High', q_ultra:'Ultra / ray tracing',
+    qn_low:'Low quality', qn_mid:'Medium quality', qn_high:'High quality', qn_ultra:'Ultra / RT',
+    r_1080:'1080p', r_1440:'1440p', r_2160:'4K',
+    scorelab:'Measures part matching only — independent of raw performance',
+    waiting:'Calculating…',
+    sc_bad:'Unbalanced', sc_mid:'Fair', sc_ok:'Good', sc_good:'Balanced',
+    absperf:'Raw performance',
+    tiernote:'Two independent readings: balance asks "do the parts match?", raw performance asks "how fast is it?". A well-matched budget build scores low here but high above.',
+    subhead:'Part levels compared',
+    subheadhint:'Higher = stronger · the percentage is how far above or below the system average',
+    btn_bal:'Load balanced example', btn_unbal:'Load unbalanced example',
+    goalfps:'Target FPS', goalreach:'Goal reached', bottleneck:'What limits FPS',
+    gamenote:'An estimate scaled by GPU strength, resolution and quality — not measured frame rates',
+    goalline:'(target {n})',
+    n_cpu:'Processor', n_gpu:'Graphics card', n_ram:'Memory', n_ssd:'Storage',
+    level:'Level {n}', read:'Read {n} MB/s',
+    match:'Matched', drag:'Holding it back', underuse:'Underused',
+    cpu_bench_hi:'Benchmark {mt} · gaming {g} (large cache: games run better than its benchmark suggests)',
+    cpu_bench_lo:'Benchmark {mt} · gaming {g} (many cores, but games cannot use them)',
+    ssd_notin:'Not counted toward balance (measured: no effect on FPS)',
+    ssd_util:'{p}% of interface',
+    load_hdd:'HDD · slow loading', load_hdd_d:'about 73% slower than a SATA SSD',
+    load_sata:'SATA · adequate', load_sata_d:'same FPS as NVMe',
+    load_p3:'PCIe3 · fast loading', load_p3_d:'2–8 s faster than SATA',
+    load_p4:'PCIe4 · very fast', load_p4_d:'the sweet spot, difference no longer noticeable',
+    load_p5:'Gen5 · extremely fast', load_p5_d:'almost no extra gain for games',
+    v5t:'Very balanced', v5d:'All parts closely matched — no weak link, no waste',
+    v4t:'Well balanced', v4d:'Overall coherent, one or two parts slightly over or under',
+    v3t:'Mostly balanced', v3d:'A visible weak link — shift budget toward it',
+    v2t:'Unbalanced', v2d:'Top-heavy: the money spent is not showing up in the result',
+    v1t:'Severely unbalanced', v1d:'Parts are too far apart; the weakest one drags everything down',
+    f5t:'Easily met', f5d:'Headroom for heavy scenes and future titles',
+    f4t:'Just met', f4d:'Target mostly achieved; heavy scenes may dip slightly',
+    f3t:'Close', f3d:'Playable in most scenes; big fights will drop below target',
+    f2t:'Falls short', f2d:'Lower resolution, quality or enable upscaling to hit it',
+    f1t:'Far below target', f1d:'This build sits in a different class than your target — reconsider the goal',
+    tip_short_gpu:'at {res} the graphics card becomes the bottleneck first, capping frame rate',
+    tip_short_cpu:'the processor is clearly behind the other parts',
+    tip_short_oth:'it is the part furthest from the system average and caps what the rest can do',
+    tip_short:'<b>Main weak link: {name}</b> — {why}. Upgrading it first pays off most.',
+    tip_over_gpu:'games lean on the GPU, and the {name} is already {n}× the rest',
+    tip_over_oth:'it sits {n}% above the system average, so the extra money buys little',
+    tip_over:'<b>{name} is over-specified</b> — {why}. Shift the budget toward {target}.',
+    tip_spread:'The strongest part is <b>{n}×</b> the weakest (well-matched builds stay within {tol}×) — a clear split.',
+    tip_solo:'<b>The processor is a full tier above the graphics card</b> ({n}×): frame rate is set by the GPU, so the extra CPU budget buys no visual gain.',
+    tip_ok:'Processor, graphics card and memory sit at the same performance level — no weak link or hard bottleneck.',
+    tip_sum:'Part harmony {a} ｜ penalties −{b}{capped} → balance',
+    tip_capped:' (capped at 45)',
+    pen_memsize:'Only {n}GB of memory; this use case wants ≥ {need}GB',
+    pen_memfreq:'{gen}-{f} is low; the common speed is {std}',
+    pen_ssdutil:'Only {n} MB/s on a {iface} interface — bandwidth unused',
+    pen_cool:'A {w}W CPU wants a cooler rated ≥ {need}; yours is {cur}',
+    pen_cpuover:'The CPU is {n}× what the graphics card needs — clearly over-specified for gaming',
+    pen_chan:'Single-channel memory: measured, dual channel gives 16–26% more FPS on mid-to-high builds, with a bigger gap in 1% lows',
+    pen_ddr3:'A modern CPU paired with DDR3 — a badly mismatched platform',
+    pen_ddr4low:'A high-end CPU on low-speed DDR4 — memory bandwidth is holding it back',
+    pen_hdd:'HDD as the system drive: random I/O is two orders of magnitude worse, and loading is ~73% slower than a SATA SSD',
+    pen_sata:'SATA SSD on a high-end build: loading is 2–8 s slower than NVMe. FPS is identical, but large file work suffers',
+    g_esports:'Esports shooter', g_online:'Popular online', g_openworld:'Open-world AAA', g_raytrace:'Heavy ray tracing',
+    up1:'Plenty of CPU headroom — upgrading the GPU alone converts straight into frames.',
+    up2:'Some CPU headroom left — a GPU upgrade helps but will gradually be capped.',
+    up3:'CPU headroom is thin — consider the GPU and CPU together.',
+    up4:'The CPU is already the limit — a GPU upgrade alone gains little; the platform needs upgrading too.',
+    foot1t:'How balance is scored',
+    foot1p:'The processor, graphics card and memory each get a "level" score (higher = stronger), and their average becomes the baseline. The further a part sits from that baseline, the more it costs — <b>parts holding the system back are penalised harder than over-specified ones</b>. Storage is left out: measured, it does not affect game frame rate.',
+    foot2t:'How frame rate is estimated',
+    foot2p:'Anchored on "an RTX 3070 runs 1440p high-quality AAA at about 78 FPS", scaled by GPU strength, then discounted by resolution and quality. Finally it checks whether the processor can sustain that frame rate.',
+    foot3t:'Where the data comes from',
+    foot3p:'Processor benchmarks from PassMark, gaming frame rates from several outlets\' measurements, graphics cards from 3DMark Time Spy. All are public figures, converted to one scale — <b>for guidance only, not measured on your machine</b>.',
+    sp_cores:'{c}C/{t}T', sp_coreonly:'{c} cores', sp_gen:'Gen {n}', sp_oc:'unlocked',
+    sp_x3d:'3D V-Cache', sp_bigcache:'large-cache edition', sp_binned:'factory-binned', sp_launch:'launch edition',
+    sp_sep:' · '
+  },
+  'ja': {
+    _name:'日本語',
+    title:'デスクトップPC バランス診断',
+    subtitle:'パーツを選ぶと → リアルタイムでバランススコアを算出（{red}＝著しく不均衡 / {yellow}＝弱点あり / {green}＝均衡）',
+    lg_red:'赤', lg_yellow:'黄', lg_green:'緑', refonly:'参考値',
+    lang_label:'言語',
+    c_cpu:'CPU', c_cpu_h:'CPU', c_gpu:'グラフィックボード', c_gpu_h:'GPU', c_ram:'メモリ', c_ram_h:'RAM',
+    c_ssd:'ストレージ', c_ssd_h:'SSD / HDD',
+    f_brand:'メーカー', f_model:'型号', f_power:'消費電力', f_cool:'クーラー', f_tdp:'定格電力', f_tier:'ランク',
+    unit_mts:'MT/s', freq_hint:'メモリに印字されている 3200 の数字です。実際のクロックはその半分（1600 MHz）で、メーカーは誤って MHz と表記することがあります',
+    f_type:'種類', f_freq:'動作周波数', f_chan:'チャンネル', f_size:'容量',
+    f_iface:'インターフェース', f_rd:'読み込み速度', f_wr:'書き込み速度', f_ifacemax:'この規格の上限',
+    f_purpose:'用途', f_res:'解像度', f_fps:'目標FPS', f_quality:'画質プリセット', f_curtarget:'現在の目標',
+    c_usage:'使用シーン', c_usage_h:'各パーツの重要度を決めます',
+    c_balance:'バランス', c_balance_h:'0–100 点', c_game:'ゲーム性能の推定',
+    cool1:'リテール / エントリー空冷', cool2:'シングルタワー 2ヒートパイプ', cool3:'デュアルタワー 6ヒートパイプ',
+    cool4:'240mm 水冷', cool5:'360mm 水冷',
+    chan1:'シングルチャンネル（1枚）', chan2:'デュアルチャンネル（2枚または4枚）',
+    bus_hdd:'ハードディスク',
+    u_game:'ゲーム中心', u_mixed:'ゲーム + クリエイティブ', u_work:'クリエイティブ / 制作', u_office:'事務 / 軽量な家用',
+    fps60:'60 FPS · 快適', fps90:'90 FPS · なめらか', fps120:'120 FPS · 高リフレッシュ入門',
+    fps144:'144 FPS · eスポーツ高リフレッシュ', fps240:'240 FPS · ハードコアeスポーツ',
+    q_low:'低 / 競技', q_mid:'中', q_high:'高', q_ultra:'最高 / レイトレ',
+    qn_low:'低画質', qn_mid:'中画質', qn_high:'高画質', qn_ultra:'最高/レイトレ',
+    r_1080:'1080p', r_1440:'1440p', r_2160:'4K',
+    scorelab:'組み合わせの相性のみを評価。絶対性能とは無関係です',
+    waiting:'計算中…',
+    sc_bad:'不均衡', sc_mid:'普通', sc_ok:'良好', sc_good:'均衡',
+    absperf:'絶対性能',
+    tiernote:'互いに独立した2つの指標です。バランスは「組み合わせが適切か」、絶対性能は「どれだけ速いか」を示します。相性の良い低価格構成なら、ここは低く上は高く出ます。',
+    subhead:'各パーツのレベル比較',
+    subheadhint:'数値が高いほど高性能 · ％は全体平均からの高低差',
+    btn_bal:'バランス例を読み込む', btn_unbal:'不均衡例を読み込む',
+    goalfps:'目標FPS', goalreach:'目標達成率', bottleneck:'FPSを制限しているもの',
+    gamenote:'GPU性能・解像度・画質から換算した推定値です。実測値ではありません',
+    goalline:'（目標 {n}）',
+    n_cpu:'CPU', n_gpu:'グラフィックボード', n_ram:'メモリ', n_ssd:'ストレージ',
+    level:'レベル {n}', read:'読込 {n} MB/s',
+    match:'適正', drag:'足を引っ張っている', underuse:'持て余している',
+    cpu_bench_hi:'ベンチ {mt} · ゲーム {g}（大容量キャッシュにより、ベンチ以上のゲーム性能）',
+    cpu_bench_lo:'ベンチ {mt} · ゲーム {g}（コア数は多いが、ゲームでは使い切れない）',
+    ssd_notin:'バランス判定には含みません（実測でFPSに影響なし）',
+    ssd_util:'規格の {p}%',
+    load_hdd:'HDD · ロードが遅い', load_hdd_d:'SATA SSD より約73%遅い',
+    load_sata:'SATA · 実用的', load_sata_d:'NVMe とFPSは同じ',
+    load_p3:'PCIe3 · ロードが速い', load_p3_d:'SATA より 2〜8 秒速い',
+    load_p4:'PCIe4 · ロードが非常に速い', load_p4_d:'主流のスイートスポット。体感差はほぼなし',
+    load_p5:'Gen5 · ロードが極めて速い', load_p5_d:'ゲームではほぼ恩恵なし',
+    v5t:'非常に均衡', v5d:'全パーツの性能が高度に一致。弱点も無駄もありません',
+    v4t:'かなり均衡', v4d:'全体としてまとまっている。一部パーツにやや過不足',
+    v3t:'概ね均衡', v3d:'目立つ弱点があります。予算を弱点に回しましょう',
+    v2t:'不均衡', v2d:'頭でっかちです。かけたお金が結果に出ていません',
+    v1t:'著しく不均衡', v1d:'パーツ間の差が大きすぎ、最弱の1つが全体を拖累しています',
+    f5t:'余裕で達成', f5d:'重いシーンや今後の最適化にも余裕があります',
+    f4t:'ちょうど達成', f4d:'目標FPSはほぼ達成。重いシーンでは少し落ちる可能性',
+    f3t:'ほぼ達成', f3d:'多くの場面でプレイ可能。大きな戦闘では目標を下回ります',
+    f2t:'達成困難', f2d:'解像度・画質を下げるか、超解像を有効にしてください',
+    f1t:'目標に遠く及ばず', f1d:'この構成と目標FPSは別のクラスです。目標を見直しましょう',
+    tip_short_gpu:'{res} ではグラフィックボードが最初にボトルネックになり、FPSが頭打ちになります',
+    tip_short_cpu:'CPUが他のパーツに明らかに追いついていません',
+    tip_short_oth:'3つの中で全体平均から最も離れているパーツで、全体の性能を制限しています',
+    tip_short:'<b>主な弱点は{name}</b>：{why}。最優先で強化するのが最も効率的です。',
+    tip_over_gpu:'ゲームはGPUが支配的です。{name}は他のパーツの {n} 倍に達しています',
+    tip_over_oth:'全体平均を {n}% 上回っており、追加の出費が効果に結びついていません',
+    tip_over:'<b>{name}が過剰</b>：{why}。予算を{target}に回す方が得です。',
+    tip_spread:'最強パーツは最弱パーツの<b>{n} 倍</b>です（適正な構成は通常 {tol} 倍以内）。両極に分かれています。',
+    tip_solo:'<b>CPUがグラフィックボードより1ランク以上上</b>（{n} 倍）：FPSはGPUで決まるため、CPUへの追加投資は画質向上に結びつきません。',
+    tip_ok:'CPU・グラフィックボード・メモリが同じ性能水準にあり、弱点や明確なボトルネックはありません。',
+    tip_sum:'パーツ間の調和 {a} 点 ｜ 減点 −{b} 点{capped} → バランス',
+    tip_capped:'（最大 45 点）',
+    pen_memsize:'メモリが {n}GB しかありません。この用途では {need}GB 以上を推奨',
+    pen_memfreq:'{gen}-{f} は低めです。主流は {std}',
+    pen_ssdutil:'{iface} 規格で {n} MB/s しか出ていません。帯域を活かせていません',
+    pen_cool:'{w}W のCPUにはランク {need} 以上のクーラーが必要。現在のランクは {cur}',
+    pen_cpuover:'CPUはグラフィックボードの要求の {n} 倍。ゲーム用途では明らかに過剰です',
+    pen_chan:'メモリがシングルチャンネル：実測では、ミドル〜ハイエンド構成でデュアルチャンネルにするとFPSが16〜26%向上し、1%低フレームの差はさらに大きくなります',
+    pen_ddr3:'最新CPUにDDR3。プラットフォームの世代が著しくずれています',
+    pen_ddr4low:'ハイエンドCPUに低速DDR4。メモリ帯域が足を引っ張っています',
+    pen_hdd:'システムドライブがHDD：ランダムI/Oが2桁違い、ロードはSATA SSDより約73%遅くなります',
+    pen_sata:'ハイエンド構成にSATA SSD：ロードはNVMeより2〜8秒遅れます。FPSは同じですが、大容量ファイルの扱いで劣ります',
+    g_esports:'eスポーツシューター', g_online:'人気オンライン', g_openworld:'オープンワールドAAA', g_raytrace:'ヘビーレイトレ',
+    up1:'CPUに十分な余裕があります。GPUだけを強化すればそのままFPSに反映されます。',
+    up2:'CPUにまだ余裕があります。GPU強化は効きますが徐々に頭打ちになります。',
+    up3:'CPUの余裕はわずか。GPUとCPUを同時に検討してください。',
+    up4:'CPUがすでに上限です。GPU単独の強化では効果が薄く、プラットフォーム全体の更新が必要です。',
+    foot1t:'バランスの算出方法',
+    foot1p:'CPU・グラフィックボード・メモリそれぞれに「レベル」スコア（高いほど高性能）をつけ、その平均を基準とします。基準から離れるほど減点され、<b>足を引っ張るパーツは過剰なパーツより重く減点</b>されます。ストレージは対象外：実測でゲームFPSに影響しないためです。',
+    foot2t:'FPSの推定方法',
+    foot2p:'「RTX 3070 で 1440p 高画質AAAが約78FPS」を基準に、GPU性能で比例換算し、解像度と画質の2係数で割り引きます。最後にCPUがそのFPSを支えられるかを確認します。',
+    foot3t:'データの出典',
+    foot3p:'CPUベンチはPassMark、ゲームFPSは複数メディアの実測、グラフィックボードは3DMark Time Spy。いずれも公開データを同一スケールに換算したもので、<b>参考値であり実測ではありません</b>。',
+    sp_cores:'{c}コア{t}スレッド', sp_coreonly:'{c}コア', sp_gen:'第{n}世代', sp_oc:'OC対応',
+    sp_x3d:'3Dキャッシュ', sp_bigcache:'大容量キャッシュ版', sp_binned:'選別品', sp_launch:'発売時モデル',
+    sp_sep:' · '
+  }
+};
+
+let LANG = 'zh-CN';
+function t(key, vars){
+  const dict = I18N[LANG] || I18N['zh-CN'];
+  let s = dict[key];
+  if (s == null) s = I18N['zh-CN'][key];
+  if (s == null) return key;                       // 缺键时显示键名，便于发现
+  if (vars) for (const k in vars) s = s.split('{'+k+'}').join(vars[k]);
+  return s;
+}
+/* 语言检测优先级：用户手动选择 > 浏览器语言列表 > 默认简中。
+   只提供简中，繁体/港澳台也落到 zh-CN。 */
+const LANG_ORDER = ['zh-CN','en','ja'];
+function detectLang(){
+  try {
+    const saved = localStorage.getItem('pcbalance.lang');
+    if (saved && I18N[saved]) return saved;
+  } catch(e){}
+  const list = (navigator.languages && navigator.languages.length)
+    ? navigator.languages : [navigator.language || navigator.userLanguage || ''];
+  for (const raw of list){
+    const l = String(raw).toLowerCase();
+    if (l.startsWith('zh')) return 'zh-CN';
+    if (l.startsWith('ja')) return 'ja';
+    if (l.startsWith('en')) return 'en';
+  }
+  return 'zh-CN';
+}
+/* 静态 HTML：用 data-i18n 标记，切换语言时整体重刷 */
+function applyStaticI18n(root){
+  (root || document).querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    const v = el.getAttribute('data-i18n-vars');
+    el.innerHTML = t(k, v ? JSON.parse(v) : null);
+  });
+  /* 副标题单独渲染：图例的"红/黄/绿"既要上色又要翻译，
+     写成 data-i18n-vars 的静态 JSON 就只能硬编码一种语言（这是 v8 的 bug）。 */
+  const sub = document.getElementById('subtitle');
+  if (sub){
+    const c = (key, col) => `<span style="color:${col}">${t(key)}</span>`;
+    sub.innerHTML = t('subtitle', {
+      red: c('lg_red', '#e5484d'), yellow: c('lg_yellow', '#f5e223'), green: c('lg_green', '#30c47e')
+    });
+  }
+  document.title = t('title');
+}
+/* 切换语言：改 LANG → 存 localStorage → 刷新 <html lang> → 重刷静态文案与下拉选项 → 重算 */
+function setLang(lang){
+  if (!I18N[lang]) lang = 'zh-CN';
+  LANG = lang;
+  try { localStorage.setItem('pcbalance.lang', lang); } catch(e){}
+  document.documentElement.lang = lang === 'zh-CN' ? 'zh-Hans' : lang;
+  applyStaticI18n();
+  document.querySelectorAll('#langSw button').forEach(b => {
+    const on = b.dataset.lang === lang;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  if (typeof compute === 'function') compute();
+}
+
+/* =========================================================
+   1. 硬件数据库
+   =========================================================
+   CPU_DB 每项：[名称, 多线程指数, TDP, 规格对象, 游戏指数]
+   GPU_DB 每项：[名称, 性能指数, 功耗]
+
+   【CPU 为什么有两个指数】
+   联网核查后发现：同一颗 CPU 在「多核跑分」和「游戏帧数」上排名可以完全相反。
+   9800X3D vs i9-14900K —— PassMark 多线程 0.69（弱 31%）、Cinebench 单核 0.87，
+   但游戏帧数 1080p 是 1.16~1.53（强 16~53%）。一个指数表达不了这件事。
+
+   · 多线程指数 = PassMark CPU Mark 折算（cpubenchmark.net，2026-12 数据），
+     反映渲染 / 编译 / 压缩 / 多开虚拟机这类能吃满所有核的负载。
+   · 游戏指数   = 实测游戏帧数折算（Tom's Hardware 17 款 1080p 几何均值 +
+     techrankup 游戏榜 + 多家实测取平均），无实测的型号按
+     「游戏性能 ≈ 单线程性能 × X3D 缓存加成」回归推算（见 CPU_GAME_FIT）。
+     回归结果：多线程项系数仅 −0.016，即游戏性能几乎只由单线程决定。
+
+   两者都锚定在 i5-13490F = 72，这样同一颗 U 的两个指数可以直接互相比较。
+   ========================================================= */
+const CPU_DB = {
+  intel: [
+    /* ---- 8 代 Coffee Lake ---- */
+    ["i3-8100",         16,  65, {c:4,t:4,gen:8},        38],
+    ["i5-8400",         25,  65, {c:6,t:6,gen:8},        43],
+    ["i5-8600K",        27,  95, {c:6,t:6,gen:8,oc:1},  48],
+    ["i7-8700",         34,  65, {c:6,t:12,gen:8},       47],
+    ["i7-8700K",        37,  95, {c:6,t:12,gen:8,oc:1}, 50],
+    ["i9-9900K",        49,  95, {c:8,t:16,gen:9,oc:1}, 53],
+    /* ---- 9 代 ---- */
+    ["i5-9400F",        26,  65, {c:6,t:6,gen:9},        44],
+    ["i7-9700K",        39,  95, {c:8,t:8,gen:9,oc:1},  47],
+    /* ---- 10 代 Comet Lake ---- */
+    ["i3-10100F",       24,  65, {c:4,t:8,gen:10},       50],
+    ["i5-10400F",       33,  65, {c:6,t:12,gen:10},      49],
+    ["i5-10600K",       38, 125, {c:6,t:12,gen:10,oc:1}, 53],
+    ["i7-10700F",       43,  65, {c:8,t:16,gen:10},      55],
+    ["i7-10700K",       50, 125, {c:8,t:16,gen:10,oc:1}, 55],
+    ["i9-10850K",       57, 125, {c:10,t:20,gen:10},     57],
+    ["i9-10900K",       61, 125, {c:10,t:20,gen:10,oc:1}, 59],
+    /* ---- 11 代 Rocket Lake ---- */
+    ["i5-11400F",       45,  65, {c:6,t:12,gen:11},      63],
+    ["i5-11600K",       40, 125, {c:6,t:12,gen:11,oc:1}, 62],
+    ["i7-11700F",       54,  65, {c:8,t:16,gen:11},      64],
+    ["i7-11700K",       65, 125, {c:8,t:16,gen:11,oc:1}, 63],
+    ["i9-11900K",       68, 125, {c:8,t:16,gen:11,oc:1}, 65],
+    /* ---- 12~14 代 / Core Ultra ---- */
+    ["i3-12100F",       38,  58, {c:4,t:8},            65],
+    ["i5-12400F",       53,  65, {c:6,t:12},           65],
+    ["i5-13400F",       68,  65, {c:10,t:16},          66],
+    ["i5-13490F",       72,  65, {c:10,t:16,big:1},      72],
+    ["i5-14400F",       68,  65, {c:10,t:16},          67],
+    ["i5-14600K",       69, 125, {c:14,t:20},          82],
+    ["i7-12700K",       92, 125, {c:12,t:20},          73],
+    ["i7-13700K",      123, 125, {c:16,t:24},          85],
+    ["i7-13790F",      102,  65, {c:16,t:24,big:1},      79],
+    ["i7-14700K",      140, 125, {c:20,t:28},          83],
+    ["i9-14900K",      157, 125, {c:24,t:32},          85],
+    ["i9-14900KS",     161, 150, {c:24,t:32,bin:1},      90],
+    ["Ultra 5 245K",   102, 125, {c:14,al:1},  67],
+    ["Ultra 7 265K",   158, 125, {c:20,al:1},  81],
+    ["Ultra 9 285K",   181, 125, {c:24,al:1},  83]
+  ],
+  amd: [
+    /* ---- 锐龙 1000 系 Zen ---- */
+    ["R5 1600",         33,  65, {c:6,t:12,z:1},      38],
+    ["R5 1600X",        36,  95, {c:6,t:12,z:1},      40],
+    ["R7 1700",         40,  65, {c:8,t:16,z:1},      41],
+    ["R7 1800X",        42,  95, {c:8,t:16,z:1},      43],
+    /* ---- 锐龙 2000 系 Zen+ ---- */
+    ["R5 2600",         35,  65, {c:6,t:12,z:2},      47],
+    ["R5 2600X",        39,  95, {c:6,t:12,z:2},      47],
+    ["R7 2700",         42,  65, {c:8,t:16,z:2},      47],
+    ["R7 2700X",        46, 105, {c:8,t:16,z:2},      49],
+    /* ---- 锐龙 3000 系 Zen2 ---- */
+    ["R5 3500X",        35,  65, {c:6,t:6,z:3},       49],
+    ["R5 3600",         48,  65, {c:6,t:12,z:3},      46],
+    ["R5 3600X",        49,  95, {c:6,t:12,z:3},      49],
+    ["R7 3700X",        60,  65, {c:8,t:16,z:3},      49],
+    ["R7 3800X",        62, 105, {c:8,t:16,z:3},      53],
+    ["R9 3900X",        87, 105, {c:12,t:24,z:3},     53],
+    /* ---- 锐龙 5000 系 Zen3 ---- */
+    ["R5 5600",         58,  65, {c:6,z:4},         61],
+    ["R5 5600X",        59,  65, {c:6,z:4},         62],
+    ["R5 5600X3D",      54, 105, {c:6,z:4,x3d:1},      58],
+    ["R7 5700X",        71,  65, {c:8,z:4},         63],
+    ["R7 5800X",        74, 105, {c:8,z:4},         64],
+    ["R7 5700X3D",      71, 105, {c:8,z:4,x3d:1},      59],
+    ["R7 5800X3D",      76, 105, {c:8,z:4,x3d:1,launch:1},  64],
+    ["R9 5900X",       105, 105, {c:12,z:4},        64],
+    ["R9 5950X",       122, 105, {c:16,z:4},        64],
+    /* ---- 锐龙 7000~9000 系 ---- */
+    ["R5 7500F",        71,  65, {c:6,z:5},         77],
+    ["R5 7600X",        76, 105, {c:6,z:5},         79],
+    ["R7 7700X",        96, 105, {c:8,z:5},         82],
+    ["R7 7800X3D",      92, 120, {c:8,z:5,x3d:1},      91],
+    ["R7 9800X3D",     108, 120, {c:8,z:6,x3d:1},     101],
+    ["R5 9600X",        81,  65, {c:6,z:6},         83],
+    ["R7 9700X",        99,  65, {c:8,z:6},         85],
+    ["R9 7950X",       167, 170, {c:16,z:5},        82],
+    ["R9 9950X",       177, 170, {c:16,z:6},        82]
+  ]
+};
+
+/* GPU 性能指数 = 3DMark Time Spy 显卡分折算，锚定 RTX 3070 = 78。
+   数据源：cpudb.cc / cpuranklist / lotpc / chiptier 四处天梯图取中位（2026-12）。
+   上一版相对 Time Spy 系统性偏低 16/27 项（Arc A580 −29%、Arc A750 −21%、RTX 5090 −13%），
+   原因是凭印象估的；这次全部按实测分重算。 */
+/* CPU 规格：结构化存储，按语言程序化生成。
+   这样做而不是存 60 条翻译字符串的原因：规格只有"核数/线程/代数/特性"几个维度，
+   三种语言的表达方式各不相同（"4核4线程" / "4C/4T" / "4コア4スレッド"），
+   存结构化数据只需翻译 6 个片段，改一处全表生效。
+     c=核数  t=线程数  gen=Intel 代数  oc=可超频  big=大缓存版  bin=官方特挑
+     z=Zen 架构(1..6 对应 Zen/Zen+/Zen2..Zen5)  x3d=3D缓存  launch=首发  al=Arrow Lake */
+function cpuSpec(sp){
+  if (!sp || typeof sp !== 'object') return String(sp || '');
+  const parts = [];
+  const sep = t('sp_sep');
+  if (sp.al){
+    parts.push(sp.c + 'C');
+    parts.push('Arrow Lake');
+  } else if (sp.z){
+    parts.push(t('sp_coreonly', {c: sp.c}));
+    parts.push(['Zen', 'Zen+', 'Zen2', 'Zen3', 'Zen4', 'Zen5'][sp.z - 1]);
+    if (sp.x3d) parts.push(t('sp_x3d'));
+    if (sp.launch) parts.push(t('sp_launch'));
+  } else {
+    parts.push(t('sp_cores', {c: sp.c, t: sp.t}));
+    if (sp.gen) parts.push(t('sp_gen', {n: sp.gen}));
+    if (sp.oc) parts.push(t('sp_oc'));
+    if (sp.big) parts.push(t('sp_bigcache'));
+    if (sp.bin) parts.push(t('sp_binned'));
+  }
+  return parts.join(sep);
+}
+
+const GPU_DB = {
+  nvidia: [
+    ["GTX 1650",        20,  75],
+    ["RTX 3050 8G",     36, 130],
+    ["RTX 3060 12G",    50, 170],
+    ["RTX 4060",        60, 115],
+    ["RTX 4060 Ti 8G",  76, 160],
+    ["RTX 3070",        78, 220],
+    ["RTX 4070",       102, 200],
+    ["RTX 4070 Super", 120, 220],
+    ["RTX 5070",       128, 250],
+    ["RTX 4070 Ti S",  136, 285],
+    ["RTX 5070 Ti",    155, 300],
+    ["RTX 4080 Super", 162, 320],
+    ["RTX 5080",       184, 360],
+    ["RTX 5090",       275, 575]
+  ],
+  amd: [
+    ["RX 6600",         46, 132],
+    ["RX 6650 XT",      57, 180],
+    ["RX 7600",         62, 165],
+    ["RX 6750 GRE 12G", 72, 230],
+    ["RX 6700 XT",      73, 230],
+    ["RX 7700 XT",      95, 245],
+    ["RX 7800 XT",     111, 263],
+    ["RX 7900 GRE",    121, 260],
+    ["RX 9070 XT",     174, 304],
+    ["RX 7900 XTX",    170, 355]
+  ],
+  intel: [
+    ["Arc A380",        25,  75],
+    ["Arc A580",        62, 175],
+    ["Arc A750",        69, 225],
+    ["Arc B570",        72, 150],
+    ["Arc B580",        83, 190]
+  ]
+};
+
+const MEM_SPEED = {
+  ddr3: [800, 1066, 1333, 1600, 1866, 2133],
+  ddr4: [2133, 2400, 2666, 3000, 3200, 3600, 4000, 4266, 4800],
+  ddr5: [4800, 5200, 5600, 6000, 6400, 6800, 7200, 7600, 8000]
+};
+const MEM_STD = {ddr3:1600, ddr4:3200, ddr5:6000};
+const SSD_CAP = {pcie3:3500, pcie4:7300, pcie5:14000, sata:550, hdd:200};
+const SSD_LABEL = {pcie3:"≈ 3500 MB/s", pcie4:"≈ 7300 MB/s", pcie5:"≈ 14000 MB/s", sata:"≈ 550 MB/s", hdd:"≈ 200 MB/s"};
+const SSD_PRESET = {pcie3:[3500,3000], pcie4:[7000,6500], pcie5:[13000,12000], sata:[550,500], hdd:[180,180]};
+
+/* 场景权重：不同用途下各部件的相对重要性。
+   注意 ssd 权重只用于「整机绝对性能」，不参与均衡度判定（见 evaluate 里的说明）。 */
+const USAGE_W = {
+  game:   {cpu:0.78, gpu:1.00, mem:0.55, ssd:0.32},
+  mixed:  {cpu:1.00, gpu:0.85, mem:0.65, ssd:0.55},
+  work:   {cpu:1.10, gpu:0.72, mem:0.80, ssd:0.72},
+  office: {cpu:0.50, gpu:0.08, mem:0.40, ssd:0.42}
+};
+/* 分辨率对显卡的折算系数 —— 以 1440p 为基准 1.0。
+   上一版是 {1080:0.82, 1440:1.0, 2160:1.30}，4K 只算 1.30 是错的：
+   4K 像素量是 1440p 的 2.25 倍，GPU 瓶颈时帧数近似按像素量反比下降。
+   实测 RTX 3070：1440p 高画质 3A ≈ 78 FPS，4K ≈ 42 FPS（78/42 = 1.86），1080p ≈ 105 FPS（78/105 = 0.74）。
+   系数偏小会让 4K 配置里的显卡"显得过强"，把 CPU 误判成严重短板
+   （实测：Ultra 9 285K + RTX 5090 在 4K 下被误判成 39 分严重失衡）。 */
+const RES_GPU = {1080:0.74, 1440:1.0, 2160:1.86};
+const MEM_NEED = {game:16, mixed:32, work:32, office:8};
+
+/* CPU 两个指数的混合比例（游戏指数的权重）。
+   游戏用途下游戏指数占主导；生产力用途几乎只看多线程。 */
+const CPU_GAME_W = {game:0.80, mixed:0.45, work:0.12, office:0.20};
+/* 分辨率越高，CPU 之间的游戏差距被显卡稀释得越厉害。
+   战地6 实测 9800X3D vs 14900K：1080p +30% → 1440p +12% → 4K 仅 +3~7%。
+   做法是把游戏指数向锚点（72）压缩 f 的比例：
+     1080p 不压缩（f=0）；1440p 压 30%；4K 压 85%。
+   压缩后 9800X3D/14900KS 的比值：1080p 1.12 → 1440p 1.08 → 4K 1.02，与实测吻合。 */
+const RES_CPU_FLATTEN = {1080:0, 1440:0.30, 2160:0.85};
+const CPU_ANCHOR = 72;                             // i5-13490F 的两个指数都锚在这里
+/* CPU 指数 → 「能支撑多少帧」的换算。
+   CPU 游戏指数是相对值（9800X3D=101），GPU 指数是 1440p 高画质 3A 的帧数（RTX3070=78）。
+   两者要可比，必须先把 CPU 换算成同一量纲。取 1.161 使 i5-13490F + RTX 3070 在 1440p 下
+   落在"同档"（83.6 vs 78，dev=+0.10），即用户认可的那套均衡配置。 */
+const CPU_CAP_REF = 1.161;
+
+/* ---------- 游戏帧率模型 ----------
+   参考锚点：RTX 3070(指数78) 在 2K / 高画质 / 现代 3A 下约 78 FPS
+   → 帧率 ≈ 指数 / 78 × 78 = 指数本身，即"1 点指数 ≈ 1 FPS @2K高画质"
+   帧率 = GPU指数 × 78 / (78 × 分辨率系数 × 画质系数)，再受 CPU 帧率上限约束 */
+const ANCHOR = 78;                                 // 参考显卡指数（RTX 3070）
+const ANCHOR_FPS = 78;                             // 该显卡在 2K/高画质/3A 的帧率
+const QUALITY_FPS = {low:0.55, mid:0.78, high:1.00, ultra:1.28};   // 画质折算（越大越吃性能）
+/* 各档画质下 CPU 能提供的帧率上限（按 CPU 指数 100 归一） */
+const CPU_FPS_CAP = {low:3.6, mid:2.4, high:1.55, ultra:1.15};
+/* 游戏基准：名称 + 相对"现代3A"的负载系数（>1 更轻，<1 更重） */
+const GAME_BENCH = [
+  {n:'g_esports',     k:3.1},
+  {n:'g_online',       k:2.0},
+  {n:'g_openworld',   k:1.0},
+  {n:'g_raytrace',    k:0.55}
+];
+
+/* =========================================================
+   2. 子指数计算
+   ========================================================= */
+/* 【标尺统一】内存/硬盘的指数必须和 CPU/GPU 落在同一把尺子上，否则
+   "均衡度 = 各件是否接近重心"这件事根本不成立。
+
+   旧标定把内存的锚点放在 DDR4-3200 双通道 = 100，配合 0.62 次幂（收益递减），
+   得到一个荒谬的结果：DDR4-2666 双通道 = 89.3，比 RTX3070 的 78、i5-13490F 的 72 都高。
+   于是"这套机器里内存是最强件"，重心被顶到 75 以上，偏离度全被抹平，用户看到满分。
+
+   新标定以"与 RTX3070 相称的内存/硬盘水平"为锚：
+     DDR4-3200 双通道 = 78（正好喂饱 3070 这个级别的卡）
+     PCIe3 满速(3500/3000) = 73（与 13490F 相称）
+   这样各项才有可比性，偏离重心才有意义。 */
+
+// 内存：理论带宽 = 频率 × 8B × 通道 / 1000 (GB/s)
+//   参照：DDR4-2133 ≈ 63 ｜ 2666 ≈ 69 ｜ 3200 = 76 ｜ 3600 ≈ 77 ｜ DDR5-6000 ≈ 85
+//         DDR3-1333 单通道 ≈ 34（最差）到 DDR5-8000 双通道 ≈ 93（最好）
+//
+// 【曲线形状：为什么不是一段幂次】
+//   一段幂次无论取几次方都拟合不了实测——取大了 2666 掉得太狠，取小了 DDR5 又冲上天。
+//   物理原因是低频段存在"软底"：DDR4-2133 确实慢，但它的 CAS 延迟并不比 3200 差多少，
+//   带宽不足被预取和多级缓存兜住了一大半，所以不会按带宽比例线性掉下去。
+//   低频侧用 r = 1 − A·(1 − x^q)：x→0 时收敛到 (1−A)，即"再差也有个下限"。
+//
+// 【关键校验：2666→3200 只该涨 8~9%】
+//   带宽涨 20.2%，但实测游戏帧数只差 6~10%（带宽不是瓶颈，延迟才是）。
+//   这里算出 +9.4%，落在实测区间内。**这是本曲线最重要的单一指标**——
+//   之前用 p1=1.30 时算出 +26%，被用户当场发现不对。
+//   3200→3600 只有 +1.5%：DDR4 上 3600 走分频、FCLK 跟不上，不少游戏里反而略低。
+//
+// 【动态范围】
+//   内存/硬盘指数的跨度必须和 CPU(7.3×)/GPU(10.9×) 尽量接近，否则同样一个
+//   "偏离重心 20%" 在两种尺度上代表的实际落差完全不同：内存只有 1.7× 跨度时，
+//   老平台（CPU 28 / GTX1650 22）配 DDR4-2666 会出现"内存是最强件的 2.1 倍"，
+//   把一套完全正常的入门配置判成严重失衡。
+//   现在拉到 2.75×（34 → 93）。再大就必须牺牲上面那条 8~9% 的硬约束，所以到此为止。
+const MEM_A = 0.745, MEM_Q = 0.67;    // 低频侧软饱和
+const MEM_B = 0.085, MEM_P = 1.39;    // 高频侧缓增
+function memIndex(gen, freq, chan){
+  const bw = freq * 8 * chan / 1000;            // GB/s
+  const x = bw / 51.2;                          // 相对 DDR4-3200 双通道
+  const r = x <= 1
+    ? 1 - MEM_A * (1 - Math.pow(x, MEM_Q))
+    : 1 + MEM_B * (Math.pow(x, MEM_P) - 1);
+  let idx = 76 * r;
+  // 单通道不加额外系数：带宽减半本身就是惩罚，3200 单通道自动等价于 1600 双通道（≈53.1）
+  // DDR3：同频下延迟高、Bank 少，但差距没那么大。×0.86 对应 DDR3-1600 比 DDR4-2133 低约 15%
+  // （原来是 ×0.80，算出来低 25%，实测带宽利用率差异只有 8~15%，偏重）
+  if (gen === 'ddr3') idx *= 0.86;
+  return Math.max(3, idx);
+}
+
+// 硬盘：混合读(6)/写(4) 折算后映射到与 CPU/GPU 同量纲的指数
+//   参照：SATA ≈ 52 ｜ PCIe3 满速 ≈ 73 ｜ PCIe4 满速 ≈ 82 ｜ PCIe5 ≈ 90 ｜ HDD = 22
+// 关键认知：顺序带宽只占实际体验的一部分。SATA SSD 的 4K 随机已够用（3~4 万 IOPS），
+// 和 PCIe4/5 在日常使用中的感知差距远小于顺序读倍数，所以曲线在高频段要压平。
+function ssdIndex(bus, read, write){
+  if (bus === 'hdd') return 22;                 // 机械盘：随机 IOPS 差两个数量级
+  const cap = SSD_CAP[bus];
+  const mixed = Math.min(read, cap) * 0.6 + Math.min(write, cap) * 0.4;   // MB/s
+  const t = Math.log(mixed / 550) / Math.log(14000 / 550);   // 550 → 0，14000 → 1
+  return Math.max(3, Math.min(96, 52 + t * 38));
+}
+
+/* =========================================================
+   3. 核心评分
+   ========================================================= */
+/* CPU 有效指数：多线程指数与游戏指数按用途混合，并按分辨率压缩游戏侧的差距。
+   几何混合（幂次加权）而非算术：两个指数是"同量纲的两种能力"，几何平均才保持
+   "倍数关系"的可加性——算术平均会让 161 vs 90（1.8 倍）被平均成 125，看不出差距。 */
+function cpuIndex(c){
+  const mt = c.cpuMt, gm = c.cpuGame;
+  const f = RES_CPU_FLATTEN[+c.res] || 0;
+  // 分辨率压缩：把游戏指数向锚点 72 拉近 f 的比例（对数空间线性插值）
+  const gmEff = f > 0
+    ? Math.exp((1 - f) * Math.log(Math.max(1, gm)) + f * Math.log(CPU_ANCHOR))
+    : gm;
+  const w = (CPU_GAME_W[c.usage] != null ? CPU_GAME_W[c.usage] : CPU_GAME_W.game);
+  const eff = Math.exp((1 - w) * Math.log(Math.max(1, mt)) + w * Math.log(Math.max(1, gmEff)));
+  // 换算到"帧数能力"量纲，与 GPU 指数可比
+  const cap = eff * CPU_CAP_REF;
+  return {eff: cap, raw: eff, mt, game: gmEff, gameRaw: gm, w, f};
+}
+
+function evaluate(c){
+  const W = USAGE_W[c.usage] || USAGE_W.game;
+  const rk = RES_GPU[+c.res] || 1.0;           // select 给的是字符串；缺省按 2K 处理
+  const gpuEff = c.gpu / rk;                    // 高分辨率下显卡需求放大
+  const mem = memIndex(c.memGen, c.memFreq, c.memChan);
+  const ssd = ssdIndex(c.bus, c.read, c.write);
+  const cpu = cpuIndex(c);
+
+  const items = [
+    {key:'cpu', name:t('n_cpu'), i:cpu.eff, w:W.cpu},
+    {key:'gpu', name:t('n_gpu'), i:gpuEff,  w:W.gpu},
+    {key:'mem', name:t('n_ram'), i:mem,     w:W.mem},
+    {key:'ssd', name:t('n_ssd'), i:ssd,     w:W.ssd}
+  ];
+
+  /* ---------- 核心思路（v6：标尺统一 + 偏离度直接扣分）----------
+
+     【两个读数，互不干扰】
+     均衡度     = "配得搭不搭"：CPU / 显卡 / 内存三者的性能指数是否处在同一个水平上。
+     整机绝对性能 = "它能跑多快"：截断掉远超场景需求的堆料后，四项（含硬盘）的几何平均水平。
+     一台配得很搭的 i3-12100F + 3050，绝对性能低但均衡度可以很高；
+     一台 14900KS + 3070，绝对性能不低但均衡度极差。两者刻意不做任何加权拼合，
+     否则"贵"会混进"搭"，用户就没法单独判断自己那笔钱花得对不对。
+
+     【用户到底想要什么】
+     他要判断"这套搭配合不合理"——不是"这机器强不强"。
+     所以均衡度只回答：CPU / 显卡 / 内存是不是处在同一个性能水平上。
+
+     【历史弯路，留档避免重犯】
+     v1 以加权平均为基准 → 升级任一单件抬高基准 → 其他件被判欠配 → 总分反降。
+        用户实测 2666 分 > 3200 分，升级内存反被扣分。硬伤。
+     v2 改以最弱件为锚点 → 锚点若不在被升级那件上，升级只增加"富余" → 同样扣分。
+     v3 用"其余部件重心"比较 → 单调性修好，但参数越叠越多，每调一个崩一处，不可解释。
+     v4 用"供需比区间"判定 → 单调性好、办公核显也正确，但漏掉一类情况：
+        14900KS(160) + 3070(78) 的重心被 CPU 拉高到 98，其余三件反而"都在区间内"，
+        只剩 CPU 略超 → 只扣 1.4%，判成"比较均衡"。可它明显是一套极不搭的配置。
+     v5 给 CPU/GPU 与 内存/硬盘 各设一套区间（0.72~1.55 / 0.62~2.20）→
+        内存/硬盘的宽容区间把"接近程度"这件事完全掩盖掉了：
+        硬盘 75、内存 89（相差 18%）都落在区间内，判成 100 分满分。用户当场指出不对。
+      v6 = 现在这一版：先统一标尺，再按偏离度直接扣分（见下）。
+
+     【v6 的两个前提】
+     一、标尺必须统一。内存/硬盘的指数要落在 CPU/GPU 的中位数附近，
+         否则"偏离重心"这个说法本身就不成立（v5 的 DDR4-2666 双通 = 89 > RTX3070 = 78）。
+     二、不能有死区。只要设了"区间内不罚"，就必然出现"差得很远却是满分"。
+
+     【判据】
+     判据 A —— 每个部件按偏离重心的档数直接扣分：
+        dev = log2(该件 / 重心)。短板侧 pen = |dev| × 1.30，富余侧 pen = dev × 0.45。
+        回答"哪一件离整体最远、远了多少"。没有死区，也没有"越界才突然开罚"的台阶。
+     判据 B —— 整机落差 span = CPU/GPU 中最强 / 最弱：
+        同档搭配的 span 通常在 1.3~1.8×；超过约 1.95~3.2×（随档位放宽）算两极分化。
+        回答"算力隔了几档"——判据 A 会被重心拖住的情况由它兜住。
+     判据 B2 —— CPU 单侧突出，且方向不对称：CPU 溢出重罚（钱花错方向），GPU 溢出免罚。
+
+     最终损失 = max(A, B, B2)，三者都随失衡程度单调上升。
+  ---------- */
+
+  // 整机"够用的性能上限"：仅用于绝对性能计算（防堆料刷分），不参与均衡度
+  const capGpu = c.usage === 'office' ? 26
+    : (ANCHOR * (RES_GPU[+c.res] || 1) * (c.usage === 'work' ? 0.85 : 1.0) * 1.42);
+  const capCpu = c.usage === 'office' ? 70
+    : (c.usage === 'work' ? 150 : 108);
+  const capMem = 112;      // 再往上对体验几乎无感知
+  const capSsd = 96;       // PCIe4 满速(90)已够，Gen5 的额外顺序带宽几乎用不到
+  const CAP = {cpu:capCpu, gpu:capGpu, mem:capMem, ssd:capSsd};
+
+  items.forEach(it => {
+    it.cap = CAP[it.key];
+    it.useful = Math.min(it.i, it.cap);
+  });
+
+  /* 参与均衡度判定的部件：
+     ① 办公用途下排除显卡——办公机配核显是正解（指数 8~10），
+        拿它和 CPU 52 比会得出"显卡严重拖后腿"的错误结论。
+     ② 硬盘始终排除——联网核查后确认这是方法论错误：
+        Tom's Hardware 2026 实测 11 款游戏中 9 款 SATA 与 NVMe 帧数完全相同，
+        NVMe 实际只快加载 2~8 秒（TechSpot 2020：9 款老游戏 6 款差距 <2 秒）。
+        一个不影响帧数的部件不该参与"性能是否协调"的判断。
+        上一版把 ssd 以 0.32 权重塞进重心，结果 SATA SSD（指数 52）会把重心拉低，
+        反过来把 CPU/显卡判成"过剩"。
+        硬盘只保留硬性扣分：机械盘、SATA 拖高端平台、接口带宽没跑满。 */
+  const judge = items.filter(it =>
+    it.key !== 'ssd' && !(c.usage === 'office' && it.key === 'gpu')
+  );
+
+  /* ---- 重心 gm ----
+     重心 = 参与判定的各项指数的加权几何平均（权重来自使用场景）。
+     几何平均而非算术：搭配的本质是"相对关系"，72 vs 78 是 1.08 倍；
+     算术平均会把 14900KS(161)+3070(78) 的重心停在 119，看不出 3070 已经落后一档。 */
+  const core = judge.filter(it => it.key === 'cpu' || it.key === 'gpu');
+  let cw = 0, clog = 0;
+  judge.forEach(it => {
+    cw += it.w;
+    clog += it.w * Math.log(Math.max(1, it.i));
+  });
+  const gm = Math.exp(clog / Math.max(0.001, cw));
+
+  // ---- 整机绝对性能（副指标）：用截断后的全部部件，防止 5090 配 1080p 把分数刷高 ----
+  let wSumAll = 0, logSumAll = 0;
+  items.forEach(it => {
+    wSumAll += it.w;
+    logSumAll += it.w * Math.log(Math.max(1, it.useful));
+  });
+  const gmUse = Math.exp(logSumAll / Math.max(0.001, wSumAll));
+  const absLevel = Math.min(1, Math.log10(1 + gmUse / 12) / Math.log10(1 + 120 / 12));
+
+  /* ==== 判据 A：偏离度直接扣分 ====
+     均衡度的本义就是"各项离重心有多近"。所以不做"越界才罚"的区间判定，
+     而是每一份偏离都计入——只是短板侧比富余侧更敏感（缺料比堆料更伤体验）。
+
+       偏离 d = log2( r )， r = 该件 / 重心      （d 的单位是"2 倍档"）
+       短板侧（r < 1）：pen = |d| × 1.30
+       富余侧（r > 1）：pen =  d  × 0.45
+
+     短板侧是富余侧的约 2.9 倍。为什么富余侧这么轻：
+     一旦富余侧罚得重，"只升显卡"反而会掉分——升显卡会抬高重心，把内存/硬盘/CPU
+     全变成短板，扣分比显卡自己省下的还多。富余侧压轻并配合 1.25 的总系数后，
+     这个博弈基本消失；剩下的情形（如 128 的 CPU 配着 DDR4-3200 只升显卡到 126）
+     是"越配越向一个已经失衡的方向滑"，掉分反而是对的——真要升级就该连内存一起换。
+
+     用 log2 而不是百分比：指数是线性标尺，72→78 与 144→156 都是"差 6 点"，
+     但对比值分别感受为 1.08 倍和 1.08 倍——比值在对数空间里才可加、可比。
+     用百分比会让 5% 的偏离在低端显得很小、在高端显得很大，正是上一版"满分"的成因。
+
+     每一步都连续：不存在"越界才突然开罚"的台阶，所以升级任何一件都不会跳变。
+
+     【档位宽容度】
+     判据 B 早就有一条"低配机不被误伤"的机制（tol 随档位放宽），判据 A 却一直缺这一条，
+     于是 i3-12100F + RTX 3050 这种最常见的入门搭配被判成 49 分——因为显卡权重最高，
+     它的偏离独自决定了整个损失。
+     低端配置的比值天然波动更大：入门 CPU 六核卖 800 元、入门显卡卖 1200 元，
+     性能上 CPU 却是显卡的 2 倍，这个比值在高端根本不会出现（没有哪个高端 U 只卖显卡一半的钱）。
+     所以给 dev 加一个随档位收缩的宽容度：gm=20 时 0.15 档，gm=78 时 0.07 档，gm=150 时 0.04 档。
+     注意这不是上一版那种"区间内完全免责"——① 的内存偏离 -0.169 档仍然会被扣，
+     只是低端配置不必为 1.3 倍的天然落差付出满分代价。 */
+  const P_SHORT = 1.30, P_OVER = 0.45;
+  const devTol = Math.max(0, 0.15 - 0.04 * Math.log2(Math.max(20, gm) / 20));
+  let lossA = 0, lossW = 0;
+  judge.forEach(it => {
+    const r = it.i / gm;
+    it.ratio = r;
+    it.headroom = r - 1;
+    const rawDev = Math.log2(Math.max(1e-6, r));      // 偏离档数，带符号
+    it.dev = rawDev;                                   // UI 显示用真实偏离
+    const ad = Math.abs(rawDev) - devTol;              // 超出宽容度的部分
+    const effDev = ad > 0 ? (rawDev < 0 ? -ad : ad) : 0;
+    const pen = effDev < 0 ? -effDev * P_SHORT : effDev * P_OVER;
+    it.zonePen = pen;
+    lossA += it.w * Math.min(1.1, pen);
+    lossW += it.w;
+  });
+  /* 归一化后放大 1.25 倍。
+     这个系数决定"扣分有多狠"：1.35 会让各项偏离 10% 的配置掉到 78 分左右，
+     与用户认可的"相对比较均衡"（13490F+3070+2666）对不上；1.25 下它落在 82.6 分。
+     不改 P_SHORT/P_OVER 而只调这个总系数，是为了保留"短板侧 2.9 倍于富余侧"的比例。 */
+  const lossRateA = Math.min(0.85, (lossA / Math.max(0.001, lossW)) * 1.25);
+
+  /* ==== 判据 B：整机落差 ====
+     只取 CPU/GPU —— 落差的意义是"算力隔了几档"。
+     内存/硬盘偏低的情况由硬性扣分（容量不足 / DDR3 / 机械盘 / 带宽没跑满）兜底。 */
+  const cmp = core.length ? core : judge;
+  const hi = Math.max(...cmp.map(it => it.i));
+  const lo = Math.min(...cmp.map(it => it.i));
+  const spread = hi / Math.max(1, lo);
+  /* 落差的"可接受上限"随档位变化——低配机不被误伤的关键。
+     低端件绝对值小，比值天然波动大：i5-8400(32) 配 RX6600(40) 是 1.25×，
+     R5 1600(28) 配 1650(22) 能到 1.3×，但它们体验上都算相称的低配机。
+     而高端件绝对值大，2 倍差距意味着一整档的性能鸿沟（14900KS 160 vs 3070 78）。 */
+  const tol = Math.max(1.95, 3.2 - 0.85 * Math.log2(Math.max(1, lo) / 22));
+  const lossRateB = Math.min(0.72, Math.max(0, Math.log2(spread / tol)) * 0.62);
+
+  /* ==== 判据 B2：CPU 单侧突出（"钱花错方向"）====
+     关键：这一条**故意用多线程指数**，而不是混合后的游戏指数。
+     原因：14900KS 的游戏指数只比 13490F 高 25%（90 vs 72），从纯游戏性能看它配 3070
+     甚至算"搭配合理"——但它比 3070 贵一倍多，多花的钱换不到帧数，这正是用户说的
+     "不均衡"。用户花钱买的是 CPU 的绝对档次，多线程指数才是"这颗 U 值多少钱"的代理。
+     用游戏指数会把这个判断完全抹掉（实测：改用游戏指数后 14900KS+3070 从 57 分升到 73 分）。
+
+     方向不对称：
+       CPU 溢出 —— 重罚。每超出一档罚 1.0（比判据 A 的富余侧重得多，因为这是预算错配）。
+       GPU 溢出 —— 不罚。显卡强、CPU 中端是"游戏优先"的正解，i5-10400F+3070 合理。 */
+  const gpuItem = cmp.find(it => it.key === 'gpu');
+  const soloSpan = gpuItem ? cpu.mt / Math.max(1, gpuItem.i) : 1;
+  const soloD = Math.log2(Math.max(1, soloSpan));    // CPU 领先显卡的档数
+  const soloTol = 0.62;                              // ≈1.54 倍起扣
+  const lossRateB2 = (gpuItem && c.usage !== 'work')
+    ? Math.min(0.62, Math.max(0, soloD - soloTol) * 1.00)
+    : 0;
+
+  const lossRate = Math.max(lossRateA, lossRateB, lossRateB2);
+
+  // 有效最弱件（供 UI 展示"谁在决定天花板"）
+  const wMax = Math.max(...items.map(it => it.w)) || 1;
+  items.forEach(it => {
+    const comp = 0.62 + 0.38 * (it.w / wMax);
+    it.eff = it.i / comp;
+  });
+  const anchorItem = [...items].sort((a, b) => a.eff - b.eff)[0];
+  const anchor = Math.max(1, anchorItem.i);
+
+  // ---- 均衡度 ----
+  const cohesion = Math.max(0.03, Math.min(1, 1 - lossRate));
+
+  // ---- 硬性瓶颈 ----
+  const pens = [];
+
+  // 内存容量
+  const need = MEM_NEED[c.usage];
+  if (c.memSize < need) pens.push({v: Math.min(18, (1 - c.memSize / need) * 30), t: t('pen_memsize', {n: c.memSize, need})});
+
+  // 单通道：实测双通道收益中位约 +17% 帧数（CS2 +17%、影之刃零 +16%、古墓丽影 +25%、
+  // 无畏契约 +26%、绝地求生 +16%、巫师3 +6%），且 3DMark 的 CPU 分单→双通道 +41%，
+  // 说明 CPU 侧损失远大于帧数表面值。原先只按"带宽减半"处理，惩罚偏轻。
+  // 现在除带宽减半本身外，再按 CPU 档次追加硬性扣分（越强的 CPU 越依赖内存带宽）。
+  if (c.memChan === 1){
+    const lvl = cpu.eff;                       // 用混合后的有效指数，X3D 也要吃到惩罚
+    let v = 6;
+    if (c.usage === 'work' || c.usage === 'mixed') v = lvl > 90 ? 16 : 11;
+    else v = lvl > 90 ? 13 : lvl > 60 ? 9 : 6;
+    pens.push({v, t: t('pen_chan')});
+  }
+
+  // 内存代际与 CPU 不匹配
+  if (cpu.eff > 70 && c.memGen === 'ddr3'){
+    pens.push({v:16, t: t('pen_ddr3')});
+  } else if (cpu.eff > 95 && c.memGen === 'ddr4' && c.memFreq < 3200){
+    // 扣分随 CPU 档次平滑上升（95 → 0 分，160 → 满额 8 分），
+    // 不在 95 处阶跃——否则 CPU 从 92 升到 104 会突然掉 8 分，看起来像"升级反而变差"。
+    const ramp = Math.min(1, (cpu.eff - 95) / 65);
+    pens.push({v: Math.max(1.5, 8 * ramp), t: t('pen_ddr4low')});
+  }
+
+  // 内存频率低于同代主流
+  const fThr = MEM_STD[c.memGen] * 0.78;
+  if (c.memFreq < fThr && cpu.eff > 60){
+    pens.push({v: Math.min(9, (1 - c.memFreq / fThr) * 24), t: t('pen_memfreq', {gen: c.memGen.toUpperCase(), f: c.memFreq, std: MEM_STD[c.memGen]})});
+  }
+
+  /* 硬盘：既然不参与均衡度，扣分只针对真正影响体验的情况。
+     实测依据：HDD→SSD 加载快 73%（最慢的 SATA 也比机械盘快这么多），这是量级差异；
+     而 SATA→NVMe 只快 2~8 秒，11 款游戏里 9 款帧数完全相同——所以 SATA 的扣分要轻。 */
+  if (c.bus === 'hdd'){
+    pens.push({v: Math.min(20, anchor * 0.16), t: t('pen_hdd')});
+  } else if (c.bus === 'sata' && anchor > 100){
+    pens.push({v:5, t: t('pen_sata')});
+  }
+
+  // 接口带宽没跑满
+  const util = Math.min(c.read, SSD_CAP[c.bus]) / SSD_CAP[c.bus];
+  if (util < 0.55 && c.bus !== 'hdd'){
+    pens.push({v: Math.min(6, (0.55 - util) * 12), t: t('pen_ssdutil', {iface: SSD_LABEL[c.bus], n: c.read})});
+  }
+
+  // 散热
+  const coolNeed = c.tdp > 140 ? 5 : c.tdp > 110 ? 4 : c.tdp > 80 ? 3 : c.tdp > 60 ? 2 : 1;
+  if (c.cooler < coolNeed){
+    pens.push({v: Math.min(16, (coolNeed - c.cooler) * 4), t: t('pen_cool', {w: c.tdp, need: coolNeed, cur: c.cooler})});
+  }
+
+  // CPU 相对显卡严重过剩（用混合后的有效指数：X3D 的游戏优势要算进来，
+  // 否则 9800X3D 配 3070 会因为"多线程指数不高"而被漏判）
+  const rc = cpu.eff / Math.max(1, gpuEff);
+  if (rc > 2.6 && c.usage !== 'work'){
+    pens.push({v: Math.min(10, (rc - 2.6) * 6), t: t('pen_cpuover', {n: rc.toFixed(1)})});
+  }
+
+  const penRaw = pens.reduce((s, p) => s + p.v, 0);
+  const penSum = Math.min(45, penRaw);
+
+  // 主分数 = 协调度（0-100），硬性瓶颈在此基础上扣减。
+  // 分数下限取 3（不用 0）：全盘失衡的配置也应保留一个可区分的读数，
+  // 否则多套极端配置都显示 0.0，反而看不出"哪套更糟"。
+  let score = Math.max(3, Math.min(100, 100 * cohesion - penSum));
+  // 绝对性能分（副指标）：整机绝对水平，不参与均衡度
+  const tier = Math.round(100 * absLevel);
+
+  return {
+    score, items, pens, spread, base: 100 * cohesion, penSum,
+    cohesion, tier, absLevel, gm, cpu,
+    lossA: lossRateA, lossB: lossRateB, tol,
+    lossB2: lossRateB2, soloSpan, soloTol,
+    target: anchor,                 // 兼容旧字段：最弱件指数
+    anchor, anchorItem, lossRate,
+    penRaw
+  };
+}
+
+/* =========================================================
+   3.5 游戏帧率估算
+   ========================================================= */
+function gameEstimate(c){
+  const qk = QUALITY_FPS[c.quality];
+  const rk = RES_GPU[+c.res] || 1.0;       // select 的 value 是字符串，需转数字
+  const memIdx = memIndex(c.memGen, c.memFreq, c.memChan);
+
+  // GPU 侧理论帧率：以 RTX3070 = 2K/高画质/3A 78FPS 为锚点等比缩放
+  const gpuFps = (c.gpu / ANCHOR) * ANCHOR_FPS / (rk * qk);
+
+  /* CPU 侧帧率上限 —— 这里必须用「游戏指数」而不是多线程指数。
+     9800X3D 的多线程指数只有 108（14900KS 是 161），但游戏帧数反而更高。
+     用多线程指数会把 9800X3D 的帧数上限算低 33%，这是上一版的隐性错误。
+     分辨率越高 CPU 侧差距越小（战地6：1080p +30% → 4K +5%），用同一套压缩系数。 */
+  const f = RES_CPU_FLATTEN[+c.res] || 0;
+  const gIdx = c.cpuGame != null ? c.cpuGame : c.cpu;
+  const cpuGame = f > 0
+    ? Math.exp((1 - f) * Math.log(Math.max(1, gIdx)) + f * Math.log(CPU_ANCHOR))
+    : gIdx;
+  // 内存带宽喂不饱 CPU 时掉帧
+  const memFactor = Math.min(1, 0.80 + memIdx / 500);
+  const cpuFps = cpuGame * CPU_FPS_CAP[c.quality] * memFactor;
+  // 单通道硬门槛：实测中高端平台双通道能多 16~26% 帧数，反过来说单通道要打 0.80 折
+  const chanPenalty = (c.memChan === 1 && c.gpu > 60) ? 0.82 : 1;
+
+  const est = Math.min(gpuFps, cpuFps) * chanPenalty;
+  const limitBy = cpuFps < gpuFps * 1.08 ? 'cpu' : 'gpu';   // 谁在限制帧数
+
+  // 各档游戏的帧率（引擎/驱动侧普遍存在数百 FPS 的实际上限）
+  const games = GAME_BENCH.map(g => {
+    const gf = gpuFps * g.k;
+    const cf = cpuFps * Math.pow(g.k, 0.55);
+    return {name:t(g.n), fps: Math.min(gf, cf, 600) * chanPenalty};
+  });
+
+  // 达成度：估算帧率 / 目标帧率
+  const rate = est / c.fpsTarget;
+  return {est, gpuFps, cpuFps, limitBy, rate, games};
+}
+
+/* 帧率对应的评价 */
+function fpsVerdict(rate){
+  const k = rate >= 1.15 ? 5 : rate >= 0.95 ? 4 : rate >= 0.78 ? 3 : rate >= 0.55 ? 2 : 1;
+  return {t: t('f'+k+'t'), d: t('f'+k+'d')};
+}
+
+/* =========================================================
+   4. 颜色映射：红 → 橙 → 黄 → 绿
+   ========================================================= */
+const COLOR_STOPS = [
+  [0,   [229, 72, 77]],
+  [30,  [240, 118, 58]],
+  [48,  [245, 166, 35]],
+  [63,  [245, 226, 35]],
+  [82,  [120, 205, 90]],
+  [100, [48, 196, 126]]
+];
+function scoreColor(v){
+  v = Math.max(0, Math.min(100, v));
+  for (let i = 0; i < COLOR_STOPS.length - 1; i++){
+    const [a, ca] = COLOR_STOPS[i], [b, cb] = COLOR_STOPS[i+1];
+    if (v >= a && v <= b){
+      const t = (v - a) / (b - a);
+      const c = ca.map((x, j) => Math.round(x + (cb[j] - x) * t));
+      return `rgb(${c[0]},${c[1]},${c[2]})`;
+    }
+  }
+  return 'rgb(48,196,126)';
+}
+function rgba(v, alpha){
+  return scoreColor(v).replace('rgb(', 'rgba(').replace(')', `,${alpha})`);
+}
+function verdictOf(v){
+  // 与色带对齐：<45 红 / 45-62 橙黄 / 62-72 黄 / 72-85 黄绿 / ≥85 绿
+  // 返回键而非文案：切换语言时不用重建判定逻辑
+  const k = v >= 88 ? 5 : v >= 76 ? 4 : v >= 65 ? 3 : v >= 48 ? 2 : 1;
+  return {t: t('v'+k+'t'), d: t('v'+k+'d')};
+}
+
+/* =========================================================
+   5. UI
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const state = {cpuBrand:'intel', gpuBrand:'nvidia'};
+
+function fillSelect(sel, list, pickIdx, presetName){
+  sel.innerHTML = '';
+  list.forEach((it, i) => {
+    const o = document.createElement('option');
+    o.value = i;
+    o.textContent = it[0];
+    sel.appendChild(o);
+  });
+  let idx = pickIdx != null ? pickIdx : 0;
+  if (presetName){
+    const f = list.findIndex(x => x[0] === presetName);
+    if (f >= 0) idx = f;
+  }
+  sel.value = idx;
+  return +sel.value;
+}
+
+function bindChips(container, onPick){
+  [...container.children].forEach(ch => {
+    ch.onclick = () => {
+      [...container.children].forEach(x => x.classList.remove('on'));
+      ch.classList.add('on');
+      onPick(ch.dataset.v);
+    };
+  });
+}
+function setChip(container, v){
+  [...container.children].forEach(x => x.classList.toggle('on', x.dataset.v === v));
+}
+
+function refreshMemFreq(desired){
+  const gen = $('memGen').value;
+  const list = MEM_SPEED[gen];
+  const cur = desired || +$('memFreq').value || MEM_STD[gen];
+  $('memFreq').innerHTML = list.map(f => `<option value="${f}">${f}</option>`).join('');
+  // 取最接近的值
+  let best = list[0];
+  list.forEach(f => { if (Math.abs(f - cur) < Math.abs(best - cur)) best = f; });
+  $('memFreq').value = best;
+}
+
+function readConfig(){
+  const cpu = CPU_DB[state.cpuBrand][+$('cpuModel').value];
+  const gpu = GPU_DB[state.gpuBrand][+$('gpuModel').value];
+  return {
+    cpu: cpu[1], cpuMt: cpu[1], cpuGame: cpu[4] != null ? cpu[4] : cpu[1],
+    tdp: +$('cpuTdp').value || cpu[2], cooler: +$('cooler').value,
+    gpu: gpu[1],
+    memGen: $('memGen').value, memFreq: +$('memFreq').value, memChan: +$('memChan').value, memSize: +$('memSize').value,
+    bus: $('ssdBus').value, read: +$('ssdRead').value || 0, write: +$('ssdWrite').value || 0, ssdSize: +$('ssdSize').value,
+    usage: $('usage').value, res: $('res').value,
+    fpsTarget: +$('fpsTarget').value, quality: $('quality').value,
+    cpuName: cpu[0], gpuName: gpu[0]
+  };
+}
+
+function compute(){
+  const c = readConfig();
+
+  // 右侧辅助显示
+  $('cpuInfo').textContent = cpuSpec(CPU_DB[state.cpuBrand][+$('cpuModel').value][3]);
+  $('gpuInfo').textContent = GPU_DB[state.gpuBrand][+$('gpuModel').value][2] + 'W';
+  $('cpuTdpShow').textContent = c.tdp + ' W';
+  $('coolShow').textContent = c.cooler + ' / 5';
+  $('memChanTip').textContent = '×' + c.memChan;
+  const bw = (c.memFreq * 8 * c.memChan / 1000).toFixed(1);
+  $('memBand').textContent = bw + ' GB/s';
+  $('ssdBandShow').textContent = SSD_LABEL[c.bus];
+
+  const r = evaluate(c);
+  const score = Math.round(r.score * 10) / 10;
+  const col = scoreColor(score);
+
+  $('scoreNum').textContent = score.toFixed(1);
+  $('scoreNum').style.color = col;
+
+  const v = verdictOf(score);
+  $('verdict').innerHTML = `${v.t}<small>${v.d}</small>`;
+  $('verdict').style.background = rgba(score, 0.13);
+  $('verdict').style.color = col;
+  $('verdict').style.border = '1px solid ' + rgba(score, 0.33);
+
+  $('mark').style.left = Math.max(1, Math.min(99, score)) + '%';
+
+  // 整机绝对性能副指标
+  $('tierNum').textContent = r.tier;
+  $('tierNum').style.color = scoreColor(Math.min(100, r.tier * 1.15));
+  $('tierBar').style.width = Math.max(2, Math.min(100, r.tier)) + '%';
+  $('tierBar').style.background = scoreColor(Math.min(100, r.tier * 1.15));
+
+  /* 子项：条长 = 该件指数相对重心的位置（重心落在中线 50%，2 倍重心为满格）。
+     判据 A 就是"偏离重心多少就扣多少"，所以这里三态也只看 it.dev（= log2(指数/重心)）：
+       dev < -0.15 档 → 拖后腿（橙）    dev > +0.15 档 → 用不满（黄）    否则 → 匹配（绿）
+     硬盘不参与均衡判定（实测不影响帧数），单独一行显示加载体验评价。 */
+  const ssdLoad = {
+    hdd:   {t:t('load_hdd'),   c:'#f0a23a', d:t('load_hdd_d')},
+    sata:  {t:t('load_sata'),  c:'#78cd5a', d:t('load_sata_d')},
+    pcie3: {t:t('load_p3'),    c:'#78cd5a', d:t('load_p3_d')},
+    pcie4: {t:t('load_p4'),    c:'#30c47e', d:t('load_p4_d')},
+    pcie5: {t:t('load_p5'),    c:'#30c47e', d:t('load_p5_d')}
+  }[c.bus] || {t:'—', c:'#6b7885', d:''};
+
+  $('subList').innerHTML = r.items.map(it => {
+    // 硬盘：独立一行，不显示"偏离重心"（它不参与判定，显示出来会误导）
+    if (it.key === 'ssd'){
+      const cap = SSD_CAP[c.bus];
+      const util = Math.min(1, Math.min(c.read, cap) / cap);
+      const utilTxt = c.bus === 'hdd' ? '' : ` · ${t('ssd_util', {p: (util * 100).toFixed(0)})}`;
+      return `<div class="sub-item">
+        <div class="sub-top">
+          <span class="nm">${it.name}</span>
+          <span class="vv"><em>${t('read', {n: c.read})}</em> · <span style="color:${ssdLoad.c}">${ssdLoad.t}</span></span>
+        </div>
+        <div class="track"><i style="width:${Math.max(4, Math.min(100, it.i))}%;background:${ssdLoad.c}"></i></div>
+        <div style="font-size:10.5px;color:var(--txt3);margin-top:4px;line-height:1.5">${ssdLoad.d}${utilTxt} · ${t('ssd_notin')}</div>
+      </div>`;
+    }
+    const ratio = it.ratio || (it.i / r.gm);
+    const dev = it.dev != null ? it.dev : Math.log2(Math.max(1e-6, ratio));
+    const pct = Math.min(100, (ratio / 2) * 100);   // 重心落在中线
+    const d = (ratio - 1) * 100;
+    const dTxt = `${d >= 0 ? '+' : ''}${d.toFixed(0)}%`;
+    let barCol, tag;
+    if (dev < -0.15){
+      barCol = '#f0a23a';
+      tag = `<span style="color:#f0a23a">${t('drag')} ${dTxt}</span>`;
+    } else if (dev > 0.15){
+      barCol = '#c8d15a';
+      tag = `<span style="color:#c8d15a">${t('underuse')} ${dTxt}</span>`;
+    } else {
+      barCol = '#30c47e';
+      tag = `<span style="color:#78cd5a">${t('match')} ${dTxt}</span>`;
+    }
+    // CPU 额外标注两个指数的构成，让用户看得见"多线程强但游戏弱"这类背离
+    let extra = '';
+    if (it.key === 'cpu' && r.cpu){
+      const g = r.cpu;
+      const gap = g.gameRaw / g.mt;
+      if (gap > 1.25){
+        extra = `<div style="font-size:10.5px;color:var(--txt3);margin-top:4px;line-height:1.5">${t('cpu_bench_hi', {mt: g.mt.toFixed(0), g: g.gameRaw.toFixed(0)})}</div>`;
+      } else if (gap < 0.72){
+        extra = `<div style="font-size:10.5px;color:var(--txt3);margin-top:4px;line-height:1.5">${t('cpu_bench_lo', {mt: g.mt.toFixed(0), g: g.gameRaw.toFixed(0)})}</div>`;
+      }
+    }
+    return `<div class="sub-item">
+      <div class="sub-top">
+        <span class="nm">${it.name}</span>
+        <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · ${tag}</span>
+      </div>
+      <div class="track"><i style="width:${Math.max(4, pct)}%;background:${barCol}"></i></div>
+      ${extra}
+    </div>`;
+  }).join('');
+
+  // 建议
+  const tips = [];
+  const judge = r.items.filter(it => it.key !== 'ssd' && !(c.usage === 'office' && it.key === 'gpu'));
+  // 直接按 it.dev（偏离重心的档数）排序，无需再为内存设放宽区间。
+  const devOf = it => (it.dev != null ? it.dev : Math.log2(Math.max(1e-6, it.i / r.gm)));
+  const weak = [...judge].sort((a, b) => devOf(a) - devOf(b))[0];
+  const strong = [...judge].sort((a, b) => devOf(b) - devOf(a))[0];
+  const resTxt = t('r_' + c.res);
+  const cpuEffNow = r.cpu ? r.cpu.eff : c.cpu;
+  const cpuOver = cpuEffNow / (c.gpu / (RES_GPU[c.res] || 1)) > 1.9 && cpuEffNow > 95;
+  const weakIsShort = devOf(weak) < -0.24;   // 约 -15% 才算真短板；
+  // 原来 -0.15（约 -10%）太低，95.9 分的均衡配置也会被提示"主要短板是内存"，过于耸动
+
+  // 短板提示：偏离重心超过约 10%（0.15 档）才说"补强它"
+  if (weakIsShort){
+    const why = weak.key === 'gpu' ? t('tip_short_gpu', {res: resTxt})
+      : weak.key === 'cpu' ? t('tip_short_cpu')
+      : t('tip_short_oth');
+    tips.push(`<div class="t"><span class="dot" style="background:#f0a23a"></span><div>${t('tip_short', {name: weak.name, why})}</div></div>`);
+  }
+  // 过剩提示
+  if (devOf(strong) > 0.24){
+    const why = (strong.key === 'cpu' && cpuOver)
+      ? t('tip_over_gpu', {name: strong.name, n: strong.ratio.toFixed(1)})
+      : t('tip_over_oth', {n: ((strong.ratio - 1) * 100).toFixed(0)});
+    tips.push(`<div class="t"><span class="dot" style="background:#c8d15a"></span><div>${t('tip_over', {name: strong.name, why, target: weakIsShort ? weak.name : t('n_gpu')})}</div></div>`);
+  }
+  // 落差说明：整机跨度
+  if (r.lossB > 0.02){
+    tips.push(`<div class="t"><span class="dot" style="background:#e5a23a"></span><div>${t('tip_spread', {n: r.spread.toFixed(1), tol: r.tol.toFixed(1)})}</div></div>`);
+  }
+  // CPU 单方面突出（判据 B2 触发时给出明确解释，避免用户只看到分数掉了不知道为什么）
+  if (r.lossB2 > 0.02){
+    tips.push(`<div class="t"><span class="dot" style="background:#e57a3a"></span><div>${t('tip_solo', {n: r.soloSpan.toFixed(1)})}</div></div>`);
+  }
+  r.pens.forEach(p => {
+    tips.push(`<div class="t"><span class="dot" style="background:#f5a623"></span><div>${p.t} <span class="pen">(−${p.v.toFixed(1)})</span></div></div>`);
+  });
+  if (r.penRaw > 0){
+    const capped = r.penRaw > 45;
+    tips.push(`<div class="t" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)"><span class="dot" style="background:#6b7885"></span><div style="color:var(--txt3)">${t('tip_sum', {a: r.base.toFixed(1), b: r.penRaw.toFixed(1), capped: capped ? t('tip_capped') : ''})} <b style="color:${scoreColor(score)}">${score.toFixed(1)}</b></div></div>`);
+  }
+  if (!tips.length){
+    tips.push(`<div class="t"><span class="dot" style="background:#30c47e"></span><div>${t('tip_ok')}</div></div>`);
+  }
+  $('tips').innerHTML = tips.join('');
+
+  renderGame(c);
+}
+
+/* ---------- 渲染游戏性能卡片 ---------- */
+function renderGame(c){
+  const qName = t('qn_' + c.quality);
+  const rName = t('r_' + c.res);
+  $('gameSub').textContent = `${rName} · ${qName}`;
+  $('targetLine').textContent = `${rName} · ${c.fpsTarget} FPS · ${qName}`;
+
+  const g = gameEstimate(c);
+  const est = Math.round(g.est);
+  const rate = g.rate;
+  const v = fpsVerdict(rate);
+
+  // 颜色：达成度映射（<0.55 红 → 1.0 黄绿 → ≥1.15 绿）
+  const rateColor = scoreColor(Math.min(100, rate * 78));
+
+  $('fpsEst').textContent = est;
+  $('fpsEst').style.color = rateColor;
+  $('fpsGoal').textContent = c.fpsTarget + ' FPS';
+  $('fpsRate').textContent = (rate * 100).toFixed(0) + '%';
+  $('fpsRate').style.color = rateColor;
+  $('bottleneck').textContent = g.limitBy === 'gpu' ? t('n_gpu') : t('n_cpu');
+  $('bottleneck').style.color = g.limitBy === 'gpu' ? '#9dcaff' : '#f5a623';
+
+  // 条形：满量程 = 目标帧率的 1.6 倍
+  const full = c.fpsTarget * 1.6;
+  $('fpsFill').style.width = Math.min(100, est / full * 100) + '%';
+  $('fpsFill').style.background = rateColor;
+  $('goalLine').style.left = Math.min(100, c.fpsTarget / full * 100) + '%';
+  $('midScale').textContent = Math.round(full / 2) + t('goalline', {n: c.fpsTarget});
+  $('maxScale').textContent = Math.round(full) + '+';
+
+  // 升级方向建议（与上面的瓶颈标签互补，不重复表述）
+  let extra = '';
+  const gpuHeadroom = g.cpuFps / Math.max(1, g.gpuFps);   // CPU 相对显卡的帧率余量
+  if (g.limitBy === 'gpu'){
+    extra = ' ' + (gpuHeadroom > 2.2 ? t('up1')
+      : gpuHeadroom > 1.4 ? t('up2')
+      : t('up3'));
+  } else {
+    extra = ' ' + t('up4');
+  }
+  $('gameVerdict').innerHTML = `<b style="color:${rateColor}">${v.t}</b> · ${v.d}${extra}`;
+  $('gameVerdict').style.background = rgba(Math.min(100, rate * 78), 0.10);
+  $('gameVerdict').style.borderColor = rgba(Math.min(100, rate * 78), 0.28);
+
+  // 分游戏
+  $('gameGames').innerHTML = g.games.map(x => {
+    const f = Math.round(x.fps);
+    const rt = x.fps / c.fpsTarget;
+    const col = scoreColor(Math.min(100, rt * 78));
+    return `<div class="gg">
+      <span class="gn">${x.name}</span>
+      <span class="gt"><i style="width:${Math.min(100, rt * 62)}%;background:${col}"></i></span>
+      <span class="gv" style="color:${col}">${f} FPS</span>
+    </div>`;
+  }).join('');
+
+  // 非游戏用途时，弱化该卡片
+  const isGame = c.usage === 'game' || c.usage === 'mixed';
+  $('gameCard').style.opacity = isGame ? '1' : '0.72';
+  $('gameSub').textContent = (isGame ? '' : t('refonly') + ' · ') + `${rName} · ${qName}`;
+}
+
+/* ---------- 事件 ---------- */
+bindChips($('cpuBrandChips'), v => {
+  state.cpuBrand = v;
+  const keep = fillSelect($('cpuModel'), CPU_DB[v], 2);
+  $('cpuTdp').value = CPU_DB[v][keep][2];
+  compute();
+});
+bindChips($('gpuBrandChips'), v => {
+  state.gpuBrand = v;
+  fillSelect($('gpuModel'), GPU_DB[v], 3);
+  compute();
+});
+
+$('cpuModel').onchange = () => {
+  const d = CPU_DB[state.cpuBrand][+$('cpuModel').value];
+  $('cpuTdp').value = d[2];
+  compute();
+};
+$('cpuTdp').oninput = compute;
+$('cooler').onchange = compute;
+$('gpuModel').onchange = compute;
+
+$('memGen').onchange = () => { refreshMemFreq(); compute(); };
+$('memFreq').onchange = compute;
+$('memChan').onchange = compute;
+$('memSize').onchange = compute;
+
+$('ssdBus').onchange = () => {
+  const p = SSD_PRESET[$('ssdBus').value];
+  $('ssdRead').value = p[0];
+  $('ssdWrite').value = p[1];
+  compute();
+};
+$('ssdRead').oninput = compute;
+$('ssdWrite').oninput = compute;
+$('ssdSize').onchange = compute;
+
+$('usage').onchange = compute;
+$('res').onchange = compute;
+$('fpsTarget').onchange = compute;
+$('quality').onchange = compute;
+
+/* ---------- 示例 ---------- */
+function loadPreset({cpuBrand, cpuName, gpuBrand, gpuName, tdp, cooler, memGen, memFreq, memChan, memSize, bus, read, write, ssdSize, usage, res, fpsTarget, quality}){
+  state.cpuBrand = cpuBrand; setChip($('cpuBrandChips'), cpuBrand);
+  const ci = fillSelect($('cpuModel'), CPU_DB[cpuBrand], 0, cpuName);
+  $('cpuTdp').value = tdp != null ? tdp : CPU_DB[cpuBrand][ci][2];
+
+  state.gpuBrand = gpuBrand; setChip($('gpuBrandChips'), gpuBrand);
+  fillSelect($('gpuModel'), GPU_DB[gpuBrand], 0, gpuName);
+
+  $('cooler').value = cooler;
+  $('memGen').value = memGen;
+  refreshMemFreq(memFreq);
+  $('memChan').value = memChan;
+  $('memSize').value = memSize;
+  $('ssdBus').value = bus;
+  $('ssdRead').value = read;
+  $('ssdWrite').value = write;
+  $('ssdSize').value = ssdSize;
+  $('usage').value = usage;
+  $('res').value = res;
+  if (fpsTarget != null) $('fpsTarget').value = fpsTarget;
+  if (quality) $('quality').value = quality;
+  compute();
+}
+
+// 均衡：i5-13490F + RTX 3070 + 32G 双通道 DDR4-2666 + SN550(PCIe3 2400/1950)
+// 目标 2K/60FPS/高画质 → 部件均衡且帧率达标
+$('btnBalanced').onclick = () => loadPreset({
+  cpuBrand:'intel', cpuName:'i5-13490F', gpuBrand:'nvidia', gpuName:'RTX 3070',
+  tdp:65, cooler:2, memGen:'ddr4', memFreq:2666, memChan:2, memSize:32,
+  bus:'pcie3', read:2400, write:1950, ssdSize:1024, usage:'game', res:'1440',
+  fpsTarget:60, quality:'high'
+});
+
+// 失衡：i9-14900KS + 同一套内存/硬盘（CPU 远超需求，内存/硬盘成为短板）
+$('btnUnbalanced').onclick = () => loadPreset({
+  cpuBrand:'intel', cpuName:'i9-14900KS', gpuBrand:'nvidia', gpuName:'RTX 3070',
+  tdp:150, cooler:5, memGen:'ddr4', memFreq:2666, memChan:2, memSize:32,
+  bus:'pcie3', read:2400, write:1950, ssdSize:1024, usage:'game', res:'1440',
+  fpsTarget:144, quality:'high'
+});
+
+/* ---------- 语言切换器 ---------- */
+(function buildLangSwitcher(){
+  const box = $('langSw');
+  LANG_ORDER.forEach(code => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = I18N[code]._name;
+    b.dataset.lang = code;
+    b.onclick = () => setLang(code);
+    box.appendChild(b);
+  });
+})();
+/* ---------- 初始化：按浏览器语言启动，再载入"均衡示例" ---------- */
+setLang(detectLang());
+$('btnBalanced').onclick();
+</script>
+</body>
+</html>
