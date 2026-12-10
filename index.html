@@ -66,7 +66,7 @@
   @media(max-width:460px){
     body{padding:18px 12px 60px;}
     .card{padding:13px 13px;}
-    .row{grid-template-columns:62px minmax(0,1fr) 62px;gap:7px;}
+    .row{grid-template-columns:62px minmax(0,1fr) auto;gap:7px;}
     .row label{font-size:12px;}
     .unit{font-size:11px;}
     .sub-top{flex-direction:column;align-items:flex-start;gap:1px;}
@@ -82,7 +82,9 @@
   .card h2::before{content:"";width:3px;height:13px;border-radius:2px;background:var(--accent);}
   .card h2 .hint{font-weight:400;color:var(--txt3);font-size:11.5px;letter-spacing:.3px;}
 
-  .row{display:grid;grid-template-columns:74px minmax(0,1fr) 78px;gap:9px;align-items:center;margin-bottom:9px;}
+  /* 下拉宽度封顶 340px：原先铺满中间列（605px），箭头离内容近 550px、视觉脱节。
+     第三列改 auto 并紧跟其后，单位（GB / MT/s / ×2）不再甩到卡片最右。 */
+  .row{display:grid;grid-template-columns:74px minmax(0,340px) auto;gap:9px;align-items:center;margin-bottom:9px;}
   .row:last-child{margin-bottom:0;}
   .row label{color:var(--txt2);font-size:12.5px;}
   select,input[type=number]{
@@ -91,7 +93,7 @@
     transition:border-color .15s, box-shadow .15s;
   }
   select:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(76,154,255,.14);}
-  .unit{color:var(--txt3);font-size:11.5px;text-align:right;}
+  .unit{color:var(--txt3);font-size:11.5px;white-space:nowrap;}
 
   .chips{display:flex;flex-wrap:wrap;gap:7px;}
   .chip{background:var(--panel2);border:1px solid var(--line);color:var(--txt2);
@@ -101,7 +103,7 @@
 
   .mini{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:2px;}
   @media(max-width:560px){.mini{grid-template-columns:1fr;}}
-  .mini .row{grid-template-columns:52px minmax(0,1fr);margin-bottom:5px;}
+  .mini .row{grid-template-columns:66px minmax(0,1fr) auto;margin-bottom:5px;}
   .stat{font-size:11px;color:var(--txt3);}
   .stat b{color:var(--txt2);font-weight:500;}
 
@@ -328,7 +330,6 @@
           <select id="memFreq"></select>
           <div class="unit" data-i18n="unit_mts">MT/s</div>
         </div>
-        <div class="stat" data-i18n="freq_hint">即内存条标称的 3200 这个数字；实际时钟只有一半（1600 MHz），厂商常把它误写成 MHz</div>
         <div class="row">
           <label data-i18n="f_chan">通道</label>
           <select id="memChan">
@@ -360,14 +361,8 @@
           <div class="unit" id="ssdBandTip"></div>
         </div>
         <div class="mini">
-          <div>
-            <div class="row"><label data-i18n="f_rd">读取速度</label><input type="number" id="ssdRead" value="7000" min="50" max="20000" step="50"></div>
-            <div class="stat">MB/s</div>
-          </div>
-          <div>
-            <div class="row"><label data-i18n="f_wr">写入速度</label><input type="number" id="ssdWrite" value="6500" min="50" max="20000" step="50"></div>
-            <div class="stat">MB/s</div>
-          </div>
+          <div class="row"><label data-i18n="f_rd">读取速度</label><input type="number" id="ssdRead" value="7000" min="50" max="20000" step="50"><div class="unit">MB/s</div></div>
+          <div class="row"><label data-i18n="f_wr">写入速度</label><input type="number" id="ssdWrite" value="6500" min="50" max="20000" step="50"><div class="unit">MB/s</div></div>
         </div>
         <div class="row">
           <label data-i18n="f_size">容量</label>
@@ -518,10 +513,9 @@ const I18N = {
     // 卡片与字段
     c_cpu:'处理器', c_cpu_h:'CPU', c_gpu:'显卡', c_gpu_h:'GPU', c_ram:'内存', c_ram_h:'RAM',
     c_ssd:'硬盘', c_ssd_h:'固态 / 机械',
-    f_brand:'品牌', f_model:'型号', f_tdp:'标称功耗',
+    f_brand:'品牌', f_model:'型号', f_tdp:'标称功耗', unit_mts:'MT/s',
     combo_ph:'搜索型号…', combo_none:'没有匹配的型号', ref_cpu:'CPU 基准',
     theme_to_dark:'切换到深色', theme_to_light:'切换到浅色', tdp_note:'仅展示，不计入评分',
-    unit_mts:'MT/s', freq_hint:'即内存条标称的 3200 这个数字；实际时钟只有一半（1600 MHz），厂商常把它误写成 MHz',
     f_type:'类型', f_freq:'频率', f_chan:'通道', f_size:'容量',
     f_iface:'接口', f_rd:'读取速度', f_wr:'写入速度', f_ifacemax:'这个接口最快',
     f_purpose:'用途', f_res:'分辨率', f_fps:'目标帧率', f_quality:'画质预设', f_curtarget:'当前目标',
@@ -636,10 +630,9 @@ const I18N = {
     lang_label:'Language',
     c_cpu:'Processor', c_cpu_h:'CPU', c_gpu:'Graphics card', c_gpu_h:'GPU', c_ram:'Memory', c_ram_h:'RAM',
     c_ssd:'Storage', c_ssd_h:'SSD / HDD',
-    f_brand:'Brand', f_model:'Model', f_tdp:'Rated power',
+    f_brand:'Brand', f_model:'Model', f_tdp:'Rated power', unit_mts:'MT/s',
     combo_ph:'Search model…', combo_none:'No matching model', ref_cpu:'CPU baseline',
     theme_to_dark:'Switch to dark', theme_to_light:'Switch to light', tdp_note:'shown for reference only, not scored',
-    unit_mts:'MT/s', freq_hint:'This is the 3200 printed on the module. The real clock is half that (1600 MHz); many vendors wrongly label it MHz',
     f_type:'Type', f_freq:'Speed', f_chan:'Channels', f_size:'Capacity',
     f_iface:'Interface', f_rd:'Read speed', f_wr:'Write speed', f_ifacemax:'Interface max',
     f_purpose:'Purpose', f_res:'Resolution', f_fps:'Target FPS', f_quality:'Quality preset', f_curtarget:'Current target',
@@ -736,10 +729,9 @@ const I18N = {
     lang_label:'言語',
     c_cpu:'CPU', c_cpu_h:'CPU', c_gpu:'グラフィックボード', c_gpu_h:'GPU', c_ram:'メモリ', c_ram_h:'RAM',
     c_ssd:'ストレージ', c_ssd_h:'SSD / HDD',
-    f_brand:'メーカー', f_model:'型号', f_tdp:'定格電力',
+    f_brand:'メーカー', f_model:'型号', f_tdp:'定格電力', unit_mts:'MT/s',
     combo_ph:'型号を検索…', combo_none:'該当する型号がありません', ref_cpu:'CPU 基準',
     theme_to_dark:'ダークに切替', theme_to_light:'ライトに切替', tdp_note:'表示のみ、スコアには含まれません',
-    unit_mts:'MT/s', freq_hint:'メモリに印字されている 3200 の数字です。実際のクロックはその半分（1600 MHz）で、メーカーは誤って MHz と表記することがあります',
     f_type:'種類', f_freq:'動作周波数', f_chan:'チャンネル', f_size:'容量',
     f_iface:'インターフェース', f_rd:'読み込み速度', f_wr:'書き込み速度', f_ifacemax:'この規格の上限',
     f_purpose:'用途', f_res:'解像度', f_fps:'目標FPS', f_quality:'画質プリセット', f_curtarget:'現在の目標',
