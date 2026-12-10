@@ -87,6 +87,23 @@
   /* 子项区小标题：说明"水平"这个数字怎么读 */
   /* 范围条：浅色底表示可接受范围，亮色条表示实际值落在哪 */
   .track.range{background:linear-gradient(90deg,#1a222c 0%,#26303c 12%,#26303c 88%,#1a222c 100%);}
+  /* 可搜索下拉：原生 select 只作值存储（隐藏），这里提供带过滤的交互层 */
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+  .combo{position:relative;flex:1;min-width:0;}
+  .combo input{width:100%;background:var(--panel2);color:var(--txt);border:1px solid var(--line);
+    border-radius:7px;padding:7px 10px;font:inherit;font-size:13px;outline:none;transition:border-color .15s;}
+  .combo input:focus{border-color:#4a8fd6;}
+  .combo-list{position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:0;max-height:230px;overflow-y:auto;
+    background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px;
+    box-shadow:0 8px 24px rgba(0,0,0,.45);display:none;}
+  .combo-list.open{display:block;}
+  .combo-opt{padding:6px 9px;border-radius:5px;font-size:12.5px;cursor:pointer;color:var(--txt2);
+    display:flex;justify-content:space-between;gap:8px;}
+  .combo-opt:hover,.combo-opt.on{background:#24303d;color:var(--txt);}
+  .combo-opt.sel{color:#7fb4ea;font-weight:600;}
+  .combo-opt small{color:var(--txt3);font-size:11px;white-space:nowrap;}
+  .combo-empty{padding:8px 9px;font-size:12px;color:var(--txt3);}
+  .combo-hint{padding:5px 9px 3px;font-size:10.5px;color:var(--txt3);}
   .sub-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:14px 0 2px;flex-wrap:wrap;}
   @media(max-width:560px){.sub-head{flex-direction:column;align-items:flex-start;gap:2px;}.sub-head em{text-align:left;}}
   .sub-head span{font-size:11.5px;color:var(--txt2);font-weight:600;}
@@ -184,7 +201,11 @@
         </div>
         <div class="row">
           <label data-i18n="f_model">型号</label>
-          <select id="cpuModel"></select>
+          <div class="combo" id="cpuCombo">
+            <input type="text" id="cpuSearch" autocomplete="off" spellcheck="false">
+            <div class="combo-list" id="cpuList" role="listbox"></div>
+          </div>
+          <select id="cpuModel" class="sr"></select>
           <div class="unit" id="cpuInfo"></div>
         </div>
         <div class="stat" style="margin-top:6px"><span data-i18n="f_tdp">标称功耗</span> <b id="cpuTdpShow">65 W</b> <span class="note" data-i18n="tdp_note">仅展示，不计入评分</span></div>
@@ -203,7 +224,11 @@
         </div>
         <div class="row">
           <label data-i18n="f_model">型号</label>
-          <select id="gpuModel"></select>
+          <div class="combo" id="gpuCombo">
+            <input type="text" id="gpuSearch" autocomplete="off" spellcheck="false">
+            <div class="combo-list" id="gpuList" role="listbox"></div>
+          </div>
+          <select id="gpuModel" class="sr"></select>
           <div class="unit" id="gpuInfo"></div>
         </div>
       </div>
@@ -414,7 +439,8 @@ const I18N = {
     // 卡片与字段
     c_cpu:'处理器', c_cpu_h:'CPU', c_gpu:'显卡', c_gpu_h:'GPU', c_ram:'内存', c_ram_h:'RAM',
     c_ssd:'硬盘', c_ssd_h:'固态 / 机械',
-    f_brand:'品牌', f_model:'型号', f_tdp:'标称功耗', tdp_note:'仅展示，不计入评分',
+    f_brand:'品牌', f_model:'型号', f_tdp:'标称功耗',
+    combo_ph:'搜索型号…', combo_none:'没有匹配的型号', tdp_note:'仅展示，不计入评分',
     unit_mts:'MT/s', freq_hint:'即内存条标称的 3200 这个数字；实际时钟只有一半（1600 MHz），厂商常把它误写成 MHz',
     f_type:'类型', f_freq:'频率', f_chan:'通道', f_size:'容量',
     f_iface:'接口', f_rd:'读取速度', f_wr:'写入速度', f_ifacemax:'这个接口最快',
@@ -530,7 +556,8 @@ const I18N = {
     lang_label:'Language',
     c_cpu:'Processor', c_cpu_h:'CPU', c_gpu:'Graphics card', c_gpu_h:'GPU', c_ram:'Memory', c_ram_h:'RAM',
     c_ssd:'Storage', c_ssd_h:'SSD / HDD',
-    f_brand:'Brand', f_model:'Model', f_tdp:'Rated power', tdp_note:'shown for reference only, not scored',
+    f_brand:'Brand', f_model:'Model', f_tdp:'Rated power',
+    combo_ph:'Search model…', combo_none:'No matching model', tdp_note:'shown for reference only, not scored',
     unit_mts:'MT/s', freq_hint:'This is the 3200 printed on the module. The real clock is half that (1600 MHz); many vendors wrongly label it MHz',
     f_type:'Type', f_freq:'Speed', f_chan:'Channels', f_size:'Capacity',
     f_iface:'Interface', f_rd:'Read speed', f_wr:'Write speed', f_ifacemax:'Interface max',
@@ -628,7 +655,8 @@ const I18N = {
     lang_label:'言語',
     c_cpu:'CPU', c_cpu_h:'CPU', c_gpu:'グラフィックボード', c_gpu_h:'GPU', c_ram:'メモリ', c_ram_h:'RAM',
     c_ssd:'ストレージ', c_ssd_h:'SSD / HDD',
-    f_brand:'メーカー', f_model:'型号', f_tdp:'定格電力', tdp_note:'表示のみ、スコアには含まれません',
+    f_brand:'メーカー', f_model:'型号', f_tdp:'定格電力',
+    combo_ph:'型号を検索…', combo_none:'該当する型号がありません', tdp_note:'表示のみ、スコアには含まれません',
     unit_mts:'MT/s', freq_hint:'メモリに印字されている 3200 の数字です。実際のクロックはその半分（1600 MHz）で、メーカーは誤って MHz と表記することがあります',
     f_type:'種類', f_freq:'動作周波数', f_chan:'チャンネル', f_size:'容量',
     f_iface:'インターフェース', f_rd:'読み込み速度', f_wr:'書き込み速度', f_ifacemax:'この規格の上限',
@@ -777,6 +805,9 @@ function setLang(lang){
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
+  const ph = t('combo_ph');
+  if ($('cpuSearch')) $('cpuSearch').placeholder = ph;
+  if ($('gpuSearch')) $('gpuSearch').placeholder = ph;
   if (typeof compute === 'function') compute();
 }
 
@@ -811,6 +842,7 @@ const CPU_DB = {
     ["i9-9900K",        49,  95, {c:8,t:16,gen:9,oc:1}, 53],
     /* ---- 9 代 ---- */
     ["i5-9400F",        26,  65, {c:6,t:6,gen:9},        44],
+    ["i3-9100F",        18,  65, {c:4,t:4,gen:9},        42],
     /* i5-9600K：PassMark 多线程 10,653 / 单线程 2,720（cpubenchmark.net 2026-11）。
        多线程指数 29 = 10653 ÷ 26744 × 72；游戏指数 50 由标定公式
        g = e^-4.5656 × ST^1.0890 × MT^-0.0156 推算（与 i7-8700K 同单线程档位，两者游戏指数一致）。 */
@@ -833,12 +865,16 @@ const CPU_DB = {
     /* ---- 12~14 代 / Core Ultra ---- */
     ["i3-12100F",       38,  58, {c:4,t:8},            65],
     ["i5-12400F",       53,  65, {c:6,t:12},           65],
+    ["i5-12600K",       74, 150, {c:10,t:16,oc:1},     71],
+    ["i5-13600K",      101, 125, {c:14,t:20,oc:1},     80],
     ["i5-13400F",       68,  65, {c:10,t:16},          66],
     ["i5-13490F",       72,  65, {c:10,t:16,big:1},      72],
     ["i5-14400F",       68,  65, {c:10,t:16},          67],
     ["i5-14600K",       69, 125, {c:14,t:20},          82],
     ["i7-12700K",       92, 125, {c:12,t:20},          73],
+    ["i9-12900K",      111, 241, {c:16,t:24,oc:1},     79],
     ["i7-13700K",      123, 125, {c:16,t:24},          85],
+    ["i9-13900K",      156, 125, {c:24,t:32,oc:1},     85],
     ["i7-13790F",      102,  65, {c:16,t:24,big:1},      79],
     ["i7-14700K",      140, 125, {c:20,t:28},          83],
     ["i9-14900K",      157, 125, {c:24,t:32},          85],
@@ -850,6 +886,8 @@ const CPU_DB = {
   amd: [
     /* ---- 锐龙 1000 系 Zen ---- */
     ["R5 1600",         33,  65, {c:6,t:12,z:1},      38],
+    ["R3 1200",         17,  65, {c:4,t:4,z:1},       33],
+    ["R5 2400G",        23,  65, {c:4,t:8,z:1},       36],
     ["R5 1600X",        36,  95, {c:6,t:12,z:1},      40],
     ["R7 1700",         40,  65, {c:8,t:16,z:1},      41],
     ["R7 1800X",        42,  95, {c:8,t:16,z:1},      43],
@@ -860,11 +898,13 @@ const CPU_DB = {
     ["R7 2700X",        46, 105, {c:8,t:16,z:2},      49],
     /* ---- 锐龙 3000 系 Zen2 ---- */
     ["R5 3500X",        35,  65, {c:6,t:6,z:3},       49],
+    ["R3 3100",         31,  65, {c:4,t:8,z:3},       41],
     ["R5 3600",         48,  65, {c:6,t:12,z:3},      46],
     ["R5 3600X",        49,  95, {c:6,t:12,z:3},      49],
     ["R7 3700X",        60,  65, {c:8,t:16,z:3},      49],
     ["R7 3800X",        62, 105, {c:8,t:16,z:3},      53],
     ["R9 3900X",        87, 105, {c:12,t:24,z:3},     53],
+    ["R9 3950X",       103, 105, {c:16,t:32,z:3},     53],
     /* ---- 锐龙 5000 系 Zen3 ---- */
     ["R5 5600",         58,  65, {c:6,z:4},         61],
     ["R5 5600X",        59,  65, {c:6,z:4},         62],
@@ -876,15 +916,23 @@ const CPU_DB = {
     ["R9 5900X",       105, 105, {c:12,z:4},        64],
     ["R9 5950X",       122, 105, {c:16,z:4},        64],
     /* ---- 锐龙 7000~9000 系 ---- */
+    /* ---- Zen4（7000 系）---- */
     ["R5 7500F",        71,  65, {c:6,z:5},         77],
+    ["R5 7600",         73,  65, {c:6,t:12,z:5},      76],
     ["R5 7600X",        76, 105, {c:6,z:5},         79],
     ["R7 7700X",        96, 105, {c:8,z:5},         82],
     ["R7 7800X3D",      92, 120, {c:8,z:5,x3d:1},      91],
-    ["R7 9800X3D",     108, 120, {c:8,z:6,x3d:1},     101],
+    ["R9 7900X",       138, 170, {c:12,t:24,z:5},     82],
+    ["R9 7950X",       167, 170, {c:16,z:5},        82],
+    ["R9 7950X3D",     168, 120, {c:16,t:32,z:5,x3d:1}, 87],
+    /* ---- Zen5（9000 系）---- */
     ["R5 9600X",        81,  65, {c:6,z:6},         83],
     ["R7 9700X",        99,  65, {c:8,z:6},         85],
-    ["R9 7950X",       167, 170, {c:16,z:5},        82],
-    ["R9 9950X",       177, 170, {c:16,z:6},        82]
+    ["R7 9800X3D",     108, 120, {c:8,z:6,x3d:1},     101],
+    ["R7 9850X3D",     111, 120, {c:8,z:6,x3d:1},     104],
+    ["R9 9900X",       146, 120, {c:12,t:24,z:6},     84],
+    ["R9 9950X",       177, 170, {c:16,z:6},        82],
+    ["R9 9950X3D",     189, 170, {c:16,t:32,z:6,x3d:1}, 99]
   ]
 };
 
@@ -1517,6 +1565,80 @@ function verdictOf(v){
 const $ = id => document.getElementById(id);
 const state = {cpuBrand:'intel', gpuBrand:'nvidia'};
 
+/* 可搜索下拉：原生 <select> 隐藏作值存储，这里提供输入过滤 + 键盘导航。
+   为什么不用 datalist：它在各浏览器里样式不可控、匹配行为不一致，且无法显示规格副标题。
+   值始终存在隐藏 select 里，所以 readConfig / loadPreset 等既有代码完全不用改。 */
+const COMBOS = {};
+function makeCombo(key, selId, inputId, listId, getList, getSub){
+  const sel = $(selId), input = $(inputId), list = $(listId);
+  let hits = [], hi = -1;
+
+  function render(q, showAll){
+    const items = getList();
+    const ql = (q || '').trim().toLowerCase();
+    hits = [];
+    items.forEach((it, i) => {
+      // 型号与规格都参与匹配：搜「3D」「16核」「Zen4」也能找到
+      const hay = String(it[0]).toLowerCase() + ' ' + (getSub ? getSub(it).toLowerCase() : '');
+      if (!ql || hay.includes(ql)) hits.push(i);
+    });
+    hi = hits.length ? 0 : -1;
+    paint();
+    list.classList.add('open');
+  }
+  function paint(){
+    const items = getList();
+    if (!hits.length){
+      list.innerHTML = `<div class="combo-empty">${t('combo_none')}</div>`;
+      return;
+    }
+    const cur = +sel.value;
+    list.innerHTML = hits.map((i, k) => {
+      const it = items[i];
+      const sub = getSub ? getSub(it) : '';
+      return `<div class="combo-opt${k === hi ? ' on' : ''}${i === cur ? ' sel' : ''}" data-i="${i}" role="option">` +
+             `<span>${it[0]}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+    }).join('');
+  }
+  function pick(i){
+    sel.value = i;
+    input.value = getList()[i][0];
+    list.classList.remove('open');
+    sel.dispatchEvent(new Event('change'));
+  }
+  function sync(){                       // 外部改了 select（换品牌/载入预设）后同步显示
+    const items = getList();
+    const i = +sel.value;
+    input.value = items[i] ? items[i][0] : '';
+  }
+
+  input.addEventListener('focus', () => { input.select(); render('', true); });
+  input.addEventListener('input', () => render(input.value));
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown'){ e.preventDefault(); if (hi < hits.length - 1){ hi++; paint(); scrollHi(); } }
+    else if (e.key === 'ArrowUp'){ e.preventDefault(); if (hi > 0){ hi--; paint(); scrollHi(); } }
+    else if (e.key === 'Enter'){ e.preventDefault(); if (hi >= 0 && hits[hi] != null) pick(hits[hi]); }
+    else if (e.key === 'Escape'){ list.classList.remove('open'); input.blur(); }
+  });
+  function scrollHi(){
+    const el = list.querySelector('.combo-opt.on');
+    if (el && el.scrollIntoView) el.scrollIntoView({block:'nearest'});
+  }
+  // mousedown 加 preventDefault：否则输入框先 blur，click 事件就丢了
+  list.addEventListener('mousedown', e => {
+    const o = e.target.closest('.combo-opt');
+    if (!o) return;
+    e.preventDefault();
+    pick(+o.dataset.i);
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#' + listId) && e.target !== input) list.classList.remove('open');
+  });
+
+  COMBOS[key] = {sync, pick};
+  return {sync, pick};
+}
+
 function fillSelect(sel, list, pickIdx, presetName){
   sel.innerHTML = '';
   list.forEach((it, i) => {
@@ -1531,6 +1653,9 @@ function fillSelect(sel, list, pickIdx, presetName){
     if (f >= 0) idx = f;
   }
   sel.value = idx;
+  // 同步组合框显示（换品牌 / 载入预设时调用）
+  const key = sel.id === 'cpuModel' ? 'cpu' : sel.id === 'gpuModel' ? 'gpu' : null;
+  if (key && COMBOS[key]) COMBOS[key].sync();
   return +sel.value;
 }
 
@@ -1878,6 +2003,16 @@ $('btnUnbalanced').onclick = () => loadPreset({
     box.appendChild(b);
   });
 })();
+/* ---------- 可搜索下拉 ---------- */
+makeCombo('cpu', 'cpuModel', 'cpuSearch', 'cpuList',
+  () => CPU_DB[state.cpuBrand],
+  it => cpuSpec(it[3]));
+makeCombo('gpu', 'gpuModel', 'gpuSearch', 'gpuList',
+  () => GPU_DB[state.gpuBrand],
+  it => it[2] + 'W');
+$('cpuSearch').placeholder = t('combo_ph');
+$('gpuSearch').placeholder = t('combo_ph');
+
 /* ---------- 初始化：按浏览器语言启动，再载入"均衡示例" ---------- */
 setLang(detectLang());
 $('btnBalanced').onclick();
