@@ -87,15 +87,22 @@
   /* 子项区小标题：说明"水平"这个数字怎么读 */
   /* 范围条：浅色底表示可接受范围，亮色条表示实际值落在哪 */
   .track{position:relative;}
-  .track.range{background:#1a222c;}
-  /* 可接受范围：色带在底，实际水平条在上，两者共用同一刻度 */
-  .track .band{position:absolute;top:0;bottom:0;background:#2c3a4a;border-radius:999px;z-index:0;}
   .track i{position:relative;z-index:1;}
+  /* 上下限刻度：两条竖线，标出 CPU 要求的可接受范围。
+     超出刻度条范围时钳到端点（读作"远超可见范围"）。 */
+  .track .tick{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;
+    background:#9fb3c8;border-radius:1px;z-index:2;}
+  .track .tick.out{opacity:.45;}
   /* 可搜索下拉：原生 select 只作值存储（隐藏），这里提供带过滤的交互层 */
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
   .combo{position:relative;flex:1;min-width:0;}
   .combo input{width:100%;background:var(--panel2);color:var(--txt);border:1px solid var(--line);
-    border-radius:7px;padding:7px 10px;font:inherit;font-size:13px;outline:none;transition:border-color .15s;}
+    border-radius:7px;padding:7px 26px 7px 10px;font:inherit;font-size:13px;outline:none;transition:border-color .15s;}
+  /* 下拉箭头：参照 Element Plus Select 的观感 */
+  .combo::after{content:"";position:absolute;right:11px;top:50%;width:6px;height:6px;
+    border-right:1.5px solid var(--txt3);border-bottom:1.5px solid var(--txt3);
+    transform:translateY(-65%) rotate(45deg);pointer-events:none;transition:transform .15s;}
+  .combo.open::after{transform:translateY(-25%) rotate(-135deg);}
   .combo input:focus{border-color:#4a8fd6;}
   .combo-list{position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:0;max-height:230px;overflow-y:auto;
     background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px;
@@ -124,7 +131,9 @@
   .sub-head .lg{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
   .sub-head .lg i{display:inline-block;height:11px;}
   .sub-head .lg i.ln{width:0;border-left:1px dashed #5b9bd5;}
-  .sub-head .lg i.bd{width:14px;background:#2c3a4a;border-radius:3px;}
+  /* 可接受范围图例画两条刻度，和进度条上的实际显示一致 */
+  .sub-head .lg i.bd{width:9px;border-left:2px solid #9fb3c8;border-right:2px solid #9fb3c8;
+    border-radius:1px;box-sizing:border-box;}
   .sub-item{margin-bottom:10px;}
   .sub-item:last-child{margin-bottom:0;}
   .sub-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;gap:6px;}
@@ -490,7 +499,7 @@ const I18N = {
     n_cpu:'处理器', n_gpu:'显卡', n_ram:'内存', n_ssd:'硬盘',
     level:'水平 {n}', read:'读 {n} MB/s',
     match:'匹配', drag:'拖后腿', underuse:'用不满', not_judged:'不参与判定', is_ref:'基准',
-    need_by_gpu:'显卡要求 {lo} ~ {hi}（理想 {need}）', need_by_cpu:'CPU 要求 {lo} ~ {hi}（理想 {need}）',
+    need_by_cpu:'CPU 要求 {lo} ~ {hi}（理想 {need}）',
     cpu_bench_hi:'跑分 {mt} · 游戏 {g}（大缓存加成，游戏帧数比跑分更高）',
     cpu_bench_lo:'跑分 {mt} · 游戏 {g}（核数多，但游戏用不上）',
     ssd_notin:'不参与均衡判定（实测不影响帧数）',
@@ -597,7 +606,7 @@ const I18N = {
     n_cpu:'Processor', n_gpu:'Graphics card', n_ram:'Memory', n_ssd:'Storage',
     level:'Level {n}', read:'Read {n} MB/s',
     match:'Matched', drag:'Holding it back', underuse:'Underused', not_judged:'not scored', is_ref:'reference',
-    need_by_gpu:'GPU wants {lo} ~ {hi} (ideal {need})', need_by_cpu:'CPU wants {lo} ~ {hi} (ideal {need})',
+    need_by_cpu:'CPU wants {lo} ~ {hi} (ideal {need})',
     cpu_bench_hi:'Benchmark {mt} · gaming {g} (large cache: games run better than its benchmark suggests)',
     cpu_bench_lo:'Benchmark {mt} · gaming {g} (many cores, but games cannot use them)',
     ssd_notin:'Not counted toward balance (measured: no effect on FPS)',
@@ -696,7 +705,7 @@ const I18N = {
     n_cpu:'CPU', n_gpu:'グラフィックボード', n_ram:'メモリ', n_ssd:'ストレージ',
     level:'レベル {n}', read:'読込 {n} MB/s',
     match:'適正', drag:'足を引っ張っている', underuse:'持て余している', not_judged:'判定対象外', is_ref:'基準',
-    need_by_gpu:'GPUの要求 {lo} 〜 {hi}（理想 {need}）', need_by_cpu:'CPUの要求 {lo} 〜 {hi}（理想 {need}）',
+    need_by_cpu:'CPUの要求 {lo} 〜 {hi}（理想 {need}）',
     cpu_bench_hi:'ベンチ {mt} · ゲーム {g}（大容量キャッシュにより、ベンチ以上のゲーム性能）',
     cpu_bench_lo:'ベンチ {mt} · ゲーム {g}（コア数は多いが、ゲームでは使い切れない）',
     ssd_notin:'バランス判定には含みません（実測でFPSに影響なし）',
@@ -1171,14 +1180,14 @@ const MEM_TOP = {
      带内：loss = d × 0.35            宽松
      带外：loss = band×0.35 + (d−band) × 1.40   陡峭（4 倍）
    带内仍扣分，所以"越偏离均衡得分越低"成立；带外陡降，对应"明显拖累/明显过剩"。 */
-function bandLoss(actual, need, lo, hi){
+function bandLoss(actual, need, lo, hi, kIn, kOut){
   const r = actual / Math.max(1e-6, need);
   const d = Math.abs(Math.log2(Math.max(1e-6, r)));
   const band = r >= 1 ? Math.log2(Math.max(1.0001, hi / need)) : Math.log2(Math.max(1.0001, need / lo));
   const over = Math.max(0, d - band);
   return {
     d, band, over,
-    loss: d * 0.35 + over * 1.40,
+    loss: d * kIn + over * kOut,
     side: r >= 1 ? 'over' : 'under',
     inBand: over <= 0,
     ratio: r
@@ -1340,20 +1349,33 @@ function evaluate(c){
   const gmUse = Math.exp(logSumAll / Math.max(0.001, wSumAll));
   const absLevel = Math.min(1, Math.log10(1 + gmUse / 12) / Math.log10(1 + 120 / 12));
 
-  /* ---- 关系①：显卡需要什么级别的 CPU ----
-     cpuNeed 用经验配对反推：3070(78) ↔ i5-13490F 游戏指数 72；5090(275) ↔ 9800X3D 的 101。
-     即 cpuNeed = 26.71 × gpuEff^0.2630 ÷ 1.161（1.161 是 CPU_CAP_REF 换算系数）。
-     下限 ×0.78：低于此，CPU 明显喂不动显卡；上限 ×1.40：高于此，CPU 明显过剩。 */
-  /* 注意单位：UI 显示的 CPU「水平」是 cpu.eff（= 游戏指数 × CPU_CAP_REF），
-     所以范围也要乘上同一个系数，否则会出现"水平 111 但范围写 56~101"的量纲错位。
-     乘常数不改变比值，loss 数值完全不变，只统一显示单位。 */
-  const cpuGame = cpu.gameRaw;
-  const cpuNeedGame = 26.71 * Math.pow(Math.max(1, gpuEff), 0.2630) / 1.161;
-  const cpuNeed = cpuNeedGame * CPU_CAP_REF;
-  const cpuLo = cpuNeed * 0.78, cpuHi = cpuNeed * 1.40;
-  const bCpu = bandLoss(cpu.eff, cpuNeed, cpuLo, cpuHi);
+  /* =========================================================
+     CPU 为基准：显卡与内存都相对 CPU 来判定
+     =========================================================
+     【为什么从显卡基准改成 CPU 基准】用户要求。改动后语义是
+     「这颗 CPU 能带动什么显卡 / 需要什么内存」，与参考线的视觉基准一致。
 
-  /* ---- 关系②：CPU 需要什么级别的内存 ----
+     【带宽为什么变了】配对公式是压缩的（指数 0.2630），
+     同一组可接受配置换到显卡空间后，偏离档数会放大 1/0.263 = 3.8 倍。
+     所以显卡关系的惩罚斜率要乘 0.2630 才能与内存关系（未压缩）可比，
+     否则「5090 + 13490F」会被量成 loss 2.2（直接封顶），而实际只该扣两成。
+
+     【带宽取多少】不取当前 CPU 空间带宽 [0.78×, 1.40×] 的严格反像
+     [0.389×, 3.594×] —— 那对 13490F 等于「GTX1650 到 5090 都行」，
+     刻度会跑到进度条两端，失去了参考价值。改用直接定义的带宽：
+       上限 ×1.66：CPU 开始明显喂不动（对应 1440p/高画质下 CPU 帧数上限被超过）
+       下限 ×0.50：CPU 明显用不满（显卡不到 CPU 理想水平的一半） */
+  const cpuGame = cpu.gameRaw;
+  /* 反解在低配端会外推失效：库里最弱的 GTX 1650(20) 需要的 CPU 是 eff 58.7，
+     比它更弱的 CPU（i5-8400 eff 51、R5 1600 eff 44）反解出来是 10.8 / 6.7，
+     远低于库里任何显卡 —— 等于在跟一个不存在的型号比较。
+     所以下限钳到 20（最弱可用显卡）：弱 CPU 的"理想显卡"就是最便宜那张。 */
+  const GPU_FLOOR = 20;
+  const gpuNeed = Math.max(GPU_FLOOR, Math.pow(Math.max(1, cpu.eff) / 26.71, 1 / 0.2630));
+  const gpuLo = gpuNeed * 0.50, gpuHi = gpuNeed * 1.66;
+  const bGpu = bandLoss(gpuEff, gpuNeed, gpuLo, gpuHi, 0.35 * 0.2630, 1.40 * 0.2630);
+
+  /* ---- CPU → 内存：内存的要求本来就由 CPU 推导，保持不变 ----
      平台基准：DDR4 取 76（DDR4-3200），DDR5 取 96（DDR5-6000）。
      再按 CPU 游戏指数微调：每高 1 点，内存需求 +0.15（越强的 CPU 越吃带宽）。
      12~14 代酷睿 DDR4/DDR5 皆可，按用户实际选的代际取基准。
@@ -1363,13 +1385,13 @@ function evaluate(c){
   const memNeed = memBase + 0.15 * (cpuGame - 72);
   const memTop = MEM_TOP[c.memGen] || memNeed * 1.5;
   const memLo = memNeed * 0.85, memHi = Math.max(memTop, memNeed * 1.05);
-  const bMem = bandLoss(mem, memNeed, memLo, memHi);
+  const bMem = bandLoss(mem, memNeed, memLo, memHi, 0.35, 1.40);
 
-  /* 权重：显卡→CPU 0.65，CPU→内存 0.35。
-     办公用途下显卡不进判定（核显是正解），显卡→CPU 这层关系不成立，
-     否则核显(8) 会算出"理想 CPU 只要 43"，把 i5-12400F(64) 判成"用不满"。 */
-  const wCpu = c.usage === 'office' ? 0 : 0.65;
-  const lossRateA = Math.min(0.85, bCpu.loss * wCpu + bMem.loss * (1 - wCpu));
+  /* 权重：显卡 0.65，内存 0.35。
+     办公用途下显卡不进判定（核显是正解），显卡这层关系不成立，
+     否则核显(8) 会被判成"CPU 明显用不满"。 */
+  const wGpu = c.usage === 'office' ? 0 : 0.65;
+  const lossRateA = Math.min(0.85, bGpu.loss * wGpu + bMem.loss * (1 - wGpu));
 
   /* ==== 判据 B2：CPU 单侧突出（"钱花错方向"）====
      这一条**故意用多线程指数**与**线性**显卡指数，不参与范围匹配：
@@ -1475,8 +1497,8 @@ function evaluate(c){
   const cpuIt = items.find(it => it.key === 'cpu');
   const gpuIt = items.find(it => it.key === 'gpu');
   const memIt = items.find(it => it.key === 'mem');
-  if (cpuIt){ cpuIt.need = cpuNeed; cpuIt.lo = cpuLo; cpuIt.hi = cpuHi; cpuIt.band = bCpu; cpuIt.judged = judge.indexOf(cpuIt) >= 0; }
-  if (gpuIt){ gpuIt.judged = judge.indexOf(gpuIt) >= 0; }
+  if (cpuIt){ cpuIt.judged = judge.indexOf(cpuIt) >= 0; }
+  if (gpuIt){ gpuIt.need = gpuNeed; gpuIt.lo = gpuLo; gpuIt.hi = gpuHi; gpuIt.band = bGpu; gpuIt.judged = judge.indexOf(gpuIt) >= 0; }
   if (memIt){ memIt.need = memNeed; memIt.lo = memLo; memIt.hi = memHi; memIt.band = bMem; memIt.judged = judge.indexOf(memIt) >= 0; }
 
   return {
@@ -1484,8 +1506,8 @@ function evaluate(c){
     cohesion, tier, absLevel, cpu,
     lossA: lossRateA, lossB2: lossRateB2, soloSpan, soloTol,
     anchor, anchorItem, lossRate, penRaw,
-    // 范围匹配明细（UI 展示"谁要求什么范围"）
-    cpuNeed, cpuLo, cpuHi, bCpu,
+    // 范围匹配明细（UI 展示"CPU 要求显卡/内存在什么范围"）
+    gpuNeed, gpuLo, gpuHi, bGpu,
     memNeed, memLo, memHi, bMem, memBase, ddr
   };
 }
@@ -1596,6 +1618,7 @@ function makeCombo(key, selId, inputId, listId, getList, getSub){
     hi = hits.length ? 0 : -1;
     paint();
     list.classList.add('open');
+    input.parentElement.classList.add('open');
   }
   function paint(){
     const items = getList();
@@ -1614,8 +1637,12 @@ function makeCombo(key, selId, inputId, listId, getList, getSub){
   function pick(i){
     sel.value = i;
     input.value = getList()[i][0];
-    list.classList.remove('open');
+    close();
     sel.dispatchEvent(new Event('change'));
+  }
+  function close(){
+    list.classList.remove('open');
+    input.parentElement.classList.remove('open');
   }
   function sync(){                       // 外部改了 select（换品牌/载入预设）后同步显示
     const items = getList();
@@ -1623,13 +1650,24 @@ function makeCombo(key, selId, inputId, listId, getList, getSub){
     input.value = items[i] ? items[i][0] : '';
   }
 
-  input.addEventListener('focus', () => { input.select(); render('', true); });
+  input.addEventListener('focus', () => { input.select(); render(''); });
   input.addEventListener('input', () => render(input.value));
+  /* 【关键】每次点击都要切换下拉，不能只靠 focus。
+     踩坑：pick() 选中后关闭列表但输入框仍聚焦，再次点击时 focus 不会再触发，
+     于是"点了没反应"——用户报的正是这个。
+     mousedown 早于 focus：首次点击（未聚焦）交给 focus 处理，
+     已聚焦时在这里切换，并 preventDefault 保持焦点不丢。 */
+  input.addEventListener('mousedown', e => {
+    if (document.activeElement !== input) return;
+    e.preventDefault();
+    if (list.classList.contains('open')) list.classList.remove('open');
+    else { input.select(); render(''); }
+  });
   input.addEventListener('keydown', e => {
     if (e.key === 'ArrowDown'){ e.preventDefault(); if (hi < hits.length - 1){ hi++; paint(); scrollHi(); } }
     else if (e.key === 'ArrowUp'){ e.preventDefault(); if (hi > 0){ hi--; paint(); scrollHi(); } }
     else if (e.key === 'Enter'){ e.preventDefault(); if (hi >= 0 && hits[hi] != null) pick(hits[hi]); }
-    else if (e.key === 'Escape'){ list.classList.remove('open'); input.blur(); }
+    else if (e.key === 'Escape'){ close(); input.blur(); }
   });
   function scrollHi(){
     const el = list.querySelector('.combo-opt.on');
@@ -1643,7 +1681,7 @@ function makeCombo(key, selId, inputId, listId, getList, getSub){
     pick(+o.dataset.i);
   });
   document.addEventListener('click', e => {
-    if (!e.target.closest('#' + listId) && e.target !== input) list.classList.remove('open');
+    if (!e.target.closest('#' + listId) && e.target !== input) close();
   });
 
   COMBOS[key] = {sync, pick};
@@ -1794,13 +1832,13 @@ function compute(){
       </div>`;
     }
     if (!it.band){
-      // 显卡：基准项（它决定 CPU 的要求范围），没有自己的范围
+      // CPU：基准项（它决定显卡和内存的要求范围），没有自己的范围
       return `<div class="sub-item" data-k="${it.key}">
         <div class="sub-top">
           <span class="nm">${it.name}</span>
-          <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · <span style="color:var(--txt3)">${t('is_ref')}</span></span>
+          <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · <span style="color:#7fb4ea">${t('is_ref')}</span></span>
         </div>
-        <div class="track"><i style="width:${pctOf(it.i).toFixed(1)}%;background:#78cd5a"></i></div>
+        <div class="track"><i style="width:${pctOf(it.i).toFixed(1)}%;background:#5b9bd5"></i></div>
       </div>`;
     }
     const b = it.band;
@@ -1814,12 +1852,13 @@ function compute(){
       barCol = '#30c47e';
       tag = `<span style="color:#78cd5a">${t('match')} ${dTxt}</span>`;
     }
-    /* 条形：统一刻度下画实际水平，可接受范围用背景色带标出 */
+    /* 上下限刻度：标出 CPU 要求的可接受范围。
+       超出刻度条范围时钳到端点并调淡，读作"远超可见范围"。 */
     const pos = pctOf(it.i);
-    const loPct = pctOf(it.lo), hiPct = pctOf(it.hi);
-    const rangeTxt = it.key === 'cpu'
-      ? t('need_by_gpu', {lo: it.lo.toFixed(0), hi: it.hi.toFixed(0), need: it.need.toFixed(0)})
-      : t('need_by_cpu', {lo: it.lo.toFixed(0), hi: it.hi.toFixed(0), need: it.need.toFixed(0)});
+    const loRaw = (it.lo / scaleMax) * 100, hiRaw = (it.hi / scaleMax) * 100;
+    const loPct = Math.max(0, Math.min(100, loRaw)), hiPct = Math.max(0, Math.min(100, hiRaw));
+    const loOut = loRaw < 0 ? ' out' : '', hiOut = hiRaw > 100 ? ' out' : '';
+    const rangeTxt = t('need_by_cpu', {lo: it.lo.toFixed(0), hi: it.hi.toFixed(0), need: it.need.toFixed(0)});
     let extra = '';
     if (it.key === 'cpu' && r.cpu){
       const g = r.cpu, gap = g.gameRaw / g.mt;
@@ -1831,7 +1870,7 @@ function compute(){
         <span class="nm">${it.name}</span>
         <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · ${tag}</span>
       </div>
-      <div class="track range"><span class="band" style="left:${loPct.toFixed(1)}%;width:${Math.max(1, hiPct - loPct).toFixed(1)}%"></span><i style="width:${pos.toFixed(1)}%;background:${barCol}"></i></div>
+      <div class="track"><i style="width:${pos.toFixed(1)}%;background:${barCol}"></i><span class="tick${loOut}" style="left:${loPct.toFixed(1)}%"></span><span class="tick${hiOut}" style="left:${hiPct.toFixed(1)}%"></span></div>
       <div style="font-size:10.5px;color:var(--txt3);margin-top:4px;line-height:1.5">${rangeTxt}</div>
       ${extra}
     </div>`;
