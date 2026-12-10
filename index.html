@@ -125,10 +125,10 @@
   .tier-lab{font-size:11.5px;color:var(--txt3);}
   .tier-lab i{font-style:normal;opacity:.7;}
   /* 子项区小标题：说明"水平"这个数字怎么读 */
-  /* 范围条：浅色底表示可接受范围，亮色条表示实际值落在哪 */
+  /* 范围条：浅色底表示建议范围，亮色条表示实际值落在哪 */
   .track{position:relative;}
   .track i{position:relative;z-index:1;}
-  /* 上下限刻度：两条竖线，标出 CPU 要求的可接受范围。
+  /* 上下限刻度：两条竖线，标出 CPU 要求的建议范围。
      超出刻度条范围时钳到端点（读作"远超可见范围"）。 */
   /* 上下限刻度：放在进度条**下方边缘**，完全不进入条内 —— 放进条内会被填充色盖住。 */
   .track .tick{position:absolute;top:100%;margin-top:2px;height:6px;width:2px;margin-left:-1px;
@@ -174,7 +174,7 @@
   .sub-head .lg i{display:inline-block;height:11px;}
   .sub-head .lg i.ln{width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;
     border-top:5px solid var(--ref);}
-  /* 可接受范围图例画两条刻度，和进度条上的实际显示一致 */
+  /* 建议范围图例画两条刻度，和进度条上的实际显示一致 */
   .sub-head .lg i.bd{width:9px;border-left:2px solid var(--tick);border-right:2px solid var(--tick);
     border-radius:1px;box-sizing:border-box;}
   .sub-item{margin-bottom:10px;}
@@ -447,7 +447,7 @@
 
         <div class="sub-head">
           <span data-i18n="subhead">各部件水平对比</span>
-          <em><span data-i18n="subheadhint">数值越高越强</span> · <span class="lg"><i class="ln"></i><span data-i18n="ref_cpu">CPU 基准</span></span> · <span class="lg"><i class="bd"></i><span data-i18n="ref_band">可接受范围</span></span></em>
+          <em><span data-i18n="subheadhint">数值越高越强</span> · <span class="lg"><i class="ln"></i><span data-i18n="ref_cpu">CPU 基准</span></span> · <span class="lg"><i class="bd"></i><span data-i18n="ref_band">建议范围</span></span></em>
         </div>
         <div class="sub-list" id="subList"></div>
         <div class="tips" id="tips"></div>
@@ -548,7 +548,7 @@ const I18N = {
     absperf:'整机绝对性能',
     tiernote:'两个互不干扰的读数：均衡度看"配得搭不搭"，绝对性能看"它能跑多快"。配得很搭的低配机，这里低、上面高。',
     subhead:'各部件水平对比',
-    subheadhint:'数值越高越强', ref_band:'可接受范围',
+    subheadhint:'数值越高越强', ref_band:'建议范围',
     btn_bal:'载入均衡示例', btn_unbal:'载入失衡示例',
     // 游戏卡片
     goalfps:'目标帧率', goalreach:'目标达成', bottleneck:'谁在拖慢帧数',
@@ -657,7 +657,7 @@ const I18N = {
     absperf:'Raw performance',
     tiernote:'Two independent readings: balance asks "do the parts match?", raw performance asks "how fast is it?". A well-matched budget build scores low here but high above.',
     subhead:'Part levels compared',
-    subheadhint:'Higher = stronger', ref_band:'acceptable range',
+    subheadhint:'Higher = stronger', ref_band:'recommended range',
     btn_bal:'Load balanced example', btn_unbal:'Load unbalanced example',
     goalfps:'Target FPS', goalreach:'Goal reached', bottleneck:'What limits FPS',
     gamenote:'An estimate scaled by GPU strength, resolution and quality — not measured frame rates',
@@ -756,7 +756,7 @@ const I18N = {
     absperf:'絶対性能',
     tiernote:'互いに独立した2つの指標です。バランスは「組み合わせが適切か」、絶対性能は「どれだけ速いか」を示します。相性の良い低価格構成なら、ここは低く上は高く出ます。',
     subhead:'各パーツのレベル比較',
-    subheadhint:'数値が高いほど高性能', ref_band:'許容範囲',
+    subheadhint:'数値が高いほど高性能', ref_band:'推奨範囲',
     btn_bal:'バランス例を読み込む', btn_unbal:'不均衡例を読み込む',
     goalfps:'目標FPS', goalreach:'目標達成率', bottleneck:'FPSを制限しているもの',
     gamenote:'GPU性能・解像度・画質から換算した推定値です。実測値ではありません',
@@ -1338,7 +1338,7 @@ function evaluate(c){
   /* ---------- 核心思路（v9：范围匹配）----------
 
      【两个读数，互不干扰】
-     均衡度     = "配得搭不搭"：显卡要的 CPU、CPU 要的内存，是否落在可接受范围内。
+     均衡度     = "配得搭不搭"：显卡要的 CPU、CPU 要的内存，是否落在建议范围内。
      整机绝对性能 = "它能跑多快"：截断掉远超场景需求的堆料后，四项（含硬盘）的几何平均水平。
      一台配得很搭的 i3-12100F + 3050，绝对性能低但均衡度可以很高；
      一台 14900KS + 3070，绝对性能不低但均衡度很差。两者刻意不做任何加权拼合，
@@ -1355,7 +1355,7 @@ function evaluate(c){
      不问"三项是否在同一水平"，而是问两个有物理意义的问题：
        ① 这块显卡需要什么级别的 CPU？（显卡越强，需要的 CPU 越高）
        ② 这颗 CPU 需要什么级别的内存？（平台 DDR4/DDR5 与档次共同决定）
-     每个关系给出"理想值 + 可接受范围"：
+     每个关系给出"理想值 + 建议范围"：
        低于下限 → 明显拖累（性能问题）
        高于上限 → 明显过剩（钱花错方向）
      惩罚分段：带内 0.35/档（宽松），带外 1.40/档（4 倍陡峭）。
@@ -1419,7 +1419,7 @@ function evaluate(c){
      不再问"三项是否在同一水平"，而是问两个有物理意义的问题：
        ① 这块显卡需要什么级别的 CPU？——显卡越强，需要的 CPU 越高
        ② 这颗 CPU 需要什么级别的内存？——平台（DDR4/DDR5）与档次共同决定
-     每个关系算出一个"理想值"和一个"可接受范围"：
+     每个关系算出一个"理想值"和一个"建议范围"：
        低于下限 → 明显拖累（性能问题）
        高于上限 → 明显过剩（钱花错方向）
      惩罚分段：带内斜率 0.35/档（宽松），带外 1.40/档（4 倍陡峭）。
@@ -1445,7 +1445,7 @@ function evaluate(c){
   const absLevel = Math.min(1, Math.log10(1 + gmUse / 12) / Math.log10(1 + 120 / 12));
 
   /* =========================================================
-     CPU 为基准：显卡与内存都相对 CPU 判定，可接受范围 = 理想值 ±15%
+     CPU 为基准：显卡与内存都相对 CPU 判定，建议范围 = 理想值 ±15%
      =========================================================
      【绝对范围，不随任何选项移动】
      早期版本有两个「范围跟着选项跑」的问题：
@@ -1456,7 +1456,7 @@ function evaluate(c){
           4K 下反而要求更弱的显卡 —— 方向是反的。
      现在两个 need 都只由 CPU 决定（cpuLevel），与分辨率、用途、内存代际都无关。
 
-     【±15% 的含义】显卡/内存水平落在「与这颗 CPU 匹配的水平」±15% 内即可接受。
+     【±15% 的含义】显卡/内存水平落在「与这颗 CPU 最匹配的值」±15% 内即视为搭配得当。
      注意显卡空间是压缩映射（指数 0.2630），±15% 折算回 CPU 空间只有约 ±4%，
      所以比早期版本严格得多。
 
@@ -1479,13 +1479,13 @@ function evaluate(c){
   const cpuLevel = Math.exp(0.20 * Math.log(Math.max(1, cpu.mt))
                           + 0.80 * Math.log(Math.max(1, cpu.gameRaw))) * CPU_CAP_REF;
 
-  /* ---- 显卡：可接受范围 = 「与这颗 CPU 最匹配的显卡」±15%（显卡自己的 Time Spy 指数）----
+  /* ---- 显卡：建议范围 = 「与这颗 CPU 最匹配的显卡」±15%（显卡自己的 Time Spy 指数）----
      gpuNeed 由 cpuLevel 反解配对公式得到：cpuLevel = 26.71 × gpuNeed^0.2630
        13490F(83.6) → gpuNeed 76.6（≈ RTX 3070 / 4060 Ti）
        9800X3D(118.7) → gpuNeed 291.8（≈ RTX 5090）
      带宽取显卡自己空间里的 ±15%，不是 CPU 水平的 ±15%。
      早期用 gpuEff（按分辨率缩放）比较，与绝对范围口径不一致；用户也明确说分辨率先不管。 */
-  const BAND = 0.85;                      // 可接受范围 = 匹配值 × [0.85, 1.15]
+  const BAND = 0.85;                      // 建议范围 = 匹配值 × [0.85, 1.15]
   const GPU_FLOOR = 20;                   // 低配端钳制：反解会外推到库里不存在的显卡
   const gpuNeed = Math.max(GPU_FLOOR, Math.pow(Math.max(1, cpuLevel) / 26.71, 1 / 0.2630));
   const gpuLo = gpuNeed * BAND, gpuHi = gpuNeed / BAND;
@@ -1497,7 +1497,7 @@ function evaluate(c){
     1.40 * K * 0.40,    // 低于匹配值：CPU 用不满，轻罚
     1.40 * K);          // 高于匹配值：CPU 喂不动，重罚
 
-  /* ---- 内存：可接受范围 = 「与这颗 CPU 最匹配的内存」±15%（内存指数）----
+  /* ---- 内存：建议范围 = 「与这颗 CPU 最匹配的内存」±15%（内存指数）----
      memNeed = 81 + 0.40 × (cpuLevel − 84)，依据的典型搭配（全部落在 ±15% 内）：
        i5-8400(50.7)↔DDR4-2666(69.5)   R5 1600(44)↔DDR4-2666(69.5)
        13490F(83.6)↔DDR4-3200(76) 或 DDR5-4800(86.6)
@@ -1928,10 +1928,10 @@ function compute(){
   }[c.bus] || {t:'—', c:'var(--neutral)', d:''};
 
   /* 统一刻度：三条进度条必须用同一把尺子，否则"匹配"也会看起来差很多。
-     【这是 v9.2 的显示 bug】原来 CPU/内存画的是"在可接受范围内的相对位置"
+     【这是 v9.2 的显示 bug】原来 CPU/内存画的是"在建议范围内的相对位置"
      （13490F 配 3070 时是 34.7%），显卡画的是"水平 ÷ 1.4"（84÷1.4 = 60%），
      两套刻度混在一起，98.3 分的完美搭配看起来像差了 25 个百分点。
-     现在统一为"水平 ÷ scaleMax"，可接受范围用背景色带标出。 */
+     现在统一为"水平 ÷ scaleMax"，建议范围用背景色带标出。 */
   const barItems = r.items.filter(it => it.key !== 'ssd');
   const scaleMax = Math.max(1, ...barItems.map(it => Math.max(it.i, it.hi || 0))) * 1.06;
   const pctOf = v => Math.max(0, Math.min(100, (v / scaleMax) * 100));
@@ -1986,7 +1986,7 @@ function compute(){
       barCol = 'var(--ok)';
       tag = `<span style="color:var(--ok2)">${t('match')} ${dTxt}</span>`;
     }
-    /* 上下限刻度：标出 CPU 要求的可接受范围。
+    /* 上下限刻度：标出 CPU 要求的建议范围。
        超出刻度条范围时钳到端点并调淡，读作"远超可见范围"。 */
     const pos = pctOf(it.i);
     const loRaw = (it.lo / scaleMax) * 100, hiRaw = (it.hi / scaleMax) * 100;
@@ -2011,7 +2011,7 @@ function compute(){
   }).join('');
 
   /* 「CPU 匹配值」标记：每行在自己刻度上标出「与这颗 CPU 最匹配的值」，
-     也就是 ±15% 可接受范围的中心。
+     也就是 ±15% 建议范围的中心。
 
      【为什么不再是贯穿三行的一条线】显卡条现在显示自己的 Time Spy 指数
      （78 / 275…），CPU 条显示的是 CPU 水平（84 / 118…），内存条是内存指数（76 / 96…），
