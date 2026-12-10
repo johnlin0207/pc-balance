@@ -2359,7 +2359,15 @@ window.addEventListener('resize', () => { if (typeof compute === 'function') com
 setTheme(detectTheme());
 setLang(detectLang());
 /* 启动不载入示例 —— CPU / 显卡 / 内存留空，等用户自己挑。
-   示例仍可通过「均衡示例」按钮载入。 */
+   示例仍可通过「均衡示例」按钮载入。
+
+   【必须先 fillSelect】隐藏的 <select> 是值存储，readConfig() 按 +sel.value 取型号。
+   早先靠「均衡示例」按钮间接触发填充；去掉它之后 select 里一个 option 都没有，
+   于是选型号时输入框显示正确、但 sel.value 是空字符串，
+   readConfig() 拿到的永远是 CPU_DB[brand][0]（第一个型号）—— 分数不随选择变化。
+   fillSelect 末尾的 sync() 会尊重 EMPTY 标志，所以填充后输入框仍是空的。 */
+fillSelect($('cpuModel'), CPU_DB[state.cpuBrand], 0);
+fillSelect($('gpuModel'), GPU_DB[state.gpuBrand], 0);
 refreshMemFreq();
 compute();
 </script>
