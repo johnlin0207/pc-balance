@@ -86,7 +86,11 @@
   .tier-lab i{font-style:normal;opacity:.7;}
   /* 子项区小标题：说明"水平"这个数字怎么读 */
   /* 范围条：浅色底表示可接受范围，亮色条表示实际值落在哪 */
-  .track.range{background:linear-gradient(90deg,#1a222c 0%,#26303c 12%,#26303c 88%,#1a222c 100%);}
+  .track{position:relative;}
+  .track.range{background:#1a222c;}
+  /* 可接受范围：色带在底，实际水平条在上，两者共用同一刻度 */
+  .track .band{position:absolute;top:0;bottom:0;background:#2c3a4a;border-radius:999px;z-index:0;}
+  .track i{position:relative;z-index:1;}
   /* 可搜索下拉：原生 select 只作值存储（隐藏），这里提供带过滤的交互层 */
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
   .combo{position:relative;flex:1;min-width:0;}
@@ -1743,18 +1747,30 @@ function compute(){
     pcie5: {t:t('load_p5'),    c:'#30c47e', d:t('load_p5_d')}
   }[c.bus] || {t:'—', c:'#6b7885', d:''};
 
+  /* 统一刻度：三条进度条必须用同一把尺子，否则"匹配"也会看起来差很多。
+     【这是 v9.2 的显示 bug】原来 CPU/内存画的是"在可接受范围内的相对位置"
+     （13490F 配 3070 时是 34.7%），显卡画的是"水平 ÷ 1.4"（84÷1.4 = 60%），
+     两套刻度混在一起，98.3 分的完美搭配看起来像差了 25 个百分点。
+     现在统一为"水平 ÷ scaleMax"，可接受范围用背景色带标出。 */
+  const barItems = r.items.filter(it => it.key !== 'ssd');
+  const scaleMax = Math.max(1, ...barItems.map(it => Math.max(it.i, it.hi || 0))) * 1.06;
+  const pctOf = v => Math.max(0, Math.min(100, (v / scaleMax) * 100));
+
   $('subList').innerHTML = r.items.map(it => {
     // 硬盘：独立一行，不显示"偏离重心"（它不参与判定，显示出来会误导）
     if (it.key === 'ssd'){
       const cap = SSD_CAP[c.bus];
       const util = Math.min(1, Math.min(c.read, cap) / cap);
       const utilTxt = c.bus === 'hdd' ? '' : ` · ${t('ssd_util', {p: (util * 100).toFixed(0)})}`;
+      /* 硬盘条形画「接口带宽利用率」而不是 ssdIndex —— 后者是个内部标度，
+         对用户没有意义；利用率才和下面那句「跑到接口 69%」对应得上。 */
+      const ssdBar = c.bus === 'hdd' ? 100 : Math.max(4, Math.min(100, util * 100));
       return `<div class="sub-item">
         <div class="sub-top">
           <span class="nm">${it.name}</span>
           <span class="vv"><em>${t('read', {n: c.read})}</em> · <span style="color:${ssdLoad.c}">${ssdLoad.t}</span></span>
         </div>
-        <div class="track"><i style="width:${Math.max(4, Math.min(100, it.i))}%;background:${ssdLoad.c}"></i></div>
+        <div class="track"><i style="width:${ssdBar.toFixed(1)}%;background:${ssdLoad.c}"></i></div>
         <div style="font-size:10.5px;color:var(--txt3);margin-top:4px;line-height:1.5">${ssdLoad.d}${utilTxt} · ${t('ssd_notin')}</div>
       </div>`;
     }
@@ -1766,17 +1782,17 @@ function compute(){
           <span class="nm">${it.name}</span>
           <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · <span style="color:var(--txt3)">${t('not_judged')}</span></span>
         </div>
-        <div class="track"><i style="width:50%;background:#6b7885"></i></div>
+        <div class="track"><i style="width:${pctOf(it.i).toFixed(1)}%;background:#6b7885"></i></div>
       </div>`;
     }
     if (!it.band){
-      // 显卡：基准项
+      // 显卡：基准项（它决定 CPU 的要求范围），没有自己的范围
       return `<div class="sub-item">
         <div class="sub-top">
           <span class="nm">${it.name}</span>
           <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · <span style="color:var(--txt3)">${t('is_ref')}</span></span>
         </div>
-        <div class="track"><i style="width:${Math.max(4, Math.min(100, it.i / 1.4))}%;background:#78cd5a"></i></div>
+        <div class="track"><i style="width:${pctOf(it.i).toFixed(1)}%;background:#78cd5a"></i></div>
       </div>`;
     }
     const b = it.band;
@@ -1790,9 +1806,9 @@ function compute(){
       barCol = '#30c47e';
       tag = `<span style="color:#78cd5a">${t('match')} ${dTxt}</span>`;
     }
-    /* 条形：把可接受范围画成一段浅色底，实际值用竖线标出 */
-    const span = Math.max(1, it.hi - it.lo);
-    const pos = Math.max(0, Math.min(100, ((it.i - it.lo) / span) * 100));
+    /* 条形：统一刻度下画实际水平，可接受范围用背景色带标出 */
+    const pos = pctOf(it.i);
+    const loPct = pctOf(it.lo), hiPct = pctOf(it.hi);
     const rangeTxt = it.key === 'cpu'
       ? t('need_by_gpu', {lo: it.lo.toFixed(0), hi: it.hi.toFixed(0), need: it.need.toFixed(0)})
       : t('need_by_cpu', {lo: it.lo.toFixed(0), hi: it.hi.toFixed(0), need: it.need.toFixed(0)});
@@ -1807,7 +1823,7 @@ function compute(){
         <span class="nm">${it.name}</span>
         <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · ${tag}</span>
       </div>
-      <div class="track range"><i style="width:${pos.toFixed(1)}%;background:${barCol}"></i></div>
+      <div class="track range"><span class="band" style="left:${loPct.toFixed(1)}%;width:${Math.max(1, hiPct - loPct).toFixed(1)}%"></span><i style="width:${pos.toFixed(1)}%;background:${barCol}"></i></div>
       <div style="font-size:10.5px;color:var(--txt3);margin-top:4px;line-height:1.5">${rangeTxt}</div>
       ${extra}
     </div>`;
