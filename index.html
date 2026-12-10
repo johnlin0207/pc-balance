@@ -117,7 +117,12 @@
   .tier-track i{display:block;height:100%;border-radius:999px;transition:width .5s cubic-bezier(.4,0,.2,1),background .45s;}
   .tier-note{font-size:10.5px;color:var(--txt3);margin-top:6px;line-height:1.55;}
 
-  .sub-list{margin-top:15px;border-top:1px solid var(--line);padding-top:12px;}
+  .sub-list{margin-top:15px;border-top:1px solid var(--line);padding-top:12px;position:relative;}
+  /* CPU 基准线：从 CPU 条右端贯穿显卡与内存，用于直观比较三者相对关系。
+     位置由 JS 按实际像素测量（drawRefLine），因为各行高度不等（范围说明、规格备注会撑高）。 */
+  .ref-line{position:absolute;width:0;border-left:1px dashed #5b9bd5;pointer-events:none;z-index:5;opacity:.85;}
+  .sub-head .lg{display:inline-flex;align-items:center;gap:4px;color:#5b9bd5;}
+  .sub-head .lg i{display:inline-block;width:0;height:11px;border-left:1px dashed #5b9bd5;}
   .sub-item{margin-bottom:10px;}
   .sub-item:last-child{margin-bottom:0;}
   .sub-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;gap:6px;}
@@ -372,7 +377,7 @@
 
         <div class="sub-head">
           <span data-i18n="subhead">各部件水平对比</span>
-          <em data-i18n="subheadhint">数值越高越强 · 百分数是比整机平均高出或低了多少</em>
+          <em><span data-i18n="subheadhint">数值越高越强 · 百分数是比整机平均高出或低了多少</span> · <span class="lg"><i></i><span data-i18n="ref_cpu">CPU 基准</span></span></em>
         </div>
         <div class="sub-list" id="subList"></div>
         <div class="tips" id="tips"></div>
@@ -444,7 +449,7 @@ const I18N = {
     c_cpu:'处理器', c_cpu_h:'CPU', c_gpu:'显卡', c_gpu_h:'GPU', c_ram:'内存', c_ram_h:'RAM',
     c_ssd:'硬盘', c_ssd_h:'固态 / 机械',
     f_brand:'品牌', f_model:'型号', f_tdp:'标称功耗',
-    combo_ph:'搜索型号…', combo_none:'没有匹配的型号', tdp_note:'仅展示，不计入评分',
+    combo_ph:'搜索型号…', combo_none:'没有匹配的型号', ref_cpu:'CPU 基准', tdp_note:'仅展示，不计入评分',
     unit_mts:'MT/s', freq_hint:'即内存条标称的 3200 这个数字；实际时钟只有一半（1600 MHz），厂商常把它误写成 MHz',
     f_type:'类型', f_freq:'频率', f_chan:'通道', f_size:'容量',
     f_iface:'接口', f_rd:'读取速度', f_wr:'写入速度', f_ifacemax:'这个接口最快',
@@ -561,7 +566,7 @@ const I18N = {
     c_cpu:'Processor', c_cpu_h:'CPU', c_gpu:'Graphics card', c_gpu_h:'GPU', c_ram:'Memory', c_ram_h:'RAM',
     c_ssd:'Storage', c_ssd_h:'SSD / HDD',
     f_brand:'Brand', f_model:'Model', f_tdp:'Rated power',
-    combo_ph:'Search model…', combo_none:'No matching model', tdp_note:'shown for reference only, not scored',
+    combo_ph:'Search model…', combo_none:'No matching model', ref_cpu:'CPU baseline', tdp_note:'shown for reference only, not scored',
     unit_mts:'MT/s', freq_hint:'This is the 3200 printed on the module. The real clock is half that (1600 MHz); many vendors wrongly label it MHz',
     f_type:'Type', f_freq:'Speed', f_chan:'Channels', f_size:'Capacity',
     f_iface:'Interface', f_rd:'Read speed', f_wr:'Write speed', f_ifacemax:'Interface max',
@@ -660,7 +665,7 @@ const I18N = {
     c_cpu:'CPU', c_cpu_h:'CPU', c_gpu:'グラフィックボード', c_gpu_h:'GPU', c_ram:'メモリ', c_ram_h:'RAM',
     c_ssd:'ストレージ', c_ssd_h:'SSD / HDD',
     f_brand:'メーカー', f_model:'型号', f_tdp:'定格電力',
-    combo_ph:'型号を検索…', combo_none:'該当する型号がありません', tdp_note:'表示のみ、スコアには含まれません',
+    combo_ph:'型号を検索…', combo_none:'該当する型号がありません', ref_cpu:'CPU 基準', tdp_note:'表示のみ、スコアには含まれません',
     unit_mts:'MT/s', freq_hint:'メモリに印字されている 3200 の数字です。実際のクロックはその半分（1600 MHz）で、メーカーは誤って MHz と表記することがあります',
     f_type:'種類', f_freq:'動作周波数', f_chan:'チャンネル', f_size:'容量',
     f_iface:'インターフェース', f_rd:'読み込み速度', f_wr:'書き込み速度', f_ifacemax:'この規格の上限',
@@ -1755,6 +1760,7 @@ function compute(){
   const barItems = r.items.filter(it => it.key !== 'ssd');
   const scaleMax = Math.max(1, ...barItems.map(it => Math.max(it.i, it.hi || 0))) * 1.06;
   const pctOf = v => Math.max(0, Math.min(100, (v / scaleMax) * 100));
+  const cpuRefPct = pctOf(r.items.find(it => it.key === 'cpu').i);
 
   $('subList').innerHTML = r.items.map(it => {
     // 硬盘：独立一行，不显示"偏离重心"（它不参与判定，显示出来会误导）
@@ -1765,7 +1771,7 @@ function compute(){
       /* 硬盘条形画「接口带宽利用率」而不是 ssdIndex —— 后者是个内部标度，
          对用户没有意义；利用率才和下面那句「跑到接口 69%」对应得上。 */
       const ssdBar = c.bus === 'hdd' ? 100 : Math.max(4, Math.min(100, util * 100));
-      return `<div class="sub-item">
+      return `<div class="sub-item" data-k="${it.key}">
         <div class="sub-top">
           <span class="nm">${it.name}</span>
           <span class="vv"><em>${t('read', {n: c.read})}</em> · <span style="color:${ssdLoad.c}">${ssdLoad.t}</span></span>
@@ -1777,7 +1783,7 @@ function compute(){
     /* 范围匹配显示：每项给出"谁要求什么范围、实际落在哪"。
        显卡是基准项（它决定 CPU 的要求），不显示范围。 */
     if (!it.judged){
-      return `<div class="sub-item">
+      return `<div class="sub-item" data-k="${it.key}">
         <div class="sub-top">
           <span class="nm">${it.name}</span>
           <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · <span style="color:var(--txt3)">${t('not_judged')}</span></span>
@@ -1787,7 +1793,7 @@ function compute(){
     }
     if (!it.band){
       // 显卡：基准项（它决定 CPU 的要求范围），没有自己的范围
-      return `<div class="sub-item">
+      return `<div class="sub-item" data-k="${it.key}">
         <div class="sub-top">
           <span class="nm">${it.name}</span>
           <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · <span style="color:var(--txt3)">${t('is_ref')}</span></span>
@@ -1818,7 +1824,7 @@ function compute(){
       if (gap > 1.25) extra = `<div style="font-size:10.5px;color:var(--txt3);margin-top:3px;line-height:1.5">${t('cpu_bench_hi', {mt: g.mt.toFixed(0), g: g.gameRaw.toFixed(0)})}</div>`;
       else if (gap < 0.72) extra = `<div style="font-size:10.5px;color:var(--txt3);margin-top:3px;line-height:1.5">${t('cpu_bench_lo', {mt: g.mt.toFixed(0), g: g.gameRaw.toFixed(0)})}</div>`;
     }
-    return `<div class="sub-item">
+    return `<div class="sub-item" data-k="${it.key}">
       <div class="sub-top">
         <span class="nm">${it.name}</span>
         <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · ${tag}</span>
@@ -1828,6 +1834,36 @@ function compute(){
       ${extra}
     </div>`;
   }).join('');
+
+  /* CPU 基准线：按实际像素定位，从 CPU 条右端贯穿到内存条底部。
+     用 getBoundingClientRect 测量而不是 CSS 百分比，是因为各行高度不等
+     （范围说明、规格备注会撑高），纯 CSS 算不出跨行的起止位置。 */
+  (function drawRefLine(){
+    const list = $('subList');
+    const cpuT = list.querySelector('[data-k="cpu"] .track');
+    const memItem = list.querySelector('[data-k="mem"]');
+    const old = list.querySelector('.ref-line, .ref-tag');
+    if (old) old.remove();
+    if (!cpuT || !memItem) return;
+    const lr = list.getBoundingClientRect();
+    const cr = cpuT.getBoundingClientRect();
+    const mi = memItem.getBoundingClientRect();
+    const x = cr.left - lr.left + cr.width * cpuRefPct / 100;
+    const top = cr.top - lr.top;
+    const line = document.createElement('div');
+    line.className = 'ref-line';
+    line.style.left = x.toFixed(1) + 'px';
+    line.style.top = (top - 3).toFixed(1) + 'px';
+    /* 贯穿到「内存」条的底部。终点取 track 底而不是整行底，
+       否则会伸进「硬盘」行（第一版就是这样，标签还压住了「读 2400 MB/s」）。 */
+    const memT = memItem.querySelector('.track');
+    const mr = memT.getBoundingClientRect();
+    line.style.height = (mr.bottom - cr.top + 6).toFixed(1) + 'px';
+    list.appendChild(line);
+    /* 不放浮动标签：线的起止位置总会有文字（处理器行在上、内存/硬盘行在下），
+       试过线顶（压住「水平 84 · 匹配」）和线尾（压住「读 2400 MB/s」）都会重叠。
+       改在小标题里用图例说明，见 subheadhint。 */
+  })();
 
   // 建议：按范围匹配的结果给出，谁超范围就说谁
   const tips = [];
@@ -2028,6 +2064,9 @@ makeCombo('gpu', 'gpuModel', 'gpuSearch', 'gpuList',
   it => it[2] + 'W');
 $('cpuSearch').placeholder = t('combo_ph');
 $('gpuSearch').placeholder = t('combo_ph');
+
+/* 窗口尺寸变化会改变 track 宽度，参考线需要重画 */
+window.addEventListener('resize', () => { if (typeof compute === 'function') compute(); });
 
 /* ---------- 初始化：按浏览器语言启动，再载入"均衡示例" ---------- */
 setLang(detectLang());
