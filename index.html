@@ -30,6 +30,9 @@
     --ok:#30c47e; --ok2:#78cd5a; --warn:#f0a23a; --over:#c8d15a;
     --pen:#f5a623; --pen2:#e57a3a; --pen3:#f0763a;
     --bad:#e5484d; --mid:#f5e223; --tagblue:#9dcaff; --tagblue2:#7fb4ea;
+    --glow:#1a2230; --chipbd:#3d4a5a; --chipbg:rgba(76,154,255,.16);
+    --accentRing:rgba(76,154,255,.14); --accentBd:rgba(76,154,255,.45);
+    --trackbg2:#1a222c; --mark:#fff; --markGlow:rgba(255,255,255,.75);
   }
   /* 浅色：背景与文字反转；语义色改用更深的同色相，保证在白底上有足够对比度 */
   :root[data-theme="light"]{
@@ -40,6 +43,9 @@
     --ok:#1a7f4b; --ok2:#3d8b2e; --warn:#b5600a; --over:#7d7f1a;
     --pen:#9a6700; --pen2:#bc4c00; --pen3:#b83c0a;
     --bad:#cf222e; --mid:#9a6700; --tagblue:#0969da; --tagblue2:#0550ae;
+    --glow:#ffffff; --chipbd:#b6c4d4; --chipbg:rgba(9,105,218,.10);
+    --accentRing:rgba(9,105,218,.14); --accentBd:rgba(9,105,218,.40);
+    --trackbg2:#dfe5ec; --mark:#1f2328; --markGlow:rgba(31,35,40,.35);
   }
   /* 未手动选择时跟随系统：CSS 层面先兜底，JS 会在启动时写死 data-theme */
   @media (prefers-color-scheme: light){
@@ -49,7 +55,7 @@
   :root[data-theme="light"]{ color-scheme: light; }
   *{box-sizing:border-box;}
   body{
-    margin:0;background:radial-gradient(1200px 620px at 18% -12%,#1a2230 0%,var(--bg) 58%) fixed;
+    margin:0;background:radial-gradient(1200px 620px at 18% -12%,var(--glow) 0%,var(--bg) 58%) fixed;
     color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;
     font-size:14px;line-height:1.6;padding:26px 18px 70px;
   }
@@ -92,14 +98,14 @@
     border-radius:7px;padding:7px 9px;font-size:12.5px;font-family:inherit;outline:none;
     transition:border-color .15s, box-shadow .15s;
   }
-  select:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(76,154,255,.14);}
+  select:focus,input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accentRing);}
   .unit{color:var(--txt3);font-size:11.5px;white-space:nowrap;}
 
   .chips{display:flex;flex-wrap:wrap;gap:7px;}
   .chip{background:var(--panel2);border:1px solid var(--line);color:var(--txt2);
     padding:5px 12px;border-radius:999px;font-size:12px;cursor:pointer;user-select:none;transition:all .15s;}
-  .chip:hover{border-color:#3d4a5a;color:var(--txt);}
-  .chip.on{background:rgba(76,154,255,.16);border-color:var(--accent);color:#9dcaff;}
+  .chip:hover{border-color:var(--chipbd);color:var(--txt);}
+  .chip.on{background:var(--chipbg);border-color:var(--accent);color:var(--tagblue);}
 
   .stat{font-size:11px;color:var(--txt3);}
   .stat b{color:var(--txt2);font-weight:500;}
@@ -111,9 +117,9 @@
   .verdict small{display:block;font-size:11.5px;font-weight:400;opacity:.85;margin-top:3px;line-height:1.5;}
 
   .bar{height:11px;border-radius:999px;margin-top:16px;position:relative;
-    background:linear-gradient(90deg,#e5484d 0%,#f0763a 30%,#f5a623 48%,#f5e223 63%,#78cd5a 82%,#30c47e 100%);}
-  .bar .mark{position:absolute;top:-4px;width:3px;height:19px;background:#fff;border-radius:2px;
-    box-shadow:0 0 8px rgba(255,255,255,.75);transition:left .5s cubic-bezier(.4,0,.2,1);transform:translateX(-50%);}
+    background:linear-gradient(90deg,var(--bad) 0%,var(--pen3) 30%,var(--pen) 48%,var(--mid) 63%,var(--ok2) 82%,var(--ok) 100%);}
+  .bar .mark{position:absolute;top:-4px;width:3px;height:19px;background:var(--mark);border-radius:2px;
+    box-shadow:0 0 8px var(--markGlow);transition:left .5s cubic-bezier(.4,0,.2,1);transform:translateX(-50%);}
   .scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--txt3);margin-top:5px;}
 
   /* ---------- 整机绝对性能（与均衡度解耦的副指标） ---------- */
@@ -162,7 +168,7 @@
   .sub-head span{font-size:11.5px;color:var(--txt2);font-weight:600;}
   .sub-head em{font-size:10.5px;color:var(--txt3);font-style:normal;text-align:right;}
   .tier-num{font-size:19px;font-weight:700;letter-spacing:-.5px;line-height:1;font-variant-numeric:tabular-nums;transition:color .45s;}
-  .tier-track{height:5px;background:#1a222c;border-radius:999px;overflow:hidden;margin-top:7px;}
+  .tier-track{height:5px;background:var(--trackbg2);border-radius:999px;overflow:hidden;margin-top:7px;}
   .tier-track i{display:block;height:100%;border-radius:999px;transition:width .5s cubic-bezier(.4,0,.2,1),background .45s;}
   .tier-note{font-size:10.5px;color:var(--txt3);margin-top:6px;line-height:1.55;}
 
@@ -189,13 +195,13 @@
   .tips .t{display:flex;gap:7px;margin-bottom:6px;}
   .tips .t:last-child{margin-bottom:0;}
   .dot{flex:0 0 auto;width:5px;height:5px;border-radius:50%;margin-top:8px;}
-  .pen{color:#f5a623;font-variant-numeric:tabular-nums;}
+  .pen{color:var(--pen);font-variant-numeric:tabular-nums;}
 
   .btns{display:flex;gap:7px;margin-top:13px;}
   button{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--txt2);
     padding:8px 4px;border-radius:8px;font-size:12px;cursor:pointer;font-family:inherit;transition:all .15s;}
-  button:hover{border-color:#3d4a5a;color:var(--txt);}
-  button.primary{background:rgba(76,154,255,.14);border-color:rgba(76,154,255,.45);color:#9dcaff;}
+  button:hover{border-color:var(--chipbd);color:var(--txt);}
+  button.primary{background:var(--accentRing);border-color:var(--accentBd);color:var(--tagblue);}
 
   .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
   .top-right{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
@@ -233,8 +239,8 @@
 
   .fps-bar{height:9px;border-radius:999px;background:var(--panel2);position:relative;overflow:hidden;}
   .fps-bar i{display:block;height:100%;border-radius:999px;transition:width .5s cubic-bezier(.4,0,.2,1),background .45s;}
-  .fps-bar .goal-line{position:absolute;top:-2px;width:2px;height:13px;background:#fff;opacity:.85;border-radius:1px;
-    box-shadow:0 0 6px rgba(255,255,255,.6);transform:translateX(-50%);transition:left .45s;}
+  .fps-bar .goal-line{position:absolute;top:-2px;width:2px;height:13px;background:var(--mark);opacity:.85;border-radius:1px;
+    box-shadow:0 0 6px var(--markGlow);transform:translateX(-50%);transition:left .45s;}
   .fps-scale{display:flex;justify-content:space-between;font-size:10px;color:var(--txt3);margin-top:4px;font-variant-numeric:tabular-nums;}
 
   .game-verdict{margin-top:11px;font-size:12px;line-height:1.65;color:var(--txt2);
