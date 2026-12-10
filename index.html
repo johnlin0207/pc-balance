@@ -101,9 +101,6 @@
   .chip:hover{border-color:#3d4a5a;color:var(--txt);}
   .chip.on{background:rgba(76,154,255,.16);border-color:var(--accent);color:#9dcaff;}
 
-  .mini{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:2px;}
-  @media(max-width:560px){.mini{grid-template-columns:1fr;}}
-  .mini .row{grid-template-columns:66px minmax(0,1fr) auto;margin-bottom:5px;}
   .stat{font-size:11px;color:var(--txt3);}
   .stat b{color:var(--txt2);font-weight:500;}
 
@@ -365,10 +362,8 @@
           </select>
           <div class="unit" id="ssdBandTip"></div>
         </div>
-        <div class="mini">
-          <div class="row"><label data-i18n="f_rd">读取速度</label><input type="number" id="ssdRead" value="7000" min="50" max="20000" step="50"><div class="unit">MB/s</div></div>
-          <div class="row"><label data-i18n="f_wr">写入速度</label><input type="number" id="ssdWrite" value="6500" min="50" max="20000" step="50"><div class="unit">MB/s</div></div>
-        </div>
+        <div class="row"><label data-i18n="f_rd">读取速度</label><input type="number" id="ssdRead" value="7000" min="50" max="20000" step="50"><div class="unit">MB/s</div></div>
+        <div class="row"><label data-i18n="f_wr">写入速度</label><input type="number" id="ssdWrite" value="6500" min="50" max="20000" step="50"><div class="unit">MB/s</div></div>
         <div class="row">
           <label data-i18n="f_size">容量</label>
           <select id="ssdSize">
