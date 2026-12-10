@@ -582,10 +582,10 @@ const I18N = {
     f2t:'难以达标', f2d:'需要降分辨率、降画质或开启超分才能达标',
     f1t:'远低于目标', f1d:'这台机器的定位与目标帧率不在同一档，建议重设目标',
     // 建议
-    tip_cpu_low:'<b>CPU 低于这块显卡的要求</b>：显卡要 {lo}~{hi}，当前只有 {cur}。在 {res} 下处理器会先成为瓶颈，显卡性能发挥不出来。',
-    tip_cpu_high:'<b>CPU 高于这块显卡的要求</b>：显卡只要 {lo}~{hi}，当前已达 {cur}。多花的钱换不到帧数，把预算向显卡倾斜更划算。',
-    tip_mem_low:'<b>内存低于这颗 CPU 的要求</b>：CPU 要 {lo}~{hi}，当前只有 {cur}。内存带宽会卡住处理器，升级内存比换 CPU 更划算。',
-    tip_mem_high:'<b>内存高于这颗 CPU 的要求</b>：CPU 只要 {lo}~{hi}，当前已达 {cur}。再往上的内存几乎用不满。',
+    tip_cpu_low:'<b>显卡低于这颗 CPU 的匹配值</b>：在 {res} 下 CPU 匹配显卡 {lo}~{hi}，当前只有 {cur}。显卡会先成为瓶颈，处理器的性能用不满。',
+    tip_cpu_high:'<b>显卡高于这颗 CPU 的匹配值</b>：在 {res} 下 CPU 匹配显卡 {lo}~{hi}，当前已达 {cur}。处理器喂不动，显卡多出的性能换不成帧数。',
+    tip_mem_low:'<b>内存低于这颗 CPU 的匹配值</b>：CPU 匹配内存 {lo}~{hi}，当前只有 {cur}。内存带宽会卡住处理器，升级内存比换 CPU 更划算。',
+    tip_mem_high:'<b>内存高于这颗 CPU 的匹配值</b>：CPU 匹配内存 {lo}~{hi}，当前已达 {cur}。再往上的内存几乎用不满。',
     tip_short_gpu:'在 {res} 下显卡最先成为瓶颈，帧数会受限',
     tip_short_cpu:'处理器明显跟不上其他部件的水平',
     tip_short_oth:'它是三项中偏离重心最远的一项，整机的实际发挥被它压住',
@@ -686,10 +686,10 @@ const I18N = {
     f3t:'Close', f3d:'Playable in most scenes; big fights will drop below target',
     f2t:'Falls short', f2d:'Lower resolution, quality or enable upscaling to hit it',
     f1t:'Far below target', f1d:'This build sits in a different class than your target — reconsider the goal',
-    tip_cpu_low:'<b>CPU is below what this GPU needs</b>: the GPU wants {lo}~{hi}, yours is {cur}. At {res} the processor becomes the bottleneck first and the GPU cannot reach its potential.',
-    tip_cpu_high:'<b>CPU is above what this GPU needs</b>: the GPU only wants {lo}~{hi}, yours reaches {cur}. The extra money buys no frames — shift it toward the GPU.',
-    tip_mem_low:'<b>Memory is below what this CPU needs</b>: the CPU wants {lo}~{hi}, yours is {cur}. Memory bandwidth is capping the processor; upgrading RAM pays off more than a new CPU.',
-    tip_mem_high:'<b>Memory is above what this CPU needs</b>: the CPU only wants {lo}~{hi}, yours reaches {cur}. Faster memory would go largely unused.',
+    tip_cpu_low:'<b>GPU is below this CPU\'s match</b>: at {res} the CPU matches a GPU at {lo}~{hi}, yours is {cur}. The GPU becomes the bottleneck first and the processor goes underused.',
+    tip_cpu_high:'<b>GPU is above this CPU\'s match</b>: at {res} the CPU matches a GPU at {lo}~{hi}, yours reaches {cur}. The processor cannot feed it, so the extra GPU power buys no frames.',
+    tip_mem_low:'<b>Memory is below this CPU\'s match</b>: the CPU matches memory at {lo}~{hi}, yours is {cur}. Memory bandwidth is capping the processor; upgrading RAM pays off more than a new CPU.',
+    tip_mem_high:'<b>Memory is above this CPU\'s match</b>: the CPU matches memory at {lo}~{hi}, yours reaches {cur}. Faster memory would go largely unused.',
     tip_short_gpu:'at {res} the graphics card becomes the bottleneck first, capping frame rate',
     tip_short_cpu:'the processor is clearly behind the other parts',
     tip_short_oth:'it is the part furthest from the system average and caps what the rest can do',
@@ -785,10 +785,10 @@ const I18N = {
     f3t:'ほぼ達成', f3d:'多くの場面でプレイ可能。大きな戦闘では目標を下回ります',
     f2t:'達成困難', f2d:'解像度・画質を下げるか、超解像を有効にしてください',
     f1t:'目標に遠く及ばず', f1d:'この構成と目標FPSは別のクラスです。目標を見直しましょう',
-    tip_cpu_low:'<b>CPUがGPUの要求を下回っています</b>：GPUは {lo}~{hi} を要求しますが、現在は {cur} です。{res} ではCPUが先にボトルネックになり、GPUの性能を発揮できません。',
-    tip_cpu_high:'<b>CPUがGPUの要求を上回っています</b>：GPUは {lo}~{hi} で十分ですが、現在は {cur} です。追加の出費に見合うFPSは得られません。予算をGPUに回す方が得です。',
-    tip_mem_low:'<b>メモリがCPUの要求を下回っています</b>：CPUは {lo}~{hi} を要求しますが、現在は {cur} です。メモリ帯域がCPUの足を引っ張ります。',
-    tip_mem_high:'<b>メモリがCPUの要求を上回っています</b>：CPUは {lo}~{hi} で十分ですが、現在は {cur} です。これ以上速いメモリはほぼ使い切れません。',
+    tip_cpu_low:'<b>GPUがCPUの適合値を下回っています</b>：{res} ではCPUに適合するGPUは {lo}~{hi} ですが、現在は {cur} です。GPUが先にボトルネックになり、CPUの性能を使い切れません。',
+    tip_cpu_high:'<b>GPUがCPUの適合値を上回っています</b>：{res} ではCPUに適合するGPUは {lo}~{hi} ですが、現在は {cur} です。CPUがGPUに追いつけず、追加の性能はFPSに換算されません。',
+    tip_mem_low:'<b>メモリがCPUの適合値を下回っています</b>：CPUに適合するメモリは {lo}~{hi} ですが、現在は {cur} です。メモリ帯域がCPUの足を引っ張ります。',
+    tip_mem_high:'<b>メモリがCPUの適合値を上回っています</b>：CPUに適合するメモリは {lo}~{hi} ですが、現在は {cur} です。これ以上速いメモリはほぼ使い切れません。',
     tip_short_gpu:'{res} ではグラフィックボードが最初にボトルネックになり、FPSが頭打ちになります',
     tip_short_cpu:'CPUが他のパーツに明らかに追いついていません',
     tip_short_oth:'3つの中で全体平均から最も離れているパーツで、全体の性能を制限しています',
@@ -1480,26 +1480,39 @@ function evaluate(c){
   const cpuLevel = Math.exp(0.20 * Math.log(Math.max(1, cpu.mt))
                           + 0.80 * Math.log(Math.max(1, cpu.gameRaw))) * CPU_CAP_REF;
 
-  /* ---- 显卡：建议范围 = 「与这颗 CPU 最匹配的显卡」±15%（显卡自己的 Time Spy 指数）----
-     gpuNeed 由 cpuLevel 反解配对公式得到：cpuLevel = 26.71 × gpuNeed^0.2630
-       13490F(83.6) → gpuNeed 76.6（≈ RTX 3070 / 4060 Ti）
-       9800X3D(118.7) → gpuNeed 291.8（≈ RTX 5090）
-     带宽取显卡自己空间里的 ±15%，不是 CPU 水平的 ±15%。
-     早期用 gpuEff（按分辨率缩放）比较，与绝对范围口径不一致；用户也明确说分辨率先不管。 */
-  /* ±15% 是**线性**的：下限 ×0.85、上限 ×1.15。
-     早先写成 need / 0.85（= ×1.176）是对数对称，那是「档数对称」不是「±15%」，
-     上限会显示成 +17.6%，与用户要的 ±15% 不符。 */
-  const BAND_LO = 0.85, BAND_HI = 1.15;   // 建议范围 = 匹配值 × [0.85, 1.15]
-  const GPU_FLOOR = 20;                   // 低配端钳制：反解会外推到库里不存在的显卡
-  const gpuNeed = Math.max(GPU_FLOOR, Math.pow(Math.max(1, cpuLevel) / 26.71, 1 / 0.2630));
+  /* ---- 显卡：建议范围 = 帧率平衡点 ±15%，随分辨率变化 ----
+     gpuNeed(R) = cpuGame × CPU_FPS_CAP.high × rk(R)
+     物理含义：**显卡能给的帧数 = CPU 的帧数上限**，谁也不拖累谁。
+     ±15% 就是帧数差距 ±15%（显卡帧数与显卡指数成正比，直接乘指数即可）。
+
+     【为什么用原始 cpuGame 而不带 RES_CPU_FLATTEN 压缩】
+     压缩是向锚点 72 靠拢，于是弱 CPU 会被往上拉：R5 1600 的帧数上限
+     从 1080p 的 59 帧升到 4K 的 101 帧 —— 物理上荒谬（CPU 不渲染像素，
+     帧数上限不该随分辨率升高）。所以这里用原始游戏指数。
+
+     【为什么随分辨率变】rk(1080)=0.74 / rk(2K)=1.0 / rk(4K)=1.86 ——
+     分辨率越高显卡越吃紧，同样的 CPU 能带动更强的显卡。
+
+     【为什么不用 memFactor】内存系数随用户选的内存变，
+     用它算显卡范围就又回到「范围跟着选项跑」的循环。固定按内存充足算。 */
+  const BAND_LO = 0.85, BAND_HI = 1.15;   // ±15% 线性
+  const cpuFpsRef = Math.max(1, cpu.gameRaw) * CPU_FPS_CAP.high;   // CPU 帧数上限
+  const GPU_FLOOR = 20;
+  const gpuNeed = Math.max(GPU_FLOOR, cpuFpsRef * rk);
   const gpuLo = gpuNeed * BAND_LO, gpuHi = gpuNeed * BAND_HI;
-  /* 显卡空间是压缩映射，偏离档数是配对空间的 3.8 倍，斜率要乘 0.2630 才与内存关系可比。
-     两侧后果不同：显卡高于匹配值 = CPU 喂不动（掉帧，重罚）；低于 = CPU 用不满（轻罚）。 */
-  const K = 0.2630;
-  const bGpu = bandLoss(c.gpu, gpuNeed, gpuLo, gpuHi,
-    0.35 * K,           // 带内
-    1.40 * K * 0.40,    // 低于匹配值：CPU 用不满，轻罚
-    1.40 * K);          // 高于匹配值：CPU 喂不动，重罚
+
+  /* 两侧惩罚都封顶，理由不同：
+     · 显卡偏强（CPU 喂不动）：CPU 帧数上限已达 120（主流高刷屏）时属于「幸福的烦恼」
+       —— 141 帧远超任何显示器，不该扣狠。低于 120 就不封顶：
+       13490F(112 帧) 配 5090 仍是真不搭，照样重罚。
+     · 显卡偏弱（CPU 用不满）：一律封顶 0.30。因为预算机天然是显卡瓶颈
+       （R5 1600 + GTX 1650），不该因此压垮；「CPU 买贵了」由判据 B2 负责
+       （它用多线程指数 vs 显卡，比这里更能反映花钱错配）。 */
+  const overCap = cpuFpsRef >= 120 ? 0.18 : Infinity;
+  const UNDER_CAP = 0.30;
+  const bGpu = bandLoss(c.gpu, gpuNeed, gpuLo, gpuHi, 0.35, 1.40 * 0.40, 1.40);
+  if (bGpu.side === 'over' && bGpu.loss > overCap) bGpu.loss = overCap;
+  if (bGpu.side === 'under' && bGpu.loss > UNDER_CAP) bGpu.loss = UNDER_CAP;
 
   /* ---- 内存：建议范围 = 「与这颗 CPU 最匹配的内存」±15%（内存指数）----
      memNeed = 81 + 0.40 × (cpuLevel − 84)，依据的典型搭配（全部落在 ±15% 内）：
@@ -2203,8 +2216,10 @@ function loadPreset({cpuBrand, cpuName, gpuBrand, gpuName, memGen, memFreq, memC
 // 均衡：i5-13490F + RTX 3070 + 32G 双通道 DDR4-2666 + SN550(PCIe3 2400/1950)
 // 目标 2K/60FPS/高画质 → 部件均衡且帧率达标
 $('btnBalanced').onclick = () => loadPreset({
-  cpuBrand:'intel', cpuName:'i5-13490F', gpuBrand:'nvidia', gpuName:'RTX 3070',
-  memGen:'ddr4', memFreq:2666, memChan:2, memSize:32,
+  /* 显卡按默认 2K 的帧率平衡点选：13490F 在 2K 下匹配显卡约 112（RTX 4070/3080 级），
+     早先的 RTX 3070 是 1080p 口径的匹配值，在 2K 下会偏离 -30%。 */
+  cpuBrand:'intel', cpuName:'i5-13490F', gpuBrand:'nvidia', gpuName:'RTX 4070',
+  memGen:'ddr4', memFreq:3200, memChan:2, memSize:32,
   bus:'pcie3', read:2400, write:1950, ssdSize:1024, usage:'game', res:'1440',
   fpsTarget:60, quality:'high'
 });
