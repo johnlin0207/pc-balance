@@ -375,9 +375,10 @@
         <div class="row">
           <label data-i18n="f_type">类型</label>
           <select id="memGen">
+            <option value="" selected data-i18n="mem_pick">请选择</option>
             <option value="ddr3">DDR3</option>
             <option value="ddr4">DDR4</option>
-            <option value="ddr5" selected>DDR5</option>
+            <option value="ddr5">DDR5</option>
           </select>
           <div class="unit" id="memBand"></div>
         </div>
@@ -528,7 +529,7 @@ const I18N = {
     c_cpu:'处理器', c_cpu_h:'CPU', c_gpu:'显卡', c_gpu_h:'GPU', c_ram:'内存', c_ram_h:'RAM',
     c_ssd:'硬盘', c_ssd_h:'固态 / 机械',
     f_brand:'品牌', f_model:'型号', f_tdp:'标称功耗', unit_mts:'MT/s',
-    combo_ph:'搜索型号…', combo_none:'没有匹配的型号', ref_cpu:'CPU 匹配值', need_mark:'CPU 匹配值', raster:'光栅',
+    combo_ph:'搜索型号…', combo_none:'没有匹配的型号', ref_cpu:'CPU 匹配值', need_mark:'CPU 匹配值', raster:'光栅', mem_pick:'请选择', empty_title:'请先选择配件', empty_sub:'还差：{list}',
     theme_to_dark:'切换到深色', theme_to_light:'切换到浅色', tdp_note:'仅展示，不计入评分',
     f_type:'类型', f_freq:'频率', f_chan:'通道', f_size:'容量',
     f_iface:'接口', f_rd:'读取速度', f_wr:'写入速度', f_ifacemax:'这个接口最快',
@@ -645,7 +646,7 @@ const I18N = {
     c_cpu:'Processor', c_cpu_h:'CPU', c_gpu:'Graphics card', c_gpu_h:'GPU', c_ram:'Memory', c_ram_h:'RAM',
     c_ssd:'Storage', c_ssd_h:'SSD / HDD',
     f_brand:'Brand', f_model:'Model', f_tdp:'Rated power', unit_mts:'MT/s',
-    combo_ph:'Search model…', combo_none:'No matching model', ref_cpu:'CPU-matched value', need_mark:'CPU-matched value', raster:'Raster',
+    combo_ph:'Search model…', combo_none:'No matching model', ref_cpu:'CPU-matched value', need_mark:'CPU-matched value', raster:'Raster', mem_pick:'Select…', empty_title:'Pick your parts first', empty_sub:'Still missing: {list}',
     theme_to_dark:'Switch to dark', theme_to_light:'Switch to light', tdp_note:'shown for reference only, not scored',
     f_type:'Type', f_freq:'Speed', f_chan:'Channels', f_size:'Capacity',
     f_iface:'Interface', f_rd:'Read speed', f_wr:'Write speed', f_ifacemax:'Interface max',
@@ -744,7 +745,7 @@ const I18N = {
     c_cpu:'CPU', c_cpu_h:'CPU', c_gpu:'グラフィックボード', c_gpu_h:'GPU', c_ram:'メモリ', c_ram_h:'RAM',
     c_ssd:'ストレージ', c_ssd_h:'SSD / HDD',
     f_brand:'メーカー', f_model:'型号', f_tdp:'定格電力', unit_mts:'MT/s',
-    combo_ph:'型号を検索…', combo_none:'該当する型号がありません', ref_cpu:'CPU適合値', need_mark:'CPU適合値', raster:'ラスタ',
+    combo_ph:'型号を検索…', combo_none:'該当する型号がありません', ref_cpu:'CPU適合値', need_mark:'CPU適合値', raster:'ラスタ', mem_pick:'選択…', empty_title:'先にパーツを選択', empty_sub:'未選択：{list}',
     theme_to_dark:'ダークに切替', theme_to_light:'ライトに切替', tdp_note:'表示のみ、スコアには含まれません',
     f_type:'種類', f_freq:'動作周波数', f_chan:'チャンネル', f_size:'容量',
     f_iface:'インターフェース', f_rd:'読み込み速度', f_wr:'書き込み速度', f_ifacemax:'この規格の上限',
@@ -1762,6 +1763,9 @@ function verdictOf(v){
    ========================================================= */
 const $ = id => document.getElementById(id);
 const state = {cpuBrand:'intel', gpuBrand:'nvidia'};
+/* 空状态：启动时 CPU / 显卡 / 内存都不预选，等用户自己挑。
+   任一项为空时不出分，只提示还差什么 —— 预填示例会让人误以为是「标准答案」。 */
+const EMPTY = {cpu:true, gpu:true, mem:true};
 
 /* 可搜索下拉：原生 <select> 隐藏作值存储，这里提供输入过滤 + 键盘导航。
    为什么不用 datalist：它在各浏览器里样式不可控、匹配行为不一致，且无法显示规格副标题。
@@ -1800,6 +1804,7 @@ function makeCombo(key, selId, inputId, listId, getList, getSub){
     }).join('');
   }
   function pick(i){
+    EMPTY[key] = false;                  // 用户亲手选了，就不再是空状态
     sel.value = i;
     input.value = getList()[i][0];
     close();
@@ -1812,7 +1817,7 @@ function makeCombo(key, selId, inputId, listId, getList, getSub){
   function sync(){                       // 外部改了 select（换品牌/载入预设）后同步显示
     const items = getList();
     const i = +sel.value;
-    input.value = items[i] ? items[i][0] : '';
+    input.value = EMPTY[key] ? '' : (items[i] ? items[i][0] : '');
   }
 
   input.addEventListener('focus', () => { input.select(); render(''); });
@@ -1889,6 +1894,10 @@ function setChip(container, v){
 function refreshMemFreq(desired){
   const gen = $('memGen').value;
   const list = MEM_SPEED[gen];
+  if (!list){                            // 内存类型还没选
+    $('memFreq').innerHTML = `<option value="">—</option>`;
+    return;
+  }
   const cur = desired || +$('memFreq').value || MEM_STD[gen];
   $('memFreq').innerHTML = list.map(f => `<option value="${f}">${f}</option>`).join('');
   // 取最接近的值
@@ -1912,7 +1921,38 @@ function readConfig(){
   };
 }
 
+/* 空状态渲染：任一必选项未选时不出分，只列出还差什么。 */
+function renderEmpty(){
+  const miss = [];
+  if (EMPTY.cpu) miss.push(t('n_cpu'));
+  if (EMPTY.gpu) miss.push(t('n_gpu'));
+  if (EMPTY.mem) miss.push(t('n_ram'));
+  $('cpuInfo').textContent = EMPTY.cpu ? '' : cpuSpec(CPU_DB[state.cpuBrand][+$('cpuModel').value][3]);
+  $('gpuInfo').textContent = EMPTY.gpu ? '' : GPU_DB[state.gpuBrand][+$('gpuModel').value][2] + 'W';
+  $('cpuTdpShow').textContent = EMPTY.cpu ? '—' : CPU_DB[state.cpuBrand][+$('cpuModel').value][2] + ' W';
+  $('memChanTip').textContent = '×' + $('memChan').value;
+  $('memBand').textContent = EMPTY.mem ? '—' : ($('memFreq').value * 8 * $('memChan').value / 1000).toFixed(1) + ' GB/s';
+  $('ssdBandShow').textContent = SSD_LABEL[$('ssdBus').value];
+  $('scoreNum').textContent = '--';
+  $('scoreNum').style.color = 'var(--txt3)';
+  $('verdict').innerHTML = `${t('empty_title')}<small>${t('empty_sub', {list: miss.join(' / ')})}</small>`;
+  $('verdict').style.background = 'var(--panel2)';
+  $('verdict').style.color = 'var(--txt2)';
+  $('verdict').style.border = '1px solid var(--line)';
+  $('mark').style.left = '0%';
+  $('tierNum').textContent = '--';
+  $('tierNum').style.color = 'var(--txt3)';
+  $('tierBar').style.width = '0%';
+  $('subList').innerHTML = `<div class="combo-empty" style="padding:10px 0">${t('empty_sub', {list: miss.join(' / ')})}</div>`;
+  $('tips').innerHTML = '';
+  const gc = $('gameCard');
+  if (gc) gc.style.display = 'none';
+}
+
 function compute(){
+  if (EMPTY.cpu || EMPTY.gpu || EMPTY.mem){ renderEmpty(); return; }
+  const gc = $('gameCard');
+  if (gc) gc.style.display = '';           // 空状态隐藏过，这里恢复
   const c = readConfig();
 
   // 右侧辅助显示
@@ -2187,7 +2227,7 @@ bindChips($('gpuBrandChips'), v => {
 $('cpuModel').onchange = compute;
 $('gpuModel').onchange = compute;
 
-$('memGen').onchange = () => { refreshMemFreq(); compute(); };
+$('memGen').onchange = () => { EMPTY.mem = !$('memGen').value; refreshMemFreq(); compute(); };
 $('memFreq').onchange = compute;
 $('memChan').onchange = compute;
 $('memSize').onchange = compute;
@@ -2209,6 +2249,7 @@ $('quality').onchange = compute;
 
 /* ---------- 示例 ---------- */
 function loadPreset({cpuBrand, cpuName, gpuBrand, gpuName, memGen, memFreq, memChan, memSize, bus, read, write, ssdSize, usage, res, fpsTarget, quality}){
+  EMPTY.cpu = EMPTY.gpu = EMPTY.mem = false;   // 载入示例即视为已选
   state.cpuBrand = cpuBrand; setChip($('cpuBrandChips'), cpuBrand);
   const ci = fillSelect($('cpuModel'), CPU_DB[cpuBrand], 0, cpuName);
 
@@ -2317,7 +2358,10 @@ window.addEventListener('resize', () => { if (typeof compute === 'function') com
 /* ---------- 初始化：先定主题，再按浏览器语言启动，最后载入"均衡示例" ---------- */
 setTheme(detectTheme());
 setLang(detectLang());
-$('btnBalanced').onclick();
+/* 启动不载入示例 —— CPU / 显卡 / 内存留空，等用户自己挑。
+   示例仍可通过「均衡示例」按钮载入。 */
+refreshMemFreq();
+compute();
 </script>
 </body>
 </html>
