@@ -305,10 +305,10 @@
         <div class="row">
           <label data-i18n="f_fps">目标帧率</label>
           <select id="fpsTarget">
-            <option value="60" data-i18n="fps60">60 FPS · 流畅</option>
+            <option value="60" selected data-i18n="fps60">60 FPS · 流畅</option>
             <option value="90" data-i18n="fps90">90 FPS · 顺滑</option>
             <option value="120" data-i18n="fps120">120 FPS · 高刷入门</option>
-            <option value="144" selected data-i18n="fps144">144 FPS · 电竞高刷</option>
+            <option value="144" data-i18n="fps144">144 FPS · 电竞高刷</option>
             <option value="240" data-i18n="fps240">240 FPS · 硬核电竞</option>
           </select>
           <div class="unit"></div>
@@ -323,7 +323,7 @@
           </select>
           <div class="unit"></div>
         </div>
-        <div class="stat" style="margin-top:4px"><span data-i18n="f_curtarget">当前目标</span>：<b id="targetLine">2K · 144 FPS · 高画质</b></div>
+        <div class="stat" style="margin-top:4px"><span data-i18n="f_curtarget">当前目标</span>：<b id="targetLine">2K · 60 FPS · 高画质</b></div>
       </div>
 
       <div class="card">
@@ -1933,6 +1933,8 @@ function renderEmpty(){
   $('memChanTip').textContent = '×' + $('memChan').value;
   $('memBand').textContent = EMPTY.mem ? '—' : ($('memFreq').value * 8 * $('memChan').value / 1000).toFixed(1) + ' GB/s';
   $('ssdBandShow').textContent = SSD_LABEL[$('ssdBus').value];
+  /* 「当前目标」只依赖分辨率/帧率/画质，与配件无关，空状态也要跟着刷新 */
+  $('targetLine').textContent = `${t('r_' + $('res').value)} · ${$('fpsTarget').value} FPS · ${t('qn_' + $('quality').value)}`;
   $('scoreNum').textContent = '--';
   $('scoreNum').style.color = 'var(--txt3)';
   $('verdict').innerHTML = `${t('empty_title')}<small>${t('empty_sub', {list: miss.join(' / ')})}</small>`;
