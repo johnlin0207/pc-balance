@@ -469,7 +469,7 @@ const I18N = {
     // 子项
     n_cpu:'处理器', n_gpu:'显卡', n_ram:'内存', n_ssd:'硬盘',
     level:'水平 {n}', read:'读 {n} MB/s',
-    match:'匹配', drag:'拖后腿', underuse:'用不满',
+    match:'匹配', drag:'拖后腿', underuse:'用不满', not_judged:'不参与判定',
     cpu_bench_hi:'跑分 {mt} · 游戏 {g}（大缓存加成，游戏帧数比跑分更高）',
     cpu_bench_lo:'跑分 {mt} · 游戏 {g}（核数多，但游戏用不上）',
     ssd_notin:'不参与均衡判定（实测不影响帧数）',
@@ -572,7 +572,7 @@ const I18N = {
     goalline:'(target {n})',
     n_cpu:'Processor', n_gpu:'Graphics card', n_ram:'Memory', n_ssd:'Storage',
     level:'Level {n}', read:'Read {n} MB/s',
-    match:'Matched', drag:'Holding it back', underuse:'Underused',
+    match:'Matched', drag:'Holding it back', underuse:'Underused', not_judged:'not scored',
     cpu_bench_hi:'Benchmark {mt} · gaming {g} (large cache: games run better than its benchmark suggests)',
     cpu_bench_lo:'Benchmark {mt} · gaming {g} (many cores, but games cannot use them)',
     ssd_notin:'Not counted toward balance (measured: no effect on FPS)',
@@ -667,7 +667,7 @@ const I18N = {
     goalline:'（目標 {n}）',
     n_cpu:'CPU', n_gpu:'グラフィックボード', n_ram:'メモリ', n_ssd:'ストレージ',
     level:'レベル {n}', read:'読込 {n} MB/s',
-    match:'適正', drag:'足を引っ張っている', underuse:'持て余している',
+    match:'適正', drag:'足を引っ張っている', underuse:'持て余している', not_judged:'判定対象外',
     cpu_bench_hi:'ベンチ {mt} · ゲーム {g}（大容量キャッシュにより、ベンチ以上のゲーム性能）',
     cpu_bench_lo:'ベンチ {mt} · ゲーム {g}（コア数は多いが、ゲームでは使い切れない）',
     ssd_notin:'バランス判定には含みません（実測でFPSに影響なし）',
@@ -1062,7 +1062,11 @@ const GAME_BENCH = [
 //   把一套完全正常的入门配置判成严重失衡。
 //   现在拉到 2.75×（34 → 93）。再大就必须牺牲上面那条 8~9% 的硬约束，所以到此为止。
 const MEM_A = 0.745, MEM_Q = 0.67;    // 低频侧软饱和
-const MEM_B = 0.085, MEM_P = 1.39;    // 高频侧缓增
+const MEM_B = 0.184, MEM_P = 1.39;    // 高频侧缓增
+/* B 从 0.085 提到 0.184：原值下 DDR5-8000 只有 93，比压缩后的高端显卡(117)低太多，
+   会把"5090 + 9800X3D + DDR5-8000"这种公认旗舰搭配判成"内存拖后腿"。
+   提到 0.184 后 DDR5-8000 = 112，与最强 CPU/显卡同一档。
+   低频侧（A/Q）不受影响，2666→3200 仍是 +9.3%，单通道仍是 55.0。 */
 function memIndex(gen, freq, chan){
   const bw = freq * 8 * chan / 1000;            // GB/s
   const x = bw / 51.2;                          // 相对 DDR4-3200 双通道
@@ -1117,9 +1121,20 @@ function evaluate(c){
   const ssd = ssdIndex(c.bus, c.read, c.write);
   const cpu = cpuIndex(c);
 
+  /* 显卡指数压缩：gpuB = 26.71 × gpuEff^0.2630
+     【为什么必须压缩】显卡 Time Spy 跨度 13.75×（20~275），而 CPU 游戏指数只有 2.66×（44~117）、
+     内存 2.75×（34~112）。三者不同量纲，直接比"偏离重心"必然得出荒谬结论：
+     RTX 5090 配最强的 9800X3D + DDR5-8000，显卡仍显示"用不满 +134%"、CPU 和内存都"拖后腿"。
+     但现实中这是公认的旗舰搭配。
+     【怎么标定】用经验配对反推：3070(78) ↔ i5-13490F 的有效指数 84；5090(275) ↔ 9800X3D 的 117。
+     解出 k=0.2630、A=26.71。压缩后配对关系：1650↔i7-8700K、4060↔i5-14400F、3070↔13490F、
+     4070TiS↔14700K、5080↔7800X3D、5090↔9800X3D，与实际装机建议一致。
+     【不影响帧率】gameEstimate() 仍用线性指数——帧数与显卡性能成正比，那里的线性是对的。 */
+  const gpuB = 26.71 * Math.pow(Math.max(1, gpuEff), 0.2630);
+
   const items = [
     {key:'cpu', name:t('n_cpu'), i:cpu.eff, w:W.cpu},
-    {key:'gpu', name:t('n_gpu'), i:gpuEff,  w:W.gpu},
+    {key:'gpu', name:t('n_gpu'), i:gpuB,    w:W.gpu},
     {key:'mem', name:t('n_ram'), i:mem,     w:W.mem},
     {key:'ssd', name:t('n_ssd'), i:ssd,     w:W.ssd}
   ];
@@ -1194,6 +1209,8 @@ function evaluate(c){
   const judge = items.filter(it =>
     it.key !== 'ssd' && !(c.usage === 'office' && it.key === 'gpu')
   );
+  // 标记参与判定的项：办公模式下显卡不进 judge，渲染时要显示成"不参与"而不是"拖后腿"
+  items.forEach(it => { it.judged = judge.indexOf(it) >= 0; });
 
   /* ---- 重心 gm ----
      重心 = 参与判定的各项指数的加权几何平均（权重来自使用场景）。
@@ -1271,6 +1288,7 @@ function evaluate(c){
      只取 CPU/GPU —— 落差的意义是"算力隔了几档"。
      内存/硬盘偏低的情况由硬性扣分（容量不足 / DDR3 / 机械盘 / 带宽没跑满）兜底。 */
   const cmp = core.length ? core : judge;
+  const gpuItem = cmp.find(it => it.key === 'gpu');
   const hi = Math.max(...cmp.map(it => it.i));
   const lo = Math.min(...cmp.map(it => it.i));
   const spread = hi / Math.max(1, lo);
@@ -1291,8 +1309,12 @@ function evaluate(c){
      方向不对称：
        CPU 溢出 —— 重罚。每超出一档罚 1.0（比判据 A 的富余侧重得多，因为这是预算错配）。
        GPU 溢出 —— 不罚。显卡强、CPU 中端是"游戏优先"的正解，i5-10400F+3070 合理。 */
-  const gpuItem = cmp.find(it => it.key === 'gpu');
-  const soloSpan = gpuItem ? cpu.mt / Math.max(1, gpuItem.i) : 1;
+  /* 注意这里必须用**线性**显卡指数 gpuEff，不能用压缩后的 gpuB。
+     判据 B2 衡量的是"CPU 多线程能力 vs 显卡吞吐量"的预算错配，属于原始性能对比；
+     压缩是为了让判据 A 的重心可比，不能套用到这条。
+     （踩坑：改用压缩值后 14900KS+3070 的 soloSpan 从 2.06 掉到 1.92，
+       B2 惩罚被削弱，分数从 55.4 升到 66.1——用户明确说过这套不均衡。） */
+  const soloSpan = gpuItem ? cpu.mt / Math.max(1, gpuEff) : 1;
   const soloD = Math.log2(Math.max(1, soloSpan));    // CPU 领先显卡的档数
   const soloTol = 0.62;                              // ≈1.54 倍起扣
   const lossRateB2 = (gpuItem && c.usage !== 'work')
@@ -1606,7 +1628,12 @@ function compute(){
     const d = (ratio - 1) * 100;
     const dTxt = `${d >= 0 ? '+' : ''}${d.toFixed(0)}%`;
     let barCol, tag;
-    if (dev < -0.15){
+    if (!it.judged){
+      // 不参与判定（如办公模式的显卡）：显示中性状态。
+      // 否则会拿 i/gm 兜底算出"拖后腿 -28%"，但办公机配核显本就是正解。
+      barCol = '#6b7885';
+      tag = `<span style="color:var(--txt3)">${t('not_judged')}</span>`;
+    } else if (dev < -0.15){
       barCol = '#f0a23a';
       tag = `<span style="color:#f0a23a">${t('drag')} ${dTxt}</span>`;
     } else if (dev > 0.15){
