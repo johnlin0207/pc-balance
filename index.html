@@ -187,25 +187,7 @@
           <select id="cpuModel"></select>
           <div class="unit" id="cpuInfo"></div>
         </div>
-        <div class="mini">
-          <div>
-            <div class="row"><label data-i18n="f_power">功耗</label><input type="number" id="cpuTdp" value="65" min="15" max="400" step="5"></div>
-            <div class="stat"><span data-i18n="f_tdp">标称功耗</span> <b id="cpuTdpShow">65 W</b></div>
-          </div>
-          <div>
-            <div class="row">
-              <label data-i18n="f_cool">散热</label>
-              <select id="cooler">
-                <option value="1" data-i18n="cool1">原装 / 入门风冷</option>
-                <option value="2" selected data-i18n="cool2">单塔双热管</option>
-                <option value="3" data-i18n="cool3">双塔六热管</option>
-                <option value="4" data-i18n="cool4">240 一体水</option>
-                <option value="5" data-i18n="cool5">360 一体水</option>
-              </select>
-            </div>
-            <div class="stat"><span data-i18n="f_tier">档位</span> <b id="coolShow">2 / 5</b></div>
-          </div>
-        </div>
+        <div class="stat" style="margin-top:6px"><span data-i18n="f_tdp">标称功耗</span> <b id="cpuTdpShow">65 W</b> <span class="note" data-i18n="tdp_note">仅展示，不计入评分</span></div>
       </div>
 
       <div class="card">
@@ -432,7 +414,7 @@ const I18N = {
     // 卡片与字段
     c_cpu:'处理器', c_cpu_h:'CPU', c_gpu:'显卡', c_gpu_h:'GPU', c_ram:'内存', c_ram_h:'RAM',
     c_ssd:'硬盘', c_ssd_h:'固态 / 机械',
-    f_brand:'品牌', f_model:'型号', f_power:'功耗', f_cool:'散热', f_tdp:'标称功耗', f_tier:'档位',
+    f_brand:'品牌', f_model:'型号', f_tdp:'标称功耗', tdp_note:'仅展示，不计入评分',
     unit_mts:'MT/s', freq_hint:'即内存条标称的 3200 这个数字；实际时钟只有一半（1600 MHz），厂商常把它误写成 MHz',
     f_type:'类型', f_freq:'频率', f_chan:'通道', f_size:'容量',
     f_iface:'接口', f_rd:'读取速度', f_wr:'写入速度', f_ifacemax:'这个接口最快',
@@ -440,7 +422,6 @@ const I18N = {
     c_usage:'使用场景', c_usage_h:'决定各部件的重要性',
     c_balance:'均衡度', c_balance_h:'0–100 分', c_game:'游戏性能预估',
     // 散热
-    cool1:'原装 / 入门风冷', cool2:'单塔双热管', cool3:'双塔六热管', cool4:'240 一体水', cool5:'360 一体水',
     // 内存通道
     chan1:'单通道（只插一根）', chan2:'双通道（两根或四根）',
     // 硬盘接口
@@ -515,7 +496,6 @@ const I18N = {
     pen_memsize:'内存仅 {n}GB，该用途建议 ≥ {need}GB',
     pen_memfreq:'{gen}-{f} 偏低，主流为 {std}',
     pen_ssdutil:'{iface} 接口下只跑到 {n} MB/s，未发挥带宽',
-    pen_cool:'{w}W 的 CPU 建议散热等级 ≥ {need}，当前为 {cur}',
     pen_cpuover:'CPU 约为显卡需求的 {n} 倍，游戏场景处理器明显过剩',
     pen_chan:'内存单通道运行：实测双通道在中高端平台能多 16~26% 帧数，1% 低帧差距更大',
     pen_ddr3:'现代 CPU 搭配 DDR3，平台严重不匹配',
@@ -550,15 +530,13 @@ const I18N = {
     lang_label:'Language',
     c_cpu:'Processor', c_cpu_h:'CPU', c_gpu:'Graphics card', c_gpu_h:'GPU', c_ram:'Memory', c_ram_h:'RAM',
     c_ssd:'Storage', c_ssd_h:'SSD / HDD',
-    f_brand:'Brand', f_model:'Model', f_power:'Power', f_cool:'Cooler', f_tdp:'Rated power', f_tier:'Tier',
+    f_brand:'Brand', f_model:'Model', f_tdp:'Rated power', tdp_note:'shown for reference only, not scored',
     unit_mts:'MT/s', freq_hint:'This is the 3200 printed on the module. The real clock is half that (1600 MHz); many vendors wrongly label it MHz',
     f_type:'Type', f_freq:'Speed', f_chan:'Channels', f_size:'Capacity',
     f_iface:'Interface', f_rd:'Read speed', f_wr:'Write speed', f_ifacemax:'Interface max',
     f_purpose:'Purpose', f_res:'Resolution', f_fps:'Target FPS', f_quality:'Quality preset', f_curtarget:'Current target',
     c_usage:'Use case', c_usage_h:'sets how much each part matters',
     c_balance:'Balance', c_balance_h:'0–100', c_game:'Gaming performance estimate',
-    cool1:'Stock / entry air cooler', cool2:'Single-tower, 2 heatpipes', cool3:'Dual-tower, 6 heatpipes',
-    cool4:'240mm AIO liquid', cool5:'360mm AIO liquid',
     chan1:'Single channel (one stick)', chan2:'Dual channel (two or four sticks)',
     bus_hdd:'Hard disk drive',
     u_game:'Gaming first', u_mixed:'Gaming + productivity', u_work:'Productivity / content creation', u_office:'Office / light home use',
@@ -620,7 +598,6 @@ const I18N = {
     pen_memsize:'Only {n}GB of memory; this use case wants ≥ {need}GB',
     pen_memfreq:'{gen}-{f} is low; the common speed is {std}',
     pen_ssdutil:'Only {n} MB/s on a {iface} interface — bandwidth unused',
-    pen_cool:'A {w}W CPU wants a cooler rated ≥ {need}; yours is {cur}',
     pen_cpuover:'The CPU is {n}× what the graphics card needs — clearly over-specified for gaming',
     pen_chan:'Single-channel memory: measured, dual channel gives 16–26% more FPS on mid-to-high builds, with a bigger gap in 1% lows',
     pen_ddr3:'A modern CPU paired with DDR3 — a badly mismatched platform',
@@ -651,15 +628,13 @@ const I18N = {
     lang_label:'言語',
     c_cpu:'CPU', c_cpu_h:'CPU', c_gpu:'グラフィックボード', c_gpu_h:'GPU', c_ram:'メモリ', c_ram_h:'RAM',
     c_ssd:'ストレージ', c_ssd_h:'SSD / HDD',
-    f_brand:'メーカー', f_model:'型号', f_power:'消費電力', f_cool:'クーラー', f_tdp:'定格電力', f_tier:'ランク',
+    f_brand:'メーカー', f_model:'型号', f_tdp:'定格電力', tdp_note:'表示のみ、スコアには含まれません',
     unit_mts:'MT/s', freq_hint:'メモリに印字されている 3200 の数字です。実際のクロックはその半分（1600 MHz）で、メーカーは誤って MHz と表記することがあります',
     f_type:'種類', f_freq:'動作周波数', f_chan:'チャンネル', f_size:'容量',
     f_iface:'インターフェース', f_rd:'読み込み速度', f_wr:'書き込み速度', f_ifacemax:'この規格の上限',
     f_purpose:'用途', f_res:'解像度', f_fps:'目標FPS', f_quality:'画質プリセット', f_curtarget:'現在の目標',
     c_usage:'使用シーン', c_usage_h:'各パーツの重要度を決めます',
     c_balance:'バランス', c_balance_h:'0–100 点', c_game:'ゲーム性能の推定',
-    cool1:'リテール / エントリー空冷', cool2:'シングルタワー 2ヒートパイプ', cool3:'デュアルタワー 6ヒートパイプ',
-    cool4:'240mm 水冷', cool5:'360mm 水冷',
     chan1:'シングルチャンネル（1枚）', chan2:'デュアルチャンネル（2枚または4枚）',
     bus_hdd:'ハードディスク',
     u_game:'ゲーム中心', u_mixed:'ゲーム + クリエイティブ', u_work:'クリエイティブ / 制作', u_office:'事務 / 軽量な家用',
@@ -721,7 +696,6 @@ const I18N = {
     pen_memsize:'メモリが {n}GB しかありません。この用途では {need}GB 以上を推奨',
     pen_memfreq:'{gen}-{f} は低めです。主流は {std}',
     pen_ssdutil:'{iface} 規格で {n} MB/s しか出ていません。帯域を活かせていません',
-    pen_cool:'{w}W のCPUにはランク {need} 以上のクーラーが必要。現在のランクは {cur}',
     pen_cpuover:'CPUはグラフィックボードの要求の {n} 倍。ゲーム用途では明らかに過剰です',
     pen_chan:'メモリがシングルチャンネル：実測では、ミドル〜ハイエンド構成でデュアルチャンネルにするとFPSが16〜26%向上し、1%低フレームの差はさらに大きくなります',
     pen_ddr3:'最新CPUにDDR3。プラットフォームの世代が著しくずれています',
@@ -1421,12 +1395,6 @@ function evaluate(c){
     pens.push({v: Math.min(6, (0.55 - util) * 12), t: t('pen_ssdutil', {iface: SSD_LABEL[c.bus], n: c.read})});
   }
 
-  // 散热
-  const coolNeed = c.tdp > 140 ? 5 : c.tdp > 110 ? 4 : c.tdp > 80 ? 3 : c.tdp > 60 ? 2 : 1;
-  if (c.cooler < coolNeed){
-    pens.push({v: Math.min(16, (coolNeed - c.cooler) * 4), t: t('pen_cool', {w: c.tdp, need: coolNeed, cur: c.cooler})});
-  }
-
   // CPU 相对显卡严重过剩（用混合后的有效指数：X3D 的游戏优势要算进来，
   // 否则 9800X3D 配 3070 会因为"多线程指数不高"而被漏判）
   const rc = cpu.eff / Math.max(1, gpuEff);
@@ -1595,7 +1563,7 @@ function readConfig(){
   const gpu = GPU_DB[state.gpuBrand][+$('gpuModel').value];
   return {
     cpu: cpu[1], cpuMt: cpu[1], cpuGame: cpu[4] != null ? cpu[4] : cpu[1], cpuSpecObj: cpu[3],
-    tdp: +$('cpuTdp').value || cpu[2], cooler: +$('cooler').value,
+    tdp: cpu[2],
     gpu: gpu[1],
     memGen: $('memGen').value, memFreq: +$('memFreq').value, memChan: +$('memChan').value, memSize: +$('memSize').value,
     bus: $('ssdBus').value, read: +$('ssdRead').value || 0, write: +$('ssdWrite').value || 0, ssdSize: +$('ssdSize').value,
@@ -1612,7 +1580,6 @@ function compute(){
   $('cpuInfo').textContent = cpuSpec(CPU_DB[state.cpuBrand][+$('cpuModel').value][3]);
   $('gpuInfo').textContent = GPU_DB[state.gpuBrand][+$('gpuModel').value][2] + 'W';
   $('cpuTdpShow').textContent = c.tdp + ' W';
-  $('coolShow').textContent = c.cooler + ' / 5';
   $('memChanTip').textContent = '×' + c.memChan;
   const bw = (c.memFreq * 8 * c.memChan / 1000).toFixed(1);
   $('memBand').textContent = bw + ' GB/s';
@@ -1827,7 +1794,7 @@ function renderGame(c){
 bindChips($('cpuBrandChips'), v => {
   state.cpuBrand = v;
   const keep = fillSelect($('cpuModel'), CPU_DB[v], 2);
-  $('cpuTdp').value = CPU_DB[v][keep][2];
+
   compute();
 });
 bindChips($('gpuBrandChips'), v => {
@@ -1836,13 +1803,7 @@ bindChips($('gpuBrandChips'), v => {
   compute();
 });
 
-$('cpuModel').onchange = () => {
-  const d = CPU_DB[state.cpuBrand][+$('cpuModel').value];
-  $('cpuTdp').value = d[2];
-  compute();
-};
-$('cpuTdp').oninput = compute;
-$('cooler').onchange = compute;
+$('cpuModel').onchange = compute;
 $('gpuModel').onchange = compute;
 
 $('memGen').onchange = () => { refreshMemFreq(); compute(); };
@@ -1866,15 +1827,13 @@ $('fpsTarget').onchange = compute;
 $('quality').onchange = compute;
 
 /* ---------- 示例 ---------- */
-function loadPreset({cpuBrand, cpuName, gpuBrand, gpuName, tdp, cooler, memGen, memFreq, memChan, memSize, bus, read, write, ssdSize, usage, res, fpsTarget, quality}){
+function loadPreset({cpuBrand, cpuName, gpuBrand, gpuName, memGen, memFreq, memChan, memSize, bus, read, write, ssdSize, usage, res, fpsTarget, quality}){
   state.cpuBrand = cpuBrand; setChip($('cpuBrandChips'), cpuBrand);
   const ci = fillSelect($('cpuModel'), CPU_DB[cpuBrand], 0, cpuName);
-  $('cpuTdp').value = tdp != null ? tdp : CPU_DB[cpuBrand][ci][2];
 
   state.gpuBrand = gpuBrand; setChip($('gpuBrandChips'), gpuBrand);
   fillSelect($('gpuModel'), GPU_DB[gpuBrand], 0, gpuName);
 
-  $('cooler').value = cooler;
   $('memGen').value = memGen;
   refreshMemFreq(memFreq);
   $('memChan').value = memChan;
@@ -1894,7 +1853,7 @@ function loadPreset({cpuBrand, cpuName, gpuBrand, gpuName, tdp, cooler, memGen, 
 // 目标 2K/60FPS/高画质 → 部件均衡且帧率达标
 $('btnBalanced').onclick = () => loadPreset({
   cpuBrand:'intel', cpuName:'i5-13490F', gpuBrand:'nvidia', gpuName:'RTX 3070',
-  tdp:65, cooler:2, memGen:'ddr4', memFreq:2666, memChan:2, memSize:32,
+  memGen:'ddr4', memFreq:2666, memChan:2, memSize:32,
   bus:'pcie3', read:2400, write:1950, ssdSize:1024, usage:'game', res:'1440',
   fpsTarget:60, quality:'high'
 });
@@ -1902,7 +1861,7 @@ $('btnBalanced').onclick = () => loadPreset({
 // 失衡：i9-14900KS + 同一套内存/硬盘（CPU 远超需求，内存/硬盘成为短板）
 $('btnUnbalanced').onclick = () => loadPreset({
   cpuBrand:'intel', cpuName:'i9-14900KS', gpuBrand:'nvidia', gpuName:'RTX 3070',
-  tdp:150, cooler:5, memGen:'ddr4', memFreq:2666, memChan:2, memSize:32,
+  memGen:'ddr4', memFreq:2666, memChan:2, memSize:32,
   bus:'pcie3', read:2400, write:1950, ssdSize:1024, usage:'game', res:'1440',
   fpsTarget:144, quality:'high'
 });
