@@ -134,6 +134,10 @@
   .track .tick{position:absolute;top:100%;margin-top:2px;height:6px;width:2px;margin-left:-1px;
     background:var(--tick);border-radius:1px;}
   .track .tick.out{opacity:.45;}
+  /* CPU 匹配值：±15% 范围的中心，用倒三角标在进度条上边缘 */
+  .track .need-mark{position:absolute;bottom:100%;margin-bottom:2px;width:0;height:0;
+    margin-left:-4px;border-left:4px solid transparent;border-right:4px solid transparent;
+    border-top:5px solid var(--ref);z-index:3;}
   /* 可搜索下拉：原生 select 只作值存储（隐藏），这里提供带过滤的交互层 */
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
   .combo{position:relative;flex:1;min-width:0;}
@@ -166,12 +170,10 @@
   .tier-note{font-size:10.5px;color:var(--txt3);margin-top:6px;line-height:1.55;}
 
   .sub-list{margin-top:15px;border-top:1px solid var(--line);padding-top:12px;position:relative;}
-  /* CPU 基准线：从 CPU 条右端贯穿显卡与内存，用于直观比较三者相对关系。
-     位置由 JS 按实际像素测量（drawRefLine），因为各行高度不等（范围说明、规格备注会撑高）。 */
-  .ref-line{position:absolute;width:0;border-left:1px dashed var(--ref);pointer-events:none;z-index:5;opacity:.85;}
   .sub-head .lg{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--txt3);}
   .sub-head .lg i{display:inline-block;height:11px;}
-  .sub-head .lg i.ln{width:0;border-left:1px dashed var(--ref);}
+  .sub-head .lg i.ln{width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;
+    border-top:5px solid var(--ref);}
   /* 可接受范围图例画两条刻度，和进度条上的实际显示一致 */
   .sub-head .lg i.bd{width:9px;border-left:2px solid var(--tick);border-right:2px solid var(--tick);
     border-radius:1px;box-sizing:border-box;}
@@ -517,7 +519,7 @@ const I18N = {
     c_cpu:'处理器', c_cpu_h:'CPU', c_gpu:'显卡', c_gpu_h:'GPU', c_ram:'内存', c_ram_h:'RAM',
     c_ssd:'硬盘', c_ssd_h:'固态 / 机械',
     f_brand:'品牌', f_model:'型号', f_tdp:'标称功耗', unit_mts:'MT/s',
-    combo_ph:'搜索型号…', combo_none:'没有匹配的型号', ref_cpu:'CPU 基准',
+    combo_ph:'搜索型号…', combo_none:'没有匹配的型号', ref_cpu:'CPU 匹配值', need_mark:'CPU 匹配值',
     theme_to_dark:'切换到深色', theme_to_light:'切换到浅色', tdp_note:'仅展示，不计入评分',
     f_type:'类型', f_freq:'频率', f_chan:'通道', f_size:'容量',
     f_iface:'接口', f_rd:'读取速度', f_wr:'写入速度', f_ifacemax:'这个接口最快',
@@ -634,7 +636,7 @@ const I18N = {
     c_cpu:'Processor', c_cpu_h:'CPU', c_gpu:'Graphics card', c_gpu_h:'GPU', c_ram:'Memory', c_ram_h:'RAM',
     c_ssd:'Storage', c_ssd_h:'SSD / HDD',
     f_brand:'Brand', f_model:'Model', f_tdp:'Rated power', unit_mts:'MT/s',
-    combo_ph:'Search model…', combo_none:'No matching model', ref_cpu:'CPU baseline',
+    combo_ph:'Search model…', combo_none:'No matching model', ref_cpu:'CPU-matched value', need_mark:'CPU-matched value',
     theme_to_dark:'Switch to dark', theme_to_light:'Switch to light', tdp_note:'shown for reference only, not scored',
     f_type:'Type', f_freq:'Speed', f_chan:'Channels', f_size:'Capacity',
     f_iface:'Interface', f_rd:'Read speed', f_wr:'Write speed', f_ifacemax:'Interface max',
@@ -733,7 +735,7 @@ const I18N = {
     c_cpu:'CPU', c_cpu_h:'CPU', c_gpu:'グラフィックボード', c_gpu_h:'GPU', c_ram:'メモリ', c_ram_h:'RAM',
     c_ssd:'ストレージ', c_ssd_h:'SSD / HDD',
     f_brand:'メーカー', f_model:'型号', f_tdp:'定格電力', unit_mts:'MT/s',
-    combo_ph:'型号を検索…', combo_none:'該当する型号がありません', ref_cpu:'CPU 基準',
+    combo_ph:'型号を検索…', combo_none:'該当する型号がありません', ref_cpu:'CPU適合値', need_mark:'CPU適合値',
     theme_to_dark:'ダークに切替', theme_to_light:'ライトに切替', tdp_note:'表示のみ、スコアには含まれません',
     f_type:'種類', f_freq:'動作周波数', f_chan:'チャンネル', f_size:'容量',
     f_iface:'インターフェース', f_rd:'読み込み速度', f_wr:'書き込み速度', f_ifacemax:'この規格の上限',
@@ -1327,8 +1329,8 @@ function evaluate(c){
   const gpuB = 26.71 * Math.pow(Math.max(1, c.gpu), 0.2630);
 
   const items = [
-    {key:'cpu', name:t('n_cpu'), i:cpu.eff, w:W.cpu},
-    {key:'gpu', name:t('n_gpu'), i:gpuB,    w:W.gpu},
+    {key:'cpu', name:t('n_cpu'), i:cpu.eff, w:W.cpu},   // 显示值；判定用 cpuLevel
+    {key:'gpu', name:t('n_gpu'), i:c.gpu,   w:W.gpu},
     {key:'mem', name:t('n_ram'), i:mem,     w:W.mem},
     {key:'ssd', name:t('n_ssd'), i:ssd,     w:W.ssd}
   ];
@@ -1477,32 +1479,38 @@ function evaluate(c){
   const cpuLevel = Math.exp(0.20 * Math.log(Math.max(1, cpu.mt))
                           + 0.80 * Math.log(Math.max(1, cpu.gameRaw))) * CPU_CAP_REF;
 
-  /* ---- 显卡：可接受范围 = CPU 水平 ±15%（配对水平空间）----
-     gpuB = 26.71 × gpu^0.2630 把 Time Spy 指数压缩到「与 CPU 可比」的配对水平，
-     所以显卡的可接受范围直接就是 CPU 水平 ±15%。
-     所以显卡的可接受范围直接就是 [cpuLevel × 0.85, cpuLevel × 1.15] ——
-     和参考线、进度条同一把尺子，刻度不会被压缩映射扭曲。
+  /* ---- 显卡：可接受范围 = 「与这颗 CPU 最匹配的显卡」±15%（显卡自己的 Time Spy 指数）----
+     gpuNeed 由 cpuLevel 反解配对公式得到：cpuLevel = 26.71 × gpuNeed^0.2630
+       13490F(83.6) → gpuNeed 76.6（≈ RTX 3070 / 4060 Ti）
+       9800X3D(118.7) → gpuNeed 291.8（≈ RTX 5090）
+     带宽取显卡自己空间里的 ±15%，不是 CPU 水平的 ±15%。
+     早期用 gpuEff（按分辨率缩放）比较，与绝对范围口径不一致；用户也明确说分辨率先不管。 */
+  const BAND = 0.85;                      // 可接受范围 = 匹配值 × [0.85, 1.15]
+  const GPU_FLOOR = 20;                   // 低配端钳制：反解会外推到库里不存在的显卡
+  const gpuNeed = Math.max(GPU_FLOOR, Math.pow(Math.max(1, cpuLevel) / 26.71, 1 / 0.2630));
+  const gpuLo = gpuNeed * BAND, gpuHi = gpuNeed / BAND;
+  /* 显卡空间是压缩映射，偏离档数是配对空间的 3.8 倍，斜率要乘 0.2630 才与内存关系可比。
+     两侧后果不同：显卡高于匹配值 = CPU 喂不动（掉帧，重罚）；低于 = CPU 用不满（轻罚）。 */
+  const K = 0.2630;
+  const bGpu = bandLoss(c.gpu, gpuNeed, gpuLo, gpuHi,
+    0.35 * K,           // 带内
+    1.40 * K * 0.40,    // 低于匹配值：CPU 用不满，轻罚
+    1.40 * K);          // 高于匹配值：CPU 喂不动，重罚
 
-     【为什么不用 gpuEff】它按分辨率缩放（4K 下 5080 从 184 掉到 99），
-     而范围是绝对的，口径必须一致；且用户明确说分辨率先不管。 */
-  const BAND = 0.85;                      // 可接受范围 = 理想值 × [0.85, 1.15]
-  const bGpu = bandLoss(gpuB, cpuLevel, cpuLevel * BAND, cpuLevel / BAND,
-    0.35,               // 带内
-    1.40 * 0.40,        // 低于 CPU 水平：CPU 用不满，轻罚
-    1.40);              // 高于 CPU 水平：CPU 喂不动，重罚
-
-  /* ---- 内存：可接受范围 = 理想值 ±15% ----
+  /* ---- 内存：可接受范围 = 「与这颗 CPU 最匹配的内存」±15%（内存指数）----
      memNeed = 81 + 0.40 × (cpuLevel − 84)，依据的典型搭配（全部落在 ±15% 内）：
        i5-8400(50.7)↔DDR4-2666(69.5)   R5 1600(44)↔DDR4-2666(69.5)
        13490F(83.6)↔DDR4-3200(76) 或 DDR5-4800(86.6)
        9800X3D(118.7)↔DDR5-6000(95.5)  14900KS(111.3)↔DDR5-6400(99)
-     内存指数是带宽口径，DDR4 与 DDR5 同带宽下指数相同，所以单一范围覆盖两代。 */
+     内存指数是带宽口径，DDR4 与 DDR5 同带宽下指数相同，所以单一范围覆盖两代。
+     两侧后果：低于匹配值 = 内存卡住 CPU（重罚）；高于 = 用不满（轻罚）。 */
   const ddr = cpuDdr(c.cpuSpecObj);       // 仍要算：平台不兼容是硬性扣分，与范围无关
   const memNeed = Math.max(40, 81 + 0.40 * (cpuLevel - 84));
-  const bMem = bandLoss(mem, memNeed, memNeed * BAND, memNeed / BAND,
+  const memLo = memNeed * BAND, memHi = memNeed / BAND;
+  const bMem = bandLoss(mem, memNeed, memLo, memHi,
     0.35,               // 带内
-    1.40,               // 低于理想值：内存卡住 CPU，重罚
-    1.40 * 0.40);       // 高于理想值：用不满，轻罚
+    1.40,               // 低于匹配值：内存卡住 CPU，重罚
+    1.40 * 0.40);       // 高于匹配值：用不满，轻罚
 
   /* 权重：显卡 0.65，内存 0.35。
      办公用途下显卡不进判定（核显是正解），显卡这层关系不成立，
@@ -1615,8 +1623,8 @@ function evaluate(c){
   const gpuIt = items.find(it => it.key === 'gpu');
   const memIt = items.find(it => it.key === 'mem');
   if (cpuIt){ cpuIt.judged = judge.indexOf(cpuIt) >= 0; }
-  if (gpuIt){ gpuIt.i = gpuB; gpuIt.need = cpuLevel; gpuIt.lo = cpuLevel * BAND; gpuIt.hi = cpuLevel / BAND; gpuIt.band = bGpu; gpuIt.judged = judge.indexOf(gpuIt) >= 0; }
-  if (memIt){ memIt.need = memNeed; memIt.lo = memNeed * BAND; memIt.hi = memNeed / BAND; memIt.band = bMem; memIt.judged = judge.indexOf(memIt) >= 0; }
+  if (gpuIt){ gpuIt.i = c.gpu; gpuIt.need = gpuNeed; gpuIt.lo = gpuLo; gpuIt.hi = gpuHi; gpuIt.band = bGpu; gpuIt.judged = judge.indexOf(gpuIt) >= 0; }
+  if (memIt){ memIt.need = memNeed; memIt.lo = memLo; memIt.hi = memHi; memIt.band = bMem; memIt.judged = judge.indexOf(memIt) >= 0; }
 
   return {
     score, items, pens, base: 100 * cohesion, penSum,
@@ -1624,7 +1632,7 @@ function evaluate(c){
     lossA: lossRateA, lossB2: lossRateB2, soloSpan, soloTol,
     anchor, anchorItem, lossRate, penRaw,
     // 范围匹配明细（UI 展示"CPU 要求显卡/内存在什么范围"）
-    cpuLevel, bGpu, memNeed, bMem, ddr
+    cpuLevel, gpuNeed, gpuLo, gpuHi, bGpu, memNeed, memLo, memHi, bMem, ddr
   };
 }
 
@@ -1927,7 +1935,6 @@ function compute(){
   const barItems = r.items.filter(it => it.key !== 'ssd');
   const scaleMax = Math.max(1, ...barItems.map(it => Math.max(it.i, it.hi || 0))) * 1.06;
   const pctOf = v => Math.max(0, Math.min(100, (v / scaleMax) * 100));
-  const cpuRefPct = pctOf(r.items.find(it => it.key === 'cpu').i);
 
   $('subList').innerHTML = r.items.map(it => {
     // 硬盘：独立一行，不显示"偏离重心"（它不参与判定，显示出来会误导）
@@ -2003,34 +2010,26 @@ function compute(){
     </div>`;
   }).join('');
 
-  /* CPU 基准线：按实际像素定位，从 CPU 条右端贯穿到内存条底部。
-     用 getBoundingClientRect 测量而不是 CSS 百分比，是因为各行高度不等
-     （范围说明、规格备注会撑高），纯 CSS 算不出跨行的起止位置。 */
-  (function drawRefLine(){
+  /* 「CPU 匹配值」标记：每行在自己刻度上标出「与这颗 CPU 最匹配的值」，
+     也就是 ±15% 可接受范围的中心。
+
+     【为什么不再是贯穿三行的一条线】显卡条现在显示自己的 Time Spy 指数
+     （78 / 275…），CPU 条显示的是 CPU 水平（84 / 118…），内存条是内存指数（76 / 96…），
+     三者不同尺 —— 一条贯穿的竖线在显卡行上会指向毫无意义的位置。
+     改成每行各自标记后，每行都是「我的值 vs CPU 说我该是多少」的直接对比。 */
+  (function markNeed(){
     const list = $('subList');
-    const cpuT = list.querySelector('[data-k="cpu"] .track');
-    const memItem = list.querySelector('[data-k="mem"]');
-    const old = list.querySelector('.ref-line, .ref-tag');
-    if (old) old.remove();
-    if (!cpuT || !memItem) return;
-    const lr = list.getBoundingClientRect();
-    const cr = cpuT.getBoundingClientRect();
-    const mi = memItem.getBoundingClientRect();
-    const x = cr.left - lr.left + cr.width * cpuRefPct / 100;
-    const top = cr.top - lr.top;
-    const line = document.createElement('div');
-    line.className = 'ref-line';
-    line.style.left = x.toFixed(1) + 'px';
-    line.style.top = (top - 3).toFixed(1) + 'px';
-    /* 贯穿到「内存」条的底部。终点取 track 底而不是整行底，
-       否则会伸进「硬盘」行（第一版就是这样，标签还压住了「读 2400 MB/s」）。 */
-    const memT = memItem.querySelector('.track');
-    const mr = memT.getBoundingClientRect();
-    line.style.height = (mr.bottom - cr.top + 6).toFixed(1) + 'px';
-    list.appendChild(line);
-    /* 不放浮动标签：线的起止位置总会有文字（处理器行在上、内存/硬盘行在下），
-       试过线顶（压住「水平 84 · 匹配」）和线尾（压住「读 2400 MB/s」）都会重叠。
-       改在小标题里用图例说明，见 subheadhint。 */
+    list.querySelectorAll('.need-mark').forEach(el => el.remove());
+    ['gpu', 'mem'].forEach(k => {
+      const it = r.items.find(x => x.key === k);
+      const track = list.querySelector(`[data-k="${k}"] .track`);
+      if (!it || !track || !it.need) return;
+      const m = document.createElement('span');
+      m.className = 'need-mark';
+      m.style.left = pctOf(it.need).toFixed(1) + '%';
+      m.title = t('need_mark') + ' ' + it.need.toFixed(0);
+      track.appendChild(m);
+    });
   })();
 
   // 建议：按范围匹配的结果给出，谁超范围就说谁
