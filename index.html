@@ -130,8 +130,9 @@
   .track i{position:relative;z-index:1;}
   /* 上下限刻度：两条竖线，标出 CPU 要求的可接受范围。
      超出刻度条范围时钳到端点（读作"远超可见范围"）。 */
-  .track .tick{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;
-    background:var(--tick);border-radius:1px;z-index:2;}
+  /* 上下限刻度：放在进度条**下方边缘**，完全不进入条内 —— 放进条内会被填充色盖住。 */
+  .track .tick{position:absolute;top:100%;margin-top:2px;height:6px;width:2px;margin-left:-1px;
+    background:var(--tick);border-radius:1px;}
   .track .tick.out{opacity:.45;}
   /* 可搜索下拉：原生 select 只作值存储（隐藏），这里提供带过滤的交互层 */
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
@@ -180,7 +181,9 @@
   .sub-top .nm{color:var(--txt2);white-space:nowrap;}
   .sub-top .vv{color:var(--txt);font-variant-numeric:tabular-nums;font-size:11.5px;}
   .sub-top .vv em{font-style:normal;color:var(--txt3);}
-  .track{height:6px;background:var(--panel2);border-radius:999px;overflow:hidden;}
+  /* 不能用 overflow:hidden —— 那会把伸出条外的刻度裁掉（这正是"刻度被遮挡"的原因）。
+     填充条 <i> 自带 border-radius:999px，本来就不依赖父级裁剪。 */
+  .track{height:6px;background:var(--panel2);border-radius:999px;position:relative;}
   .track i{display:block;height:100%;border-radius:999px;transition:width .5s cubic-bezier(.4,0,.2,1),background .45s;}
 
   .tips{margin-top:13px;border-top:1px solid var(--line);padding-top:11px;font-size:12px;color:var(--txt2);line-height:1.65;}
@@ -1942,7 +1945,7 @@ function compute(){
         <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · ${tag}</span>
       </div>
       <div class="track"><i style="width:${pos.toFixed(1)}%;background:${barCol}"></i><span class="tick${loOut}" style="left:${loPct.toFixed(1)}%"></span><span class="tick${hiOut}" style="left:${hiPct.toFixed(1)}%"></span></div>
-      <div style="font-size:10.5px;color:var(--txt3);margin-top:4px;line-height:1.5">${rangeTxt}</div>
+      <div style="font-size:10.5px;color:var(--txt3);margin-top:12px;line-height:1.5">${rangeTxt}</div>
       ${extra}
     </div>`;
   }).join('');
