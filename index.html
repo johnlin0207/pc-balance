@@ -163,22 +163,25 @@
   .combo-opt small{color:var(--txt3);font-size:11px;white-space:nowrap;}
   .combo-empty{padding:8px 9px;font-size:12px;color:var(--txt3);}
   .combo-hint{padding:5px 9px 3px;font-size:10.5px;color:var(--txt3);}
-  .sub-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:14px 0 2px;flex-wrap:wrap;}
-  @media(max-width:560px){.sub-head{flex-direction:column;align-items:flex-start;gap:2px;}.sub-head em{text-align:left;}}
-  .sub-head span{font-size:11.5px;color:var(--txt2);font-weight:600;}
-  .sub-head em{font-size:10.5px;color:var(--txt3);font-style:normal;text-align:right;}
+  /* 小标题与图例统一 center 对齐。
+     【踩坑】早先用 align-items:baseline，但图例项是 inline-flex —— flex 容器不参与
+     基线对齐，于是「数值越高越强」「▼ CPU 匹配值」「‖ 建议范围」呈阶梯状下移。 */
+  .sub-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 2px;flex-wrap:wrap;}
+  @media(max-width:560px){.sub-head{flex-direction:column;align-items:flex-start;gap:3px;}}
+  .sub-head > span{font-size:11.5px;color:var(--txt2);font-weight:600;}
+  .legend{display:inline-flex;align-items:center;gap:12px;color:var(--txt3);font-size:10.5px;line-height:1;}
   .tier-num{font-size:19px;font-weight:700;letter-spacing:-.5px;line-height:1;font-variant-numeric:tabular-nums;transition:color .45s;}
   .tier-track{height:5px;background:var(--trackbg2);border-radius:999px;overflow:hidden;margin-top:7px;}
   .tier-track i{display:block;height:100%;border-radius:999px;transition:width .5s cubic-bezier(.4,0,.2,1),background .45s;}
   .tier-note{font-size:10.5px;color:var(--txt3);margin-top:6px;line-height:1.55;}
 
   .sub-list{margin-top:15px;border-top:1px solid var(--line);padding-top:12px;position:relative;}
-  .sub-head .lg{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--txt3);}
-  .sub-head .lg i{display:inline-block;height:11px;}
-  .sub-head .lg i.ln{width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;
+  .legend .lg{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+  .legend .lg i{display:block;flex:0 0 auto;}
+  .legend .lg i.ln{width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;
     border-top:5px solid var(--ref);}
   /* 建议范围图例画两条刻度，和进度条上的实际显示一致 */
-  .sub-head .lg i.bd{width:9px;border-left:2px solid var(--tick);border-right:2px solid var(--tick);
+  .legend .lg i.bd{width:9px;height:11px;border-left:2px solid var(--tick);border-right:2px solid var(--tick);
     border-radius:1px;box-sizing:border-box;}
   .sub-item{margin-bottom:10px;}
   .sub-item:last-child{margin-bottom:0;}
@@ -448,7 +451,11 @@
 
         <div class="sub-head">
           <span data-i18n="subhead">各部件水平对比</span>
-          <em><span data-i18n="subheadhint">数值越高越强</span> · <span class="lg"><i class="ln"></i><span data-i18n="ref_cpu">CPU 基准</span></span> · <span class="lg"><i class="bd"></i><span data-i18n="ref_band">建议范围</span></span></em>
+          <div class="legend">
+          <span data-i18n="subheadhint">数值越高越强</span>
+          <span class="lg"><i class="ln"></i><span data-i18n="ref_cpu">CPU 匹配值</span></span>
+          <span class="lg"><i class="bd"></i><span data-i18n="ref_band">建议范围</span></span>
+        </div>
         </div>
         <div class="sub-list" id="subList"></div>
         <div class="tips" id="tips"></div>
