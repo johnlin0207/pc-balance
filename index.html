@@ -3,12 +3,50 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f8fa" media="(prefers-color-scheme: light)">
 <title>台式机配置均衡度检测器</title>
+<script>
+/* 在样式表生效前定好主题，避免首屏闪烁。必须放在样式表之前。 */
+(function(){
+  try {
+    var s = localStorage.getItem('pcbalance.theme');
+    if (s !== 'light' && s !== 'dark'){
+      s = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+    }
+    document.documentElement.setAttribute('data-theme', s);
+  } catch(e){ document.documentElement.setAttribute('data-theme', 'dark'); }
+})();
+</script>
 <style>
+  /* 深色（默认） */
   :root{
     --bg:#0e1116; --panel:#161b22; --panel2:#1c222b; --line:#2a323d;
     --txt:#e6edf3; --txt2:#9aa7b4; --txt3:#6b7885; --accent:#4c9aff; --radius:10px;
+    /* 主题相关 */
+    --hover:#24303d; --tick:#9fb3c8; --ref:#5b9bd5; --neutral:#6b7885;
+    --focus:#4a8fd6; --shadow:rgba(0,0,0,.45); --trackbg:#1a222c;
+    /* 语义色：深色背景上用亮色 */
+    --ok:#30c47e; --ok2:#78cd5a; --warn:#f0a23a; --over:#c8d15a;
+    --pen:#f5a623; --pen2:#e57a3a; --pen3:#f0763a;
+    --bad:#e5484d; --mid:#f5e223; --tagblue:#9dcaff; --tagblue2:#7fb4ea;
   }
+  /* 浅色：背景与文字反转；语义色改用更深的同色相，保证在白底上有足够对比度 */
+  :root[data-theme="light"]{
+    --bg:#f6f8fa; --panel:#ffffff; --panel2:#f0f3f6; --line:#d8dee4;
+    --txt:#1f2328; --txt2:#57606a; --txt3:#8c959f; --accent:#0969da;
+    --hover:#eaeef2; --tick:#6e7b8b; --ref:#0969da; --neutral:#8c959f;
+    --focus:#0969da; --shadow:rgba(31,35,40,.16); --trackbg:#e6eaef;
+    --ok:#1a7f4b; --ok2:#3d8b2e; --warn:#b5600a; --over:#7d7f1a;
+    --pen:#9a6700; --pen2:#bc4c00; --pen3:#b83c0a;
+    --bad:#cf222e; --mid:#9a6700; --tagblue:#0969da; --tagblue2:#0550ae;
+  }
+  /* 未手动选择时跟随系统：CSS 层面先兜底，JS 会在启动时写死 data-theme */
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme]){ color-scheme: light; }
+  }
+  :root[data-theme="dark"]{ color-scheme: dark; }
+  :root[data-theme="light"]{ color-scheme: light; }
   *{box-sizing:border-box;}
   body{
     margin:0;background:radial-gradient(1200px 620px at 18% -12%,#1a2230 0%,var(--bg) 58%) fixed;
@@ -91,7 +129,7 @@
   /* 上下限刻度：两条竖线，标出 CPU 要求的可接受范围。
      超出刻度条范围时钳到端点（读作"远超可见范围"）。 */
   .track .tick{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;
-    background:#9fb3c8;border-radius:1px;z-index:2;}
+    background:var(--tick);border-radius:1px;z-index:2;}
   .track .tick.out{opacity:.45;}
   /* 可搜索下拉：原生 select 只作值存储（隐藏），这里提供带过滤的交互层 */
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
@@ -103,15 +141,15 @@
     border-right:1.5px solid var(--txt3);border-bottom:1.5px solid var(--txt3);
     transform:translateY(-65%) rotate(45deg);pointer-events:none;transition:transform .15s;}
   .combo.open::after{transform:translateY(-25%) rotate(-135deg);}
-  .combo input:focus{border-color:#4a8fd6;}
+  .combo input:focus{border-color:var(--focus);}
   .combo-list{position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:0;max-height:230px;overflow-y:auto;
     background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px;
-    box-shadow:0 8px 24px rgba(0,0,0,.45);display:none;}
+    box-shadow:0 8px 24px var(--shadow);display:none;}
   .combo-list.open{display:block;}
   .combo-opt{padding:6px 9px;border-radius:5px;font-size:12.5px;cursor:pointer;color:var(--txt2);
     display:flex;justify-content:space-between;gap:8px;}
-  .combo-opt:hover,.combo-opt.on{background:#24303d;color:var(--txt);}
-  .combo-opt.sel{color:#7fb4ea;font-weight:600;}
+  .combo-opt:hover,.combo-opt.on{background:var(--hover);color:var(--txt);}
+  .combo-opt.sel{color:var(--tagblue2);font-weight:600;}
   .combo-opt small{color:var(--txt3);font-size:11px;white-space:nowrap;}
   .combo-empty{padding:8px 9px;font-size:12px;color:var(--txt3);}
   .combo-hint{padding:5px 9px 3px;font-size:10.5px;color:var(--txt3);}
@@ -127,12 +165,12 @@
   .sub-list{margin-top:15px;border-top:1px solid var(--line);padding-top:12px;position:relative;}
   /* CPU 基准线：从 CPU 条右端贯穿显卡与内存，用于直观比较三者相对关系。
      位置由 JS 按实际像素测量（drawRefLine），因为各行高度不等（范围说明、规格备注会撑高）。 */
-  .ref-line{position:absolute;width:0;border-left:1px dashed #5b9bd5;pointer-events:none;z-index:5;opacity:.85;}
-  .sub-head .lg{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+  .ref-line{position:absolute;width:0;border-left:1px dashed var(--ref);pointer-events:none;z-index:5;opacity:.85;}
+  .sub-head .lg{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;color:var(--txt3);}
   .sub-head .lg i{display:inline-block;height:11px;}
-  .sub-head .lg i.ln{width:0;border-left:1px dashed #5b9bd5;}
+  .sub-head .lg i.ln{width:0;border-left:1px dashed var(--ref);}
   /* 可接受范围图例画两条刻度，和进度条上的实际显示一致 */
-  .sub-head .lg i.bd{width:9px;border-left:2px solid #9fb3c8;border-right:2px solid #9fb3c8;
+  .sub-head .lg i.bd{width:9px;border-left:2px solid var(--tick);border-right:2px solid var(--tick);
     border-radius:1px;box-sizing:border-box;}
   .sub-item{margin-bottom:10px;}
   .sub-item:last-child{margin-bottom:0;}
@@ -156,6 +194,14 @@
   button.primary{background:rgba(76,154,255,.14);border-color:rgba(76,154,255,.45);color:#9dcaff;}
 
   .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+  .top-right{display:flex;align-items:center;gap:8px;flex:0 0 auto;}
+  .theme-btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--txt2);
+    width:30px;height:30px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;
+    justify-content:center;transition:color .15s,border-color .15s;}
+  .theme-btn:hover{color:var(--txt);border-color:var(--focus);}
+  /* 当前是深色就显示月亮（点它切到浅色），浅色就显示太阳 */
+  :root[data-theme="dark"] .ic-sun{display:none;}
+  :root[data-theme="light"] .ic-moon{display:none;}
   .langsw{display:flex;gap:4px;flex:0 0 auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px;}
   .langsw button{appearance:none;border:0;background:transparent;color:var(--txt3);font:inherit;font-size:11.5px;
     padding:4px 10px;border-radius:6px;cursor:pointer;transition:background .15s,color .15s;
@@ -203,7 +249,20 @@
 <div class="wrap">
   <div class="top">
     <h1 data-i18n="title">台式机配置均衡度检测器</h1>
-    <div class="langsw" id="langSw" role="group" aria-label="Language"></div>
+    <div class="top-right">
+      <button id="themeBtn" class="theme-btn" type="button" aria-label="切换主题">
+        <!-- 太阳：浅色时显示，表示当前是浅色 -->
+        <svg class="ic-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <circle cx="12" cy="12" r="4.2"/>
+          <path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/>
+        </svg>
+        <!-- 月亮：深色时显示 -->
+        <svg class="ic-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/>
+        </svg>
+      </button>
+      <div class="langsw" id="langSw" role="group" aria-label="Language"></div>
+    </div>
   </div>
   <div class="sub" id="subtitle">选好各部件 → 实时算出均衡度评分</div>
 
@@ -460,7 +519,8 @@ const I18N = {
     c_cpu:'处理器', c_cpu_h:'CPU', c_gpu:'显卡', c_gpu_h:'GPU', c_ram:'内存', c_ram_h:'RAM',
     c_ssd:'硬盘', c_ssd_h:'固态 / 机械',
     f_brand:'品牌', f_model:'型号', f_tdp:'标称功耗',
-    combo_ph:'搜索型号…', combo_none:'没有匹配的型号', ref_cpu:'CPU 基准', tdp_note:'仅展示，不计入评分',
+    combo_ph:'搜索型号…', combo_none:'没有匹配的型号', ref_cpu:'CPU 基准',
+    theme_to_dark:'切换到深色', theme_to_light:'切换到浅色', tdp_note:'仅展示，不计入评分',
     unit_mts:'MT/s', freq_hint:'即内存条标称的 3200 这个数字；实际时钟只有一半（1600 MHz），厂商常把它误写成 MHz',
     f_type:'类型', f_freq:'频率', f_chan:'通道', f_size:'容量',
     f_iface:'接口', f_rd:'读取速度', f_wr:'写入速度', f_ifacemax:'这个接口最快',
@@ -577,7 +637,8 @@ const I18N = {
     c_cpu:'Processor', c_cpu_h:'CPU', c_gpu:'Graphics card', c_gpu_h:'GPU', c_ram:'Memory', c_ram_h:'RAM',
     c_ssd:'Storage', c_ssd_h:'SSD / HDD',
     f_brand:'Brand', f_model:'Model', f_tdp:'Rated power',
-    combo_ph:'Search model…', combo_none:'No matching model', ref_cpu:'CPU baseline', tdp_note:'shown for reference only, not scored',
+    combo_ph:'Search model…', combo_none:'No matching model', ref_cpu:'CPU baseline',
+    theme_to_dark:'Switch to dark', theme_to_light:'Switch to light', tdp_note:'shown for reference only, not scored',
     unit_mts:'MT/s', freq_hint:'This is the 3200 printed on the module. The real clock is half that (1600 MHz); many vendors wrongly label it MHz',
     f_type:'Type', f_freq:'Speed', f_chan:'Channels', f_size:'Capacity',
     f_iface:'Interface', f_rd:'Read speed', f_wr:'Write speed', f_ifacemax:'Interface max',
@@ -676,7 +737,8 @@ const I18N = {
     c_cpu:'CPU', c_cpu_h:'CPU', c_gpu:'グラフィックボード', c_gpu_h:'GPU', c_ram:'メモリ', c_ram_h:'RAM',
     c_ssd:'ストレージ', c_ssd_h:'SSD / HDD',
     f_brand:'メーカー', f_model:'型号', f_tdp:'定格電力',
-    combo_ph:'型号を検索…', combo_none:'該当する型号がありません', ref_cpu:'CPU 基準', tdp_note:'表示のみ、スコアには含まれません',
+    combo_ph:'型号を検索…', combo_none:'該当する型号がありません', ref_cpu:'CPU 基準',
+    theme_to_dark:'ダークに切替', theme_to_light:'ライトに切替', tdp_note:'表示のみ、スコアには含まれません',
     unit_mts:'MT/s', freq_hint:'メモリに印字されている 3200 の数字です。実際のクロックはその半分（1600 MHz）で、メーカーは誤って MHz と表記することがあります',
     f_type:'種類', f_freq:'動作周波数', f_chan:'チャンネル', f_size:'容量',
     f_iface:'インターフェース', f_rd:'読み込み速度', f_wr:'書き込み速度', f_ifacemax:'この規格の上限',
@@ -769,6 +831,11 @@ const I18N = {
 };
 
 let LANG = 'zh-CN';
+/* 主题判定放在这里（i18n 核心段）而不是 UI 段：scoreColor 在第 4 段就要用它，
+   靠函数提升能跑但依赖顺序不干净，测试脚手架按段截取时也会断。 */
+function isLightTheme(){
+  return document.documentElement.getAttribute('data-theme') === 'light';
+}
 function t(key, vars){
   const dict = I18N[LANG] || I18N['zh-CN'];
   let s = dict[key];
@@ -808,7 +875,7 @@ function applyStaticI18n(root){
   if (sub){
     const c = (key, col) => `<span style="color:${col}">${t(key)}</span>`;
     sub.innerHTML = t('subtitle', {
-      red: c('lg_red', '#e5484d'), yellow: c('lg_yellow', '#f5e223'), green: c('lg_green', '#30c47e')
+      red: c('lg_red', 'var(--bad)'), yellow: c('lg_yellow', 'var(--mid)'), green: c('lg_green', 'var(--ok)')
     });
   }
   document.title = t('title');
@@ -828,6 +895,7 @@ function setLang(lang){
   const ph = t('combo_ph');
   if ($('cpuSearch')) $('cpuSearch').placeholder = ph;
   if ($('gpuSearch')) $('gpuSearch').placeholder = ph;
+  if ($('themeBtn')) $('themeBtn').title = t(isLightTheme() ? 'theme_to_dark' : 'theme_to_light');
   if (typeof compute === 'function') compute();
 }
 
@@ -1562,7 +1630,8 @@ function fpsVerdict(rate){
 /* =========================================================
    4. 颜色映射：红 → 橙 → 黄 → 绿
    ========================================================= */
-const COLOR_STOPS = [
+/* 分数色带：深色背景用亮色，浅色背景用同色相的深色（否则黄/绿在白底上看不清）。 */
+const COLOR_STOPS_DARK = [
   [0,   [229, 72, 77]],
   [30,  [240, 118, 58]],
   [48,  [245, 166, 35]],
@@ -1570,17 +1639,27 @@ const COLOR_STOPS = [
   [82,  [120, 205, 90]],
   [100, [48, 196, 126]]
 ];
+const COLOR_STOPS_LIGHT = [
+  [0,   [207, 34, 46]],
+  [30,  [188, 76, 0]],
+  [48,  [154, 103, 0]],
+  [63,  [133, 115, 0]],
+  [82,  [45, 130, 45]],
+  [100, [26, 127, 75]]
+];
 function scoreColor(v){
+  const STOPS = isLightTheme() ? COLOR_STOPS_LIGHT : COLOR_STOPS_DARK;
   v = Math.max(0, Math.min(100, v));
-  for (let i = 0; i < COLOR_STOPS.length - 1; i++){
-    const [a, ca] = COLOR_STOPS[i], [b, cb] = COLOR_STOPS[i+1];
+  for (let i = 0; i < STOPS.length - 1; i++){
+    const [a, ca] = STOPS[i], [b, cb] = STOPS[i+1];
     if (v >= a && v <= b){
       const t = (v - a) / (b - a);
       const c = ca.map((x, j) => Math.round(x + (cb[j] - x) * t));
       return `rgb(${c[0]},${c[1]},${c[2]})`;
     }
   }
-  return 'rgb(48,196,126)';
+  const last = STOPS[STOPS.length - 1][1];
+  return `rgb(${last[0]},${last[1]},${last[2]})`;
 }
 function rgba(v, alpha){
   return scoreColor(v).replace('rgb(', 'rgba(').replace(')', `,${alpha})`);
@@ -1785,12 +1864,12 @@ function compute(){
        dev < -0.15 档 → 拖后腿（橙）    dev > +0.15 档 → 用不满（黄）    否则 → 匹配（绿）
      硬盘不参与均衡判定（实测不影响帧数），单独一行显示加载体验评价。 */
   const ssdLoad = {
-    hdd:   {t:t('load_hdd'),   c:'#f0a23a', d:t('load_hdd_d')},
-    sata:  {t:t('load_sata'),  c:'#78cd5a', d:t('load_sata_d')},
-    pcie3: {t:t('load_p3'),    c:'#78cd5a', d:t('load_p3_d')},
-    pcie4: {t:t('load_p4'),    c:'#30c47e', d:t('load_p4_d')},
-    pcie5: {t:t('load_p5'),    c:'#30c47e', d:t('load_p5_d')}
-  }[c.bus] || {t:'—', c:'#6b7885', d:''};
+    hdd:   {t:t('load_hdd'),   c:'var(--warn)', d:t('load_hdd_d')},
+    sata:  {t:t('load_sata'),  c:'var(--ok2)', d:t('load_sata_d')},
+    pcie3: {t:t('load_p3'),    c:'var(--ok2)', d:t('load_p3_d')},
+    pcie4: {t:t('load_p4'),    c:'var(--ok)', d:t('load_p4_d')},
+    pcie5: {t:t('load_p5'),    c:'var(--ok)', d:t('load_p5_d')}
+  }[c.bus] || {t:'—', c:'var(--neutral)', d:''};
 
   /* 统一刻度：三条进度条必须用同一把尺子，否则"匹配"也会看起来差很多。
      【这是 v9.2 的显示 bug】原来 CPU/内存画的是"在可接受范围内的相对位置"
@@ -1828,7 +1907,7 @@ function compute(){
           <span class="nm">${it.name}</span>
           <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · <span style="color:var(--txt3)">${t('not_judged')}</span></span>
         </div>
-        <div class="track"><i style="width:${pctOf(it.i).toFixed(1)}%;background:#6b7885"></i></div>
+        <div class="track"><i style="width:${pctOf(it.i).toFixed(1)}%;background:var(--neutral)"></i></div>
       </div>`;
     }
     if (!it.band){
@@ -1836,9 +1915,9 @@ function compute(){
       return `<div class="sub-item" data-k="${it.key}">
         <div class="sub-top">
           <span class="nm">${it.name}</span>
-          <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · <span style="color:#7fb4ea">${t('is_ref')}</span></span>
+          <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · <span style="color:var(--tagblue2)">${t('is_ref')}</span></span>
         </div>
-        <div class="track"><i style="width:${pctOf(it.i).toFixed(1)}%;background:#5b9bd5"></i></div>
+        <div class="track"><i style="width:${pctOf(it.i).toFixed(1)}%;background:var(--ref)"></i></div>
       </div>`;
     }
     const b = it.band;
@@ -1846,11 +1925,11 @@ function compute(){
     const dTxt = `${dPct >= 0 ? '+' : ''}${dPct.toFixed(0)}%`;
     let barCol, tag;
     if (!b.inBand){
-      barCol = b.side === 'under' ? '#f0a23a' : '#c8d15a';
+      barCol = b.side === 'under' ? 'var(--warn)' : 'var(--over)';
       tag = `<span style="color:${barCol}">${b.side === 'under' ? t('drag') : t('underuse')} ${dTxt}</span>`;
     } else {
-      barCol = '#30c47e';
-      tag = `<span style="color:#78cd5a">${t('match')} ${dTxt}</span>`;
+      barCol = 'var(--ok)';
+      tag = `<span style="color:var(--ok2)">${t('match')} ${dTxt}</span>`;
     }
     /* 上下限刻度：标出 CPU 要求的可接受范围。
        超出刻度条范围时钳到端点并调淡，读作"远超可见范围"。 */
@@ -1915,30 +1994,30 @@ function compute(){
   // ① 显卡→CPU 超范围
   if (cpuIt && cpuIt.band && !cpuIt.band.inBand){
     const under = cpuIt.band.side === 'under';
-    tips.push(`<div class="t"><span class="dot" style="background:${under ? '#f0a23a' : '#c8d15a'}"></span><div>${t(under ? 'tip_cpu_low' : 'tip_cpu_high', {
+    tips.push(`<div class="t"><span class="dot" style="background:${under ? 'var(--warn)' : 'var(--over)'}"></span><div>${t(under ? 'tip_cpu_low' : 'tip_cpu_high', {
       lo: cpuIt.lo.toFixed(0), hi: cpuIt.hi.toFixed(0), cur: cpuIt.i.toFixed(0), res: resTxt
     })}</div></div>`);
   }
   // ② CPU→内存 超范围
   if (memIt && memIt.band && !memIt.band.inBand){
     const under = memIt.band.side === 'under';
-    tips.push(`<div class="t"><span class="dot" style="background:${under ? '#f0a23a' : '#c8d15a'}"></span><div>${t(under ? 'tip_mem_low' : 'tip_mem_high', {
+    tips.push(`<div class="t"><span class="dot" style="background:${under ? 'var(--warn)' : 'var(--over)'}"></span><div>${t(under ? 'tip_mem_low' : 'tip_mem_high', {
       lo: memIt.lo.toFixed(0), hi: memIt.hi.toFixed(0), cur: memIt.i.toFixed(0)
     })}</div></div>`);
   }
   // ③ 预算错配（判据 B2）：解释为什么分数掉了
   if (r.lossB2 > 0.02){
-    tips.push(`<div class="t"><span class="dot" style="background:#e57a3a"></span><div>${t('tip_solo', {n: r.soloSpan.toFixed(1)})}</div></div>`);
+    tips.push(`<div class="t"><span class="dot" style="background:var(--pen2)"></span><div>${t('tip_solo', {n: r.soloSpan.toFixed(1)})}</div></div>`);
   }
   r.pens.forEach(p => {
-    tips.push(`<div class="t"><span class="dot" style="background:#f5a623"></span><div>${p.t} <span class="pen">(−${p.v.toFixed(1)})</span></div></div>`);
+    tips.push(`<div class="t"><span class="dot" style="background:var(--pen)"></span><div>${p.t} <span class="pen">(−${p.v.toFixed(1)})</span></div></div>`);
   });
   if (r.penRaw > 0){
     const capped = r.penRaw > 45;
-    tips.push(`<div class="t" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)"><span class="dot" style="background:#6b7885"></span><div style="color:var(--txt3)">${t('tip_sum', {a: r.base.toFixed(1), b: r.penRaw.toFixed(1), capped: capped ? t('tip_capped') : ''})} <b style="color:${scoreColor(score)}">${score.toFixed(1)}</b></div></div>`);
+    tips.push(`<div class="t" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)"><span class="dot" style="background:var(--neutral)"></span><div style="color:var(--txt3)">${t('tip_sum', {a: r.base.toFixed(1), b: r.penRaw.toFixed(1), capped: capped ? t('tip_capped') : ''})} <b style="color:${scoreColor(score)}">${score.toFixed(1)}</b></div></div>`);
   }
   if (!tips.length){
-    tips.push(`<div class="t"><span class="dot" style="background:#30c47e"></span><div>${t('tip_ok')}</div></div>`);
+    tips.push(`<div class="t"><span class="dot" style="background:var(--ok)"></span><div>${t('tip_ok')}</div></div>`);
   }
   $('tips').innerHTML = tips.join('');
 
@@ -1966,7 +2045,7 @@ function renderGame(c){
   $('fpsRate').textContent = (rate * 100).toFixed(0) + '%';
   $('fpsRate').style.color = rateColor;
   $('bottleneck').textContent = g.limitBy === 'gpu' ? t('n_gpu') : t('n_cpu');
-  $('bottleneck').style.color = g.limitBy === 'gpu' ? '#9dcaff' : '#f5a623';
+  $('bottleneck').style.color = g.limitBy === 'gpu' ? 'var(--tagblue)' : 'var(--pen)';
 
   // 条形：满量程 = 目标帧率的 1.6 倍
   const full = c.fpsTarget * 1.6;
@@ -2084,6 +2163,46 @@ $('btnUnbalanced').onclick = () => loadPreset({
   fpsTarget:144, quality:'high'
 });
 
+/* ---------- 主题（深色 / 浅色）----------
+   优先级：用户手动选择(localStorage) > 系统偏好 > 默认深色。
+   写死 data-theme 到 <html>，而不是只靠 CSS 媒体查询 —— 因为要手动覆盖系统偏好。 */
+function detectTheme(){
+  try {
+    const saved = localStorage.getItem('pcbalance.theme');
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch(e){}
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) return 'light';
+  } catch(e){}
+  return 'dark';
+}
+function setTheme(theme){
+  if (theme !== 'light' && theme !== 'dark') theme = 'dark';
+  document.documentElement.setAttribute('data-theme', theme);
+  try { localStorage.setItem('pcbalance.theme', theme); } catch(e){}
+  const btn = $('themeBtn');
+  if (btn){
+    btn.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+    btn.title = t(theme === 'light' ? 'theme_to_dark' : 'theme_to_light');
+  }
+  if (typeof compute === 'function') compute();   // scoreColor 等需要按主题重算
+}
+(function buildThemeBtn(){
+  const btn = $('themeBtn');
+  if (!btn) return;
+  btn.onclick = () => setTheme(isLightTheme() ? 'dark' : 'light');
+  // 系统偏好变化时，若用户没手动选过就跟着变
+  try {
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const onChange = () => {
+      let saved = null;
+      try { saved = localStorage.getItem('pcbalance.theme'); } catch(e){}
+      if (!saved) setTheme(mq.matches ? 'light' : 'dark');
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+  } catch(e){}
+})();
+
 /* ---------- 语言切换器 ---------- */
 (function buildLangSwitcher(){
   const box = $('langSw');
@@ -2109,7 +2228,8 @@ $('gpuSearch').placeholder = t('combo_ph');
 /* 窗口尺寸变化会改变 track 宽度，参考线需要重画 */
 window.addEventListener('resize', () => { if (typeof compute === 'function') compute(); });
 
-/* ---------- 初始化：按浏览器语言启动，再载入"均衡示例" ---------- */
+/* ---------- 初始化：先定主题，再按浏览器语言启动，最后载入"均衡示例" ---------- */
+setTheme(detectTheme());
 setLang(detectLang());
 $('btnBalanced').onclick();
 </script>
