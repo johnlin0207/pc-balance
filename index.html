@@ -1963,8 +1963,12 @@ function compute(){
      于是换个配件三条条形一起伸缩，CPU 的位置也跟着变，看不出谁偏离了。
      相对刻度下 CPU 永远在正中，偏离一眼可见；
      ±15% 建议范围固定落在 35% 与 65%，三条行共用同一套视觉语言。 */
+  /* 下限 4% 而不是 0：极度不匹配（如实际值不到匹配值的一半）时，
+     条形会完全空掉，看不出「这里本该有一条」。留一条可见的细条，
+     与硬盘条的下限一致（那边也是 Math.max(4, ...)）。 */
+  const BAR_MIN = 4;
   const relPct = (actual, need) =>
-    Math.max(0, Math.min(100, 50 + (actual / Math.max(1e-6, need) - 1) * 100));
+    Math.max(BAR_MIN, Math.min(100, 50 + (actual / Math.max(1e-6, need) - 1) * 100));
 
   $('subList').innerHTML = r.items.map(it => {
     // 硬盘：独立一行，不显示"偏离重心"（它不参与判定，显示出来会误导）
