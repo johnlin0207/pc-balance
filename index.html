@@ -282,6 +282,51 @@
   <div class="layout">
     <div>
       <div class="card">
+        <h2><span data-i18n="c_usage">使用场景</span> <span class="hint" data-i18n="c_usage_h">决定各部件的重要性</span></h2>
+        <div class="row">
+          <label data-i18n="f_purpose">用途</label>
+          <select id="usage">
+            <option value="game" selected data-i18n="u_game">游戏为主</option>
+            <option value="mixed" data-i18n="u_mixed">游戏 + 生产力</option>
+            <option value="work" data-i18n="u_work">生产力 / 内容创作</option>
+            <option value="office" data-i18n="u_office">办公 / 家用轻负载</option>
+          </select>
+          <div class="unit"></div>
+        </div>
+        <div class="row">
+          <label data-i18n="f_res">分辨率</label>
+          <select id="res">
+            <option value="1080">1080p (1920×1080)</option>
+            <option value="1440" selected>2K (2560×1440)</option>
+            <option value="2160">4K (3840×2160)</option>
+          </select>
+          <div class="unit"></div>
+        </div>
+        <div class="row">
+          <label data-i18n="f_fps">目标帧率</label>
+          <select id="fpsTarget">
+            <option value="60" data-i18n="fps60">60 FPS · 流畅</option>
+            <option value="90" data-i18n="fps90">90 FPS · 顺滑</option>
+            <option value="120" data-i18n="fps120">120 FPS · 高刷入门</option>
+            <option value="144" selected data-i18n="fps144">144 FPS · 电竞高刷</option>
+            <option value="240" data-i18n="fps240">240 FPS · 硬核电竞</option>
+          </select>
+          <div class="unit"></div>
+        </div>
+        <div class="row">
+          <label data-i18n="f_quality">画质预设</label>
+          <select id="quality">
+            <option value="low" data-i18n="q_low">低 / 竞技</option>
+            <option value="mid" data-i18n="q_mid">中</option>
+            <option value="high" selected data-i18n="q_high">高</option>
+            <option value="ultra" data-i18n="q_ultra">极致 / 光追</option>
+          </select>
+          <div class="unit"></div>
+        </div>
+        <div class="stat" style="margin-top:4px"><span data-i18n="f_curtarget">当前目标</span>：<b id="targetLine">2K · 144 FPS · 高画质</b></div>
+      </div>
+
+      <div class="card">
         <h2><span data-i18n="c_cpu">处理器</span> <span class="hint" data-i18n="c_cpu_h">CPU</span></h2>
         <div class="row">
           <label data-i18n="f_brand">品牌</label>
@@ -383,50 +428,6 @@
         <div class="stat" style="margin-top:2px"><span data-i18n="f_ifacemax">这个接口最快</span> <b id="ssdBandShow">≈ 7300 MB/s</b></div>
       </div>
 
-      <div class="card">
-        <h2><span data-i18n="c_usage">使用场景</span> <span class="hint" data-i18n="c_usage_h">决定各部件的重要性</span></h2>
-        <div class="row">
-          <label data-i18n="f_purpose">用途</label>
-          <select id="usage">
-            <option value="game" selected data-i18n="u_game">游戏为主</option>
-            <option value="mixed" data-i18n="u_mixed">游戏 + 生产力</option>
-            <option value="work" data-i18n="u_work">生产力 / 内容创作</option>
-            <option value="office" data-i18n="u_office">办公 / 家用轻负载</option>
-          </select>
-          <div class="unit"></div>
-        </div>
-        <div class="row">
-          <label data-i18n="f_res">分辨率</label>
-          <select id="res">
-            <option value="1080">1080p (1920×1080)</option>
-            <option value="1440" selected>2K (2560×1440)</option>
-            <option value="2160">4K (3840×2160)</option>
-          </select>
-          <div class="unit"></div>
-        </div>
-        <div class="row">
-          <label data-i18n="f_fps">目标帧率</label>
-          <select id="fpsTarget">
-            <option value="60" data-i18n="fps60">60 FPS · 流畅</option>
-            <option value="90" data-i18n="fps90">90 FPS · 顺滑</option>
-            <option value="120" data-i18n="fps120">120 FPS · 高刷入门</option>
-            <option value="144" selected data-i18n="fps144">144 FPS · 电竞高刷</option>
-            <option value="240" data-i18n="fps240">240 FPS · 硬核电竞</option>
-          </select>
-          <div class="unit"></div>
-        </div>
-        <div class="row">
-          <label data-i18n="f_quality">画质预设</label>
-          <select id="quality">
-            <option value="low" data-i18n="q_low">低 / 竞技</option>
-            <option value="mid" data-i18n="q_mid">中</option>
-            <option value="high" selected data-i18n="q_high">高</option>
-            <option value="ultra" data-i18n="q_ultra">极致 / 光追</option>
-          </select>
-          <div class="unit"></div>
-        </div>
-        <div class="stat" style="margin-top:4px"><span data-i18n="f_curtarget">当前目标</span>：<b id="targetLine">2K · 144 FPS · 高画质</b></div>
-      </div>
     </div>
 
     <div class="result">
