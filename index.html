@@ -121,8 +121,10 @@
   /* CPU 基准线：从 CPU 条右端贯穿显卡与内存，用于直观比较三者相对关系。
      位置由 JS 按实际像素测量（drawRefLine），因为各行高度不等（范围说明、规格备注会撑高）。 */
   .ref-line{position:absolute;width:0;border-left:1px dashed #5b9bd5;pointer-events:none;z-index:5;opacity:.85;}
-  .sub-head .lg{display:inline-flex;align-items:center;gap:4px;color:#5b9bd5;}
-  .sub-head .lg i{display:inline-block;width:0;height:11px;border-left:1px dashed #5b9bd5;}
+  .sub-head .lg{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+  .sub-head .lg i{display:inline-block;height:11px;}
+  .sub-head .lg i.ln{width:0;border-left:1px dashed #5b9bd5;}
+  .sub-head .lg i.bd{width:14px;background:#2c3a4a;border-radius:3px;}
   .sub-item{margin-bottom:10px;}
   .sub-item:last-child{margin-bottom:0;}
   .sub-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;gap:6px;}
@@ -377,7 +379,7 @@
 
         <div class="sub-head">
           <span data-i18n="subhead">各部件水平对比</span>
-          <em><span data-i18n="subheadhint">数值越高越强 · 百分数是比整机平均高出或低了多少</span> · <span class="lg"><i></i><span data-i18n="ref_cpu">CPU 基准</span></span></em>
+          <em><span data-i18n="subheadhint">数值越高越强</span> · <span class="lg"><i class="ln"></i><span data-i18n="ref_cpu">CPU 基准</span></span> · <span class="lg"><i class="bd"></i><span data-i18n="ref_band">可接受范围</span></span></em>
         </div>
         <div class="sub-list" id="subList"></div>
         <div class="tips" id="tips"></div>
@@ -478,7 +480,7 @@ const I18N = {
     absperf:'整机绝对性能',
     tiernote:'两个互不干扰的读数：均衡度看"配得搭不搭"，绝对性能看"它能跑多快"。配得很搭的低配机，这里低、上面高。',
     subhead:'各部件水平对比',
-    subheadhint:'数值越高越强 · 百分数是比整机平均高出或低了多少',
+    subheadhint:'数值越高越强', ref_band:'可接受范围',
     btn_bal:'载入均衡示例', btn_unbal:'载入失衡示例',
     // 游戏卡片
     goalfps:'目标帧率', goalreach:'目标达成', bottleneck:'谁在拖慢帧数',
@@ -587,7 +589,7 @@ const I18N = {
     absperf:'Raw performance',
     tiernote:'Two independent readings: balance asks "do the parts match?", raw performance asks "how fast is it?". A well-matched budget build scores low here but high above.',
     subhead:'Part levels compared',
-    subheadhint:'Higher = stronger · the percentage is how far above or below the system average',
+    subheadhint:'Higher = stronger', ref_band:'acceptable range',
     btn_bal:'Load balanced example', btn_unbal:'Load unbalanced example',
     goalfps:'Target FPS', goalreach:'Goal reached', bottleneck:'What limits FPS',
     gamenote:'An estimate scaled by GPU strength, resolution and quality — not measured frame rates',
@@ -686,7 +688,7 @@ const I18N = {
     absperf:'絶対性能',
     tiernote:'互いに独立した2つの指標です。バランスは「組み合わせが適切か」、絶対性能は「どれだけ速いか」を示します。相性の良い低価格構成なら、ここは低く上は高く出ます。',
     subhead:'各パーツのレベル比較',
-    subheadhint:'数値が高いほど高性能 · ％は全体平均からの高低差',
+    subheadhint:'数値が高いほど高性能', ref_band:'許容範囲',
     btn_bal:'バランス例を読み込む', btn_unbal:'不均衡例を読み込む',
     goalfps:'目標FPS', goalreach:'目標達成率', bottleneck:'FPSを制限しているもの',
     gamenote:'GPU性能・解像度・画質から換算した推定値です。実測値ではありません',
