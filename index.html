@@ -1480,10 +1480,13 @@ function evaluate(c){
        9800X3D(118.7) → gpuNeed 291.8（≈ RTX 5090）
      带宽取显卡自己空间里的 ±15%，不是 CPU 水平的 ±15%。
      早期用 gpuEff（按分辨率缩放）比较，与绝对范围口径不一致；用户也明确说分辨率先不管。 */
-  const BAND = 0.85;                      // 建议范围 = 匹配值 × [0.85, 1.15]
+  /* ±15% 是**线性**的：下限 ×0.85、上限 ×1.15。
+     早先写成 need / 0.85（= ×1.176）是对数对称，那是「档数对称」不是「±15%」，
+     上限会显示成 +17.6%，与用户要的 ±15% 不符。 */
+  const BAND_LO = 0.85, BAND_HI = 1.15;   // 建议范围 = 匹配值 × [0.85, 1.15]
   const GPU_FLOOR = 20;                   // 低配端钳制：反解会外推到库里不存在的显卡
   const gpuNeed = Math.max(GPU_FLOOR, Math.pow(Math.max(1, cpuLevel) / 26.71, 1 / 0.2630));
-  const gpuLo = gpuNeed * BAND, gpuHi = gpuNeed / BAND;
+  const gpuLo = gpuNeed * BAND_LO, gpuHi = gpuNeed * BAND_HI;
   /* 显卡空间是压缩映射，偏离档数是配对空间的 3.8 倍，斜率要乘 0.2630 才与内存关系可比。
      两侧后果不同：显卡高于匹配值 = CPU 喂不动（掉帧，重罚）；低于 = CPU 用不满（轻罚）。 */
   const K = 0.2630;
@@ -1501,7 +1504,7 @@ function evaluate(c){
      两侧后果：低于匹配值 = 内存卡住 CPU（重罚）；高于 = 用不满（轻罚）。 */
   const ddr = cpuDdr(c.cpuSpecObj);       // 仍要算：平台不兼容是硬性扣分，与范围无关
   const memNeed = Math.max(40, 81 + 0.40 * (cpuLevel - 84));
-  const memLo = memNeed * BAND, memHi = memNeed / BAND;
+  const memLo = memNeed * BAND_LO, memHi = memNeed * BAND_HI;
   const bMem = bandLoss(mem, memNeed, memLo, memHi,
     0.35,               // 带内
     1.40,               // 低于匹配值：内存卡住 CPU，重罚
@@ -1922,14 +1925,19 @@ function compute(){
     pcie5: {t:t('load_p5'),    c:'var(--ok)', d:t('load_p5_d')}
   }[c.bus] || {t:'—', c:'var(--neutral)', d:''};
 
-  /* 统一刻度：三条进度条必须用同一把尺子，否则"匹配"也会看起来差很多。
-     【这是 v9.2 的显示 bug】原来 CPU/内存画的是"在建议范围内的相对位置"
-     （13490F 配 3070 时是 34.7%），显卡画的是"水平 ÷ 1.4"（84÷1.4 = 60%），
-     两套刻度混在一起，98.3 分的完美搭配看起来像差了 25 个百分点。
-     现在统一为"水平 ÷ scaleMax"，建议范围用背景色带标出。 */
-  const barItems = r.items.filter(it => it.key !== 'ssd');
-  const scaleMax = Math.max(1, ...barItems.map(it => Math.max(it.i, it.hi || 0))) * 1.06;
-  const pctOf = v => Math.max(0, Math.min(100, (v / scaleMax) * 100));
+  /* 固定刻度：CPU 是基准，恒占 50%；其余各行按「相对自己匹配值的偏离」画。
+     pct = 50 + (实际 / 匹配值 − 1) × 100
+       实际 = 匹配值        → 50%（正中）
+       实际 = 匹配值 × 1.5  → 100%（右端）
+       实际 = 匹配值 × 0.5  → 0%（左端）
+     超出 ±50% 一律钳到 0% / 100%，不做压缩 —— 压缩会让基准位置随选项漂移。
+
+     【为什么不用「水平 ÷ scaleMax」】那是绝对刻度，scaleMax 由当前选中的最大值决定，
+     于是换个配件三条条形一起伸缩，CPU 的位置也跟着变，看不出谁偏离了。
+     相对刻度下 CPU 永远在正中，偏离一眼可见；
+     ±15% 建议范围固定落在 35% 与 65%，三条行共用同一套视觉语言。 */
+  const relPct = (actual, need) =>
+    Math.max(0, Math.min(100, 50 + (actual / Math.max(1e-6, need) - 1) * 100));
 
   $('subList').innerHTML = r.items.map(it => {
     // 硬盘：独立一行，不显示"偏离重心"（它不参与判定，显示出来会误导）
@@ -1957,7 +1965,7 @@ function compute(){
           <span class="nm">${it.name}</span>
           <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · <span style="color:var(--txt3)">${t('not_judged')}</span></span>
         </div>
-        <div class="track"><i style="width:${pctOf(it.i).toFixed(1)}%;background:var(--neutral)"></i></div>
+        <div class="track"><i style="width:50%;background:var(--neutral)"></i></div>
       </div>`;
     }
     if (!it.band){
@@ -1967,7 +1975,7 @@ function compute(){
           <span class="nm">${it.name}</span>
           <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · <span style="color:var(--tagblue2)">${t('is_ref')}</span></span>
         </div>
-        <div class="track"><i style="width:${pctOf(it.i).toFixed(1)}%;background:var(--ref)"></i></div>
+        <div class="track"><i style="width:50%;background:var(--ref)"></i></div>
       </div>`;
     }
     const b = it.band;
@@ -1981,12 +1989,10 @@ function compute(){
       barCol = 'var(--ok)';
       tag = `<span style="color:var(--ok2)">${t('match')} ${dTxt}</span>`;
     }
-    /* 上下限刻度：标出 CPU 要求的建议范围。
-       超出刻度条范围时钳到端点并调淡，读作"远超可见范围"。 */
-    const pos = pctOf(it.i);
-    const loRaw = (it.lo / scaleMax) * 100, hiRaw = (it.hi / scaleMax) * 100;
-    const loPct = Math.max(0, Math.min(100, loRaw)), hiPct = Math.max(0, Math.min(100, hiRaw));
-    const loOut = loRaw < 0 ? ' out' : '', hiOut = hiRaw > 100 ? ' out' : '';
+    /* 上下限刻度：±15% 建议范围，在相对刻度下固定落在 35% 与 65% */
+    const pos = relPct(it.i, it.need);
+    const loPct = relPct(it.lo, it.need), hiPct = relPct(it.hi, it.need);
+    const loOut = '', hiOut = '';
     const rangeTxt = t('need_by_cpu', {lo: it.lo.toFixed(0), hi: it.hi.toFixed(0), need: it.need.toFixed(0)});
     let extra = '';
     if (it.key === 'cpu' && r.cpu){
@@ -2021,7 +2027,7 @@ function compute(){
       if (!it || !track || !it.need) return;
       const m = document.createElement('span');
       m.className = 'need-mark';
-      m.style.left = pctOf(it.need).toFixed(1) + '%';
+      m.style.left = '50%';
       m.title = t('need_mark') + ' ' + it.need.toFixed(0);
       track.appendChild(m);
     });
