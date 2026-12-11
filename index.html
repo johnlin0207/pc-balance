@@ -146,8 +146,8 @@
   /* 上下限刻度：两条竖线，标出 CPU 要求的建议范围。
      超出刻度条范围时钳到端点（读作"远超可见范围"）。 */
   /* 上下限刻度：放在进度条**下方边缘**，完全不进入条内 —— 放进条内会被填充色盖住。 */
-  .track .tick{position:absolute;top:100%;margin-top:2px;height:6px;width:2px;margin-left:-1px;
-    background:var(--tick);border-radius:1px;}
+  .track .tick{position:absolute;top:100%;margin-top:1px;height:3px;width:2px;margin-left:-1px;
+    background:var(--tick);border-radius:1px;opacity:.6;}
   .track .tick.out{opacity:.45;}
   /* CPU 匹配值：±15% 范围的中心，用倒三角标在进度条上边缘 */
   .track .need-mark{position:absolute;bottom:100%;margin-bottom:2px;width:0;height:0;
@@ -2114,7 +2114,7 @@ function compute(){
         <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · ${tag}</span>
       </div>
       <div class="track"><i style="width:${pos.toFixed(1)}%;background:${barCol}"></i><span class="tick${loOut}" style="left:${loPct.toFixed(1)}%"></span><span class="tick${hiOut}" style="left:${hiPct.toFixed(1)}%"></span></div>
-      <div style="font-size:10.5px;color:var(--txt3);margin-top:12px;line-height:1.5">${rangeTxt}</div>
+      <div style="font-size:10.5px;color:var(--txt3);margin-top:8px;line-height:1.5">${rangeTxt}</div>
       ${extra}
     </div>`;
   }).join('');
