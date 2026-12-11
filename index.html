@@ -630,6 +630,7 @@ const I18N = {
     "match": "匹配",
     "drag": "拖后腿",
     "underuse": "用不满",
+    "gpu_limit": "显卡是瓶颈",
     "not_judged": "不参与判定",
     "is_ref": "基准",
     "need_by_cpu": "CPU 要求 {lo} ~ {hi}（理想 {need}）",
@@ -802,6 +803,7 @@ const I18N = {
     "match": "匹配",
     "drag": "拖後腿",
     "underuse": "用不滿",
+    "gpu_limit": "顯示卡是瓶頸",
     "not_judged": "不列入評分",
     "is_ref": "基準",
     "need_by_cpu": "CPU 需要 {lo} ~ {hi}（理想 {need}）",
@@ -974,6 +976,7 @@ const I18N = {
     "match": "Matched",
     "drag": "Holding it back",
     "underuse": "Underused",
+    "gpu_limit": "GPU-bound",
     "not_judged": "not scored",
     "is_ref": "reference",
     "need_by_cpu": "CPU wants {lo} ~ {hi} (ideal {need})",
@@ -1146,6 +1149,7 @@ const I18N = {
     "match": "適正",
     "drag": "足を引っ張っている",
     "underuse": "持て余している",
+    "gpu_limit": "GPUがボトルネック",
     "not_judged": "判定対象外",
     "is_ref": "基準",
     "need_by_cpu": "CPUの要求 {lo} 〜 {hi}（理想 {need}）",
@@ -1318,6 +1322,7 @@ const I18N = {
     "match": "잘 맞음",
     "drag": "발목을 잡음",
     "underuse": "성능 남음",
+    "gpu_limit": "GPU가 병목",
     "not_judged": "평가 제외",
     "is_ref": "기준",
     "need_by_cpu": "CPU에 맞는 값 {lo} ~ {hi} (이상적 {need})",
@@ -1490,6 +1495,7 @@ const I18N = {
     "match": "Подходит",
     "drag": "Подтормаживает",
     "underuse": "Недоиспользуется",
+    "gpu_limit": "Ограничивает видеокарта",
     "not_judged": "не оценивается",
     "is_ref": "эталон",
     "need_by_cpu": "Процессору нужно {lo} ~ {hi} (идеал {need})",
@@ -1662,6 +1668,7 @@ const I18N = {
     "match": "Adecuado",
     "drag": "Frena al equipo",
     "underuse": "Sin aprovechar",
+    "gpu_limit": "Limita la tarjeta gráfica",
     "not_judged": "no puntúa",
     "is_ref": "referencia",
     "need_by_cpu": "La CPU necesita {lo} ~ {hi} (ideal {need})",
@@ -1834,6 +1841,7 @@ const I18N = {
     "match": "Adequado",
     "drag": "Segurando o PC",
     "underuse": "Subutilizado",
+    "gpu_limit": "Limitado pela GPU",
     "not_judged": "não pontua",
     "is_ref": "referência",
     "need_by_cpu": "A CPU pede {lo} ~ {hi} (ideal {need})",
@@ -2006,6 +2014,7 @@ const I18N = {
     "match": "Pasuje",
     "drag": "Spowalnia zestaw",
     "underuse": "Niewykorzystany",
+    "gpu_limit": "Ogranicza karta graficzna",
     "not_judged": "nie jest oceniany",
     "is_ref": "punkt odniesienia",
     "need_by_cpu": "CPU potrzebuje {lo} ~ {hi} (ideał {need})",
@@ -2178,6 +2187,7 @@ const I18N = {
     "match": "Passend",
     "drag": "Bremst den PC",
     "underuse": "Nicht ausgelastet",
+    "gpu_limit": "GPU-limitiert",
     "not_judged": "wird nicht bewertet",
     "is_ref": "Referenz",
     "need_by_cpu": "Die CPU braucht {lo} ~ {hi} (ideal {need})",
@@ -2350,6 +2360,7 @@ const I18N = {
     "match": "Adéquat",
     "drag": "Freine la machine",
     "underuse": "Sous-utilisé",
+    "gpu_limit": "Limité par le GPU",
     "not_judged": "non noté",
     "is_ref": "référence",
     "need_by_cpu": "Le CPU demande {lo} ~ {hi} (idéal {need})",
@@ -2522,6 +2533,7 @@ const I18N = {
     "match": "Uygun",
     "drag": "Sistemi yavaşlatıyor",
     "underuse": "Yeterince kullanılmıyor",
+    "gpu_limit": "GPU'ya sınırlı",
     "not_judged": "puanlanmıyor",
     "is_ref": "referans",
     "need_by_cpu": "CPU {lo} ~ {hi} arası ister (ideal {need})",
@@ -3300,6 +3312,15 @@ function evaluate(c){
   if (bGpu.side === 'over' && bGpu.loss > overCap) bGpu.loss = overCap;
   if (bGpu.side === 'under' && bGpu.loss > UNDER_CAP) bGpu.loss = UNDER_CAP;
 
+  /* 显卡是瓶颈、但帧数仍达到目标：少扣分。
+     4K 下几乎任何主流配置都是显卡先到极限（13490F 配 4070 Ti 也是），
+     这是「处理器有富余」，不是显卡拖了后腿。只有连目标帧数都达不到时才算拖后腿。
+     判定用游戏预估的同一套帧数（est 已含单通道折损），保证两块面板口径一致。
+     扣分改为 0.20/档 的单一斜率（不含范围外的陡降段），上限仍是 0.30。 */
+  const gEst = gameEstimate(c);
+  bGpu.limitOk = bGpu.side === 'under' && gEst.limitBy === 'gpu' && gEst.est >= c.fpsTarget;
+  if (bGpu.limitOk) bGpu.loss = Math.min(UNDER_CAP, bGpu.d * 0.20);
+
   /* ---- 内存：建议范围 = 「与这颗 CPU 最匹配的内存」±15%（内存指数）----
      memNeed = 81 + 0.40 × (cpuLevel − 84)，依据的典型搭配（全部落在 ±15% 内）：
        i5-8400(50.7)↔DDR4-2666(69.5)   R5 1600(44)↔DDR4-2666(69.5)
@@ -3833,6 +3854,9 @@ function compute(){
     if (severe){
       barCol = 'var(--bad)';
       tag = `<span style="color:${barCol}">${t('drag')} ${dTxt}</span>`;
+    } else if (it.key === 'gpu' && b.limitOk){
+      barCol = 'var(--tagblue2)';
+      tag = `<span style="color:${barCol}">${t('gpu_limit')} ${dTxt}</span>`;
     } else if (!b.inBand){
       barCol = b.side === 'under' ? 'var(--warn)' : 'var(--over)';
       tag = `<span style="color:${barCol}">${b.side === 'under' ? t('drag') : t('underuse')} ${dTxt}</span>`;
