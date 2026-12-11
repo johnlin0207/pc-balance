@@ -958,9 +958,9 @@ const CPU_DB = {
     ["i9-10850K",         57, 125, {c:10,t:20,gen:10}, 57],
     ["i9-10900K",         61, 125, {c:10,t:20,gen:10,oc:1}, 59],
     /* ---- 11 代 ---- */
-    ["i5-11400F",         45, 65, {c:6,t:12,gen:11}, 63],
-    ["i5-11600K",         40, 125, {c:6,t:12,gen:11,oc:1}, 62],
-    ["i7-11700F",         54, 65, {c:8,t:16,gen:11}, 64],
+    ["i5-11400F",         45, 65, {c:6,t:12,gen:11}, 54],
+    ["i5-11600K",         52, 125, {c:6,t:12,gen:11,oc:1}, 62],
+    ["i7-11700F",         54, 65, {c:8,t:16,gen:11}, 59],
     ["i7-11700K",         65, 125, {c:8,t:16,gen:11,oc:1}, 63],
     ["i9-11900K",         68, 125, {c:8,t:16,gen:11,oc:1}, 65],
     /* ---- 12 代 ---- */
@@ -978,7 +978,7 @@ const CPU_DB = {
     ["i9-13900K",         156, 125, {c:24,t:32,oc:1}, 85],
     /* ---- 14 代 ---- */
     ["i5-14400F",         68, 65, {c:10,t:16}, 67],
-    ["i5-14600K",         69, 125, {c:14,t:20}, 82],
+    ["i5-14600K",         103, 125, {c:14,t:20}, 82],
     ["i7-14700K",         140, 125, {c:20,t:28}, 83],
     ["i9-14900K",         157, 125, {c:24,t:32}, 85],
     ["i9-14900KS",        161, 150, {c:24,t:32,bin:1}, 90],
@@ -1012,11 +1012,11 @@ const CPU_DB = {
     /* ---- 锐龙 5 系列 ---- */
     ["R5 5600",           58, 65, {c:6,z:4}, 61],
     ["R5 5600X",          59, 65, {c:6,z:4}, 62],
-    ["R5 5600X3D",        54, 105, {c:6,z:4,x3d:1}, 58],
+    ["R5 5600X3D",        54, 105, {c:6,z:4,x3d:1}, 69],
     ["R7 5700X",          71, 65, {c:8,z:4}, 63],
-    ["R7 5700X3D",        71, 105, {c:8,z:4,x3d:1}, 59],
+    ["R7 5700X3D",        71, 105, {c:8,z:4,x3d:1}, 70],
     ["R7 5800X",          74, 105, {c:8,z:4}, 64],
-    ["R7 5800X3D",        76, 105, {c:8,z:4,x3d:1,launch:1}, 64],
+    ["R7 5800X3D",        76, 105, {c:8,z:4,x3d:1,launch:1}, 74],
     ["R9 5900X",          105, 105, {c:12,z:4}, 64],
     ["R9 5950X",          122, 105, {c:16,z:4}, 64],
     /* ---- 锐龙 7 系列 ---- */
@@ -1277,6 +1277,11 @@ function memIndex(gen, freq, chan){
   // DDR3：同频下延迟高、Bank 少，但差距没那么大。×0.86 对应 DDR3-1600 比 DDR4-2133 低约 15%
   // （原来是 ×0.80，算出来低 25%，实测带宽利用率差异只有 8~15%，偏重）
   if (gen === 'ddr3') idx *= 0.86;
+  /* DDR5 早期档位（4800/5200/5600，CL40 左右）的延迟明显差于 DDR4-3200 CL16，
+     游戏里两者帧数只差几个百分点，但带宽口径下 DDR5-4800 会高出 14%。
+     按「离 6000 还差多少」线性打折：4800 ×0.94、5200 ×0.96、5600 ×0.98，6000 起不打折。
+     这样 7500F / 7600 这类入门 DDR5 平台配 DDR5-4800 才不会被误判。 */
+  if (gen === 'ddr5' && freq < 6000) idx *= 1 - 0.06 * Math.min(1, (6000 - freq) / 1200);
   return Math.max(3, idx);
 }
 
@@ -1291,15 +1296,6 @@ function ssdIndex(bus, read, write){
   const t = Math.log(mixed / 550) / Math.log(14000 / 550);   // 550 → 0，14000 → 1
   return Math.max(3, Math.min(96, 52 + t * 38));
 }
-
-/* 各代内存的最高档水平（范围模型的上限用）。
-   上限定为"市场顶端"而不是"理想值 × 系数"：内存只要不低于下限就不会拖累性能，
-   往上堆到顶也只是花冤枉钱，不该按比例重罚。 */
-const MEM_TOP = {
-  ddr3: memIndex('ddr3', 2133, 2),
-  ddr4: memIndex('ddr4', 4800, 2),
-  ddr5: memIndex('ddr5', 8000, 2)
-};
 
 /* 范围匹配的单项惩罚（分段线性）：
      d    = |log2(实际 / 理想)|        偏离理想多少个"2 倍档"
@@ -1351,15 +1347,9 @@ function cpuIndex(c){
 function evaluate(c){
   const W = USAGE_W[c.usage] || USAGE_W.game;
   const rk = RES_GPU[+c.res] || 1.0;           // select 给的是字符串；缺省按 2K 处理
-  const gpuEff = c.gpu / rk;                    // 高分辨率下显卡需求放大
   const mem = memIndex(c.memGen, c.memFreq, c.memChan);
   const ssd = ssdIndex(c.bus, c.read, c.write);
   const cpu = cpuIndex(c);
-
-  /* 显卡的「配对水平」：把 Time Spy 指数压缩到与 CPU 水平可比的量纲（绝对值，不按分辨率缩放）。
-     标定锚点：3070(78)→83.6 与 13490F 水平一致；5090(275)→117.1 与 9800X3D 水平一致。
-     必须定义在 items 之前（items 要引用它）。 */
-  const gpuB = 26.71 * Math.pow(Math.max(1, c.gpu), 0.2630);
 
   const items = [
     {key:'cpu', name:t('n_cpu'), i:cpu.eff, w:W.cpu},   // 显示值；判定用 cpuLevel
@@ -1466,8 +1456,6 @@ function evaluate(c){
      【保留判据 B2】它衡量的是"预算错配"（CPU 多线程能力 vs 显卡吞吐量），
      不属于性能匹配，但用户明确说过 14900KS+3070 这种就是配错方向，所以保留。 */
 
-  const core = judge.filter(it => it.key === 'cpu' || it.key === 'gpu');
-
   // ---- 整机绝对性能（副指标）：用截断后的全部部件，防止 5090 配 1080p 把分数刷高 ----
   let wSumAll = 0, logSumAll = 0;
   items.forEach(it => {
@@ -1540,7 +1528,11 @@ function evaluate(c){
      · 显卡偏弱（CPU 用不满）：一律封顶 0.30。因为预算机天然是显卡瓶颈
        （R5 1600 + GTX 1650），不该因此压垮；「CPU 买贵了」由判据 B2 负责
        （它用多线程指数 vs 显卡，比这里更能反映花钱错配）。 */
-  const overCap = cpuFpsRef >= 120 ? 0.18 : Infinity;
+  /* 封顶值随 CPU 帧数上限平滑变化，不再是 120 处一刀切：
+       ≤100 帧 → 1.40（相当于不封顶）    ≥140 帧 → 0.18    中间线性
+     原来的硬阈值是断崖：7500F(119.4 帧) 配 5090 得 15 分，
+     几乎一样的 7600X(122.5 帧) 却得 86 分。 */
+  const overCap = 1.40 + (0.18 - 1.40) * Math.max(0, Math.min(1, (cpuFpsRef - 100) / 40));
   const UNDER_CAP = 0.30;
   const bGpu = bandLoss(c.gpu, gpuNeed, gpuLo, gpuHi, 0.35, 1.40 * 0.40, 1.40);
   if (bGpu.side === 'over' && bGpu.loss > overCap) bGpu.loss = overCap;
@@ -1573,7 +1565,10 @@ function evaluate(c){
      但它比 3070 贵一倍多。用户花钱买的是 CPU 的绝对档次，多线程指数才是
      "这颗 U 值多少钱"的代理。范围匹配回答不了"预算配比"这个问题，所以保留。 */
   const hasGpu = judge.some(it => it.key === 'gpu');
-  const soloSpan = hasGpu ? cpu.mt / Math.max(1, gpuEff) : 1;
+  /* 用 c.gpu 而不是 gpuEff：B2 衡量的是「钱花错方向」，与分辨率无关。
+     原先用 gpuEff（= c.gpu ÷ rk）会让同一套硬件在 4K 下被重罚：
+     14900KS + 4070 在 1080p / 2K / 4K 分别扣 0% / 20% / 62%。 */
+  const soloSpan = hasGpu ? cpu.mt / Math.max(1, c.gpu) : 1;
   const soloD = Math.log2(Math.max(1, soloSpan));
   const soloTol = 0.62;                              // ≈1.54 倍起扣
   const lossRateB2 = (hasGpu && c.usage !== 'work')
@@ -1598,6 +1593,8 @@ function evaluate(c){
   const pens = [];
 
   // 内存容量
+  /* 下面各条的阈值统一用 cpuLevel（见上文定义）：配不配得上、够不够快是物理事实，
+     不该随分辨率或用途变。早先用 cpu.eff，同一颗 CPU 可能在 1080p 被罚、4K 不被罚。 */
   const need = MEM_NEED[c.usage];
   if (c.memSize < need) pens.push({v: Math.min(18, (1 - c.memSize / need) * 30), t: t('pen_memsize', {n: c.memSize, need})});
 
@@ -1606,7 +1603,7 @@ function evaluate(c){
   // 说明 CPU 侧损失远大于帧数表面值。原先只按"带宽减半"处理，惩罚偏轻。
   // 现在除带宽减半本身外，再按 CPU 档次追加硬性扣分（越强的 CPU 越依赖内存带宽）。
   if (c.memChan === 1){
-    const lvl = cpu.eff;                       // 用混合后的有效指数，X3D 也要吃到惩罚
+    const lvl = cpuLevel;                      // 与分辨率/用途无关的 CPU 水平（含 X3D 的游戏优势）
     let v = 6;
     if (c.usage === 'work' || c.usage === 'mixed') v = lvl > 90 ? 16 : 11;
     else v = lvl > 90 ? 13 : lvl > 60 ? 9 : 6;
@@ -1620,18 +1617,18 @@ function evaluate(c){
   }
 
   // 内存代际与 CPU 不匹配
-  if (cpu.eff > 70 && c.memGen === 'ddr3'){
+  if (cpuLevel > 70 && c.memGen === 'ddr3'){
     pens.push({v:16, t: t('pen_ddr3')});
-  } else if (cpu.eff > 95 && c.memGen === 'ddr4' && c.memFreq < 3200){
+  } else if (cpuLevel > 95 && c.memGen === 'ddr4' && c.memFreq < 3200){
     // 扣分随 CPU 档次平滑上升（95 → 0 分，160 → 满额 8 分），
     // 不在 95 处阶跃——否则 CPU 从 92 升到 104 会突然掉 8 分，看起来像"升级反而变差"。
-    const ramp = Math.min(1, (cpu.eff - 95) / 65);
+    const ramp = Math.min(1, (cpuLevel - 95) / 65);
     pens.push({v: Math.max(1.5, 8 * ramp), t: t('pen_ddr4low')});
   }
 
   // 内存频率低于同代主流
   const fThr = MEM_STD[c.memGen] * 0.78;
-  if (c.memFreq < fThr && cpu.eff > 60){
+  if (c.memFreq < fThr && cpuLevel > 60){
     pens.push({v: Math.min(9, (1 - c.memFreq / fThr) * 24), t: t('pen_memfreq', {gen: c.memGen.toUpperCase(), f: c.memFreq, std: MEM_STD[c.memGen]})});
   }
 
@@ -1652,7 +1649,7 @@ function evaluate(c){
 
   // CPU 相对显卡严重过剩（用混合后的有效指数：X3D 的游戏优势要算进来，
   // 否则 9800X3D 配 3070 会因为"多线程指数不高"而被漏判）
-  const rc = cpu.eff / Math.max(1, gpuEff);
+  const rc = cpuLevel / Math.max(1, c.gpu);
   if (rc > 2.6 && c.usage !== 'work'){
     pens.push({v: Math.min(10, (rc - 2.6) * 6), t: t('pen_cpuover', {n: rc.toFixed(1)})});
   }
@@ -1699,12 +1696,14 @@ function gameEstimate(c){
   /* CPU 侧帧率上限 —— 这里必须用「游戏指数」而不是多线程指数。
      9800X3D 的多线程指数只有 108（14900KS 是 161），但游戏帧数反而更高。
      用多线程指数会把 9800X3D 的帧数上限算低 33%，这是上一版的隐性错误。
-     分辨率越高 CPU 侧差距越小（战地6：1080p +30% → 4K +5%），用同一套压缩系数。 */
-  const f = RES_CPU_FLATTEN[+c.res] || 0;
-  const gIdx = c.cpuGame != null ? c.cpuGame : c.cpu;
-  const cpuGame = f > 0
-    ? Math.exp((1 - f) * Math.log(Math.max(1, gIdx)) + f * Math.log(CPU_ANCHOR))
-    : gIdx;
+
+     【不再按分辨率压缩】早先这里用 RES_CPU_FLATTEN 把游戏指数向锚点 72 拉近，
+     依据是「1080p 两颗 CPU 差 30%、4K 只差 5%」。但那是因为 4K 下显卡先成为瓶颈，
+     量到的差距被 min(gpuFps, cpuFps) 截掉了 —— CPU 本身不渲染像素，帧数上限
+     不该随分辨率变。原做法会把弱 CPU 越拉越高（R5 1600：1080p 58 帧 → 4K 100 帧）、
+     强 CPU 越压越低（9800X3D：155 → 116），还让这里和均衡度的帧数上限对不上
+     （均衡度用的是未压缩值）：同一套配置，均衡度说「匹配」，这里说「CPU 是瓶颈」。 */
+  const cpuGame = Math.max(1, c.cpuGame != null ? c.cpuGame : c.cpu);
   // 内存带宽喂不饱 CPU 时掉帧
   const memFactor = Math.min(1, 0.80 + memIdx / 500);
   const cpuFps = cpuGame * CPU_FPS_CAP[c.quality] * memFactor;
