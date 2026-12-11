@@ -3268,8 +3268,19 @@ function evaluate(c){
   const overCap = 1.40 + (0.18 - 1.40) * Math.max(0, Math.min(1, (cpuFpsRef - 100) / 40));
   const UNDER_CAP = 0.30;
   const bGpu = bandLoss(c.gpu, gpuNeed, gpuLo, gpuHi, 0.35, 1.40 * 0.40, 1.40);
-  if (bGpu.side === 'over' && bGpu.loss > overCap) bGpu.loss = overCap;
-  if (bGpu.side === 'under' && bGpu.loss > UNDER_CAP) bGpu.loss = UNDER_CAP;
+  /* 扣分曲线（bGpu / bMem 共用）：偏离程度 q = (偏离档数 ÷ 建议范围半宽)²，匹配值处为 0、范围边缘为 1。
+       范围内：0.10 × q          —— 靠近匹配值时几乎不扣，越靠近边缘扣得越多（非线性）
+       范围外：0.30 + 0.01 × (q − 1)² —— 先有一个明显落差，之后越偏离越陡
+     【为什么范围外要有落差】以前「拖后腿」一侧最多只扣到 80 分左右，
+     于是 13490F + 3070 在 4K 下低了 62% 仍显示「比较均衡」，与判定文字自相矛盾。
+     用户要求：只要出现「拖后腿」，分数就应明显下降；偏离越大，下降得越厉害。 */
+  const Q = b => Math.pow(b.d / Math.log2(BAND_HI), 2);
+  const IN_A = 0.10, STEP = 0.30, GROW = 0.01, LIM_A = 0.058, MEM_OVER_A = 0.06;
+  const outLoss = b => STEP + GROW * Math.pow(Q(b) - 1, 2);
+  bGpu.loss = bGpu.limitOk ? Math.min(UNDER_CAP, LIM_A * Q(bGpu))       // 显卡是瓶颈且达标：仍然少扣
+           : bGpu.inBand   ? IN_A * Q(bGpu)
+           : bGpu.side === 'under' ? outLoss(bGpu)
+           : Math.min(overCap, outLoss(bGpu));                           // 显卡偏强：CPU 够强时封顶
 
   /* 显卡是瓶颈、但帧数仍达到目标：少扣分。
      4K 下几乎任何主流配置都是显卡先到极限（13490F 配 4070 Ti 也是），
@@ -3292,10 +3303,11 @@ function evaluate(c){
   const ddr = cpuDdr(c.cpuSpecObj);       // 仍要算：平台不兼容是硬性扣分，与范围无关
   const memNeed = Math.max(40, 81 + 0.40 * (cpuLevel - 84));
   const memLo = memNeed * BAND_LO, memHi = memNeed * BAND_HI;
-  const bMem = bandLoss(mem, memNeed, memLo, memHi,
-    0.35,               // 带内
-    1.40,               // 低于匹配值：内存卡住 CPU，重罚
-    1.40 * 0.40);       // 高于匹配值：用不满，轻罚
+  const bMem = bandLoss(mem, memNeed, memLo, memHi, 0.35, 1.40, 1.40 * 0.40);
+  /* 内存：低于匹配值与显卡「拖后腿」同一条曲线；高于匹配值只是花多了钱，用更缓的 0.06 × q */
+  bMem.loss = bMem.inBand ? IN_A * Q(bMem)
+           : bMem.side === 'under' ? outLoss(bMem)
+           : MEM_OVER_A * Q(bMem);
 
   /* 权重：显卡 0.65，内存 0.35。
      办公用途下显卡不进判定（核显是正解），显卡这层关系不成立，
