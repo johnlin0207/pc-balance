@@ -127,6 +127,23 @@
   .verdict{margin-top:13px;text-align:center;font-size:14.5px;font-weight:600;padding:9px;border-radius:8px;transition:all .45s;}
   .verdict small{display:block;font-size:11.5px;font-weight:400;opacity:.85;margin-top:3px;line-height:1.5;}
 
+  /* ---------- 扣分明细（硬性扣分必须可见） ---------- */
+  .pen-list{margin-top:10px;display:flex;flex-direction:column;gap:5px;}
+  .pen-list:empty{display:none;}
+  .pen-item{display:flex;gap:7px;align-items:flex-start;font-size:11.5px;line-height:1.55;
+    color:var(--pen);background:var(--panel2);border:1px solid var(--line);
+    border-left:2px solid var(--pen);border-radius:6px;padding:6px 9px;}
+  .pen-item b{font-variant-numeric:tabular-nums;flex:none;font-weight:600;}
+
+  /* ---------- 兼容性提示（不参与打分） ---------- */
+  .compat-warn{margin-top:10px;display:flex;flex-direction:column;gap:5px;}
+  .compat-warn:empty{display:none;}
+  .compat-item{display:flex;gap:7px;align-items:flex-start;font-size:11.5px;line-height:1.55;
+    color:var(--txt2);background:var(--panel2);border:1px solid var(--line);
+    border-left:2px solid var(--warn);border-radius:6px;padding:6px 9px;}
+  .compat-item .cw-i{flex:none;color:var(--warn);font-weight:700;}
+  .compat-item .cw-note{display:block;margin-top:2px;font-style:normal;font-size:11px;color:var(--txt3);}
+
   .bar{height:11px;border-radius:999px;margin-top:16px;position:relative;
     background:linear-gradient(90deg,var(--bad) 0%,var(--pen3) 30%,var(--pen) 48%,var(--mid) 63%,var(--ok2) 82%,var(--ok) 100%);}
   .bar .mark{position:absolute;top:-4px;width:3px;height:19px;background:var(--mark);border-radius:2px;
@@ -431,6 +448,11 @@
         <div class="score-lab" data-i18n="scorelab">只看搭配是否协调，与整机总体性能无关</div>
         <div class="verdict" id="verdict" data-i18n="waiting">等待计算</div>
 
+        <!-- 扣分说明：硬性扣分必须在界面上列出，否则用户只看到一个莫名变小的数字 -->
+        <div class="pen-list" id="penList"></div>
+        <!-- 兼容性提示：不属于均衡度，不扣分，只在「这套东西物理上装不起来」时提示 -->
+        <div class="compat-warn" id="compatWarn"></div>
+
         <div class="bar"><div class="mark" id="mark" style="left:0%"></div></div>
         <div class="scale"><span data-i18n="sc_bad">失衡</span><span data-i18n="sc_mid">一般</span><span data-i18n="sc_ok">良好</span><span data-i18n="sc_good">均衡</span></div>
 
@@ -619,6 +641,7 @@ const I18N = {
     "pen_chan": "内存单通道运行：实测双通道在中高端平台能多 16~26% 帧数，1% 低帧差距更大",
     "pen_ddr3": "现代 CPU 搭配 DDR3，平台严重不匹配",
     "pen_platform": "{got} 平台装不上：这颗 CPU 只支持 {need}，内存插槽不通用",
+    "compat_noaffect": "不影响上面的分数，仅作装机提醒",
     "pen_hdd": "机械硬盘做系统盘：随机读写差两个数量级，加载比 SATA SSD 慢 73%",
     "g_esports": "电竞射击",
     "g_online": "热门网游",
@@ -757,6 +780,7 @@ const I18N = {
     "pen_chan": "單通道記憶體：實測中高階平台雙通道可多出 16~26% 幀數，1% low 的差距更大",
     "pen_ddr3": "新一代處理器搭配 DDR3，平台嚴重不匹配",
     "pen_platform": "{got} 無法安裝：這顆處理器只支援 {need}，插槽也不相容",
+    "compat_noaffect": "不影響上面的分數，僅作裝機提醒",
     "pen_hdd": "以機械硬碟作為系統碟：隨機讀寫差了兩個數量級，載入比 SATA 固態硬碟慢約 73%",
     "g_esports": "電競射擊遊戲",
     "g_online": "熱門線上遊戲",
@@ -895,6 +919,7 @@ const I18N = {
     "pen_chan": "Single-channel memory: measured, dual channel gives 16–26% more FPS on mid-to-high builds, with a bigger gap in 1% lows",
     "pen_ddr3": "A modern CPU paired with DDR3 — a badly mismatched platform",
     "pen_platform": "{got} will not fit: this CPU only supports {need}, and the slots are not compatible",
+    "compat_noaffect": "does not affect the score above — a build note only",
     "pen_hdd": "HDD as the system drive: random I/O is two orders of magnitude worse, and loading is ~73% slower than a SATA SSD",
     "g_esports": "Esports shooter",
     "g_online": "Popular online",
@@ -1033,6 +1058,7 @@ const I18N = {
     "pen_chan": "メモリがシングルチャンネル：実測では、ミドル〜ハイエンド構成でデュアルチャンネルにするとFPSが16〜26%向上し、1%低フレームの差はさらに大きくなります",
     "pen_ddr3": "最新CPUにDDR3。プラットフォームの世代が著しくずれています",
     "pen_platform": "{got} は装着できません：このCPUは {need} 専用で、スロットに互換性がありません",
+    "compat_noaffect": "上のスコアには影響しません（組み立て時の注意のみ）",
     "pen_hdd": "システムドライブがHDD：ランダムI/Oが2桁違い、ロードはSATA SSDより約73%遅くなります",
     "g_esports": "eスポーツシューター",
     "g_online": "人気オンライン",
@@ -1171,6 +1197,7 @@ const I18N = {
     "pen_chan": "싱글 채널 메모리: 실측 기준으로 중상위 조합에서는 듀얼 채널이 FPS를 16–26% 더 내며, 1% 로우에서는 격차가 더 큽니다",
     "pen_ddr3": "최신 CPU에 DDR3를 사용했습니다. 플랫폼 조합이 크게 맞지 않습니다",
     "pen_platform": "{got}은(는) 사용할 수 없습니다. 이 CPU는 {need}만 지원하며 슬롯이 호환되지 않습니다",
+    "compat_noaffect": "위 점수에는 영향을 주지 않습니다(조립 참고 사항)",
     "pen_hdd": "HDD를 시스템 디스크로 사용: 무작위 접근 성능이 두 자릿수 수준으로 나쁘고, 로딩이 SATA SSD보다 약 73% 느립니다",
     "g_esports": "e스포츠 슈팅",
     "g_online": "인기 온라인 게임",
@@ -1309,6 +1336,7 @@ const I18N = {
     "pen_chan": "Одноканальная память: по замерам двухканальный режим даёт на 16–26% больше FPS на сборках среднего и высокого уровня, а отставания в 1% низких ещё больше",
     "pen_ddr3": "Современный процессор с DDR3: крайне неудачная комбинация платформы",
     "pen_platform": "{got} не подойдёт: этот процессор поддерживает только {need}, слоты несовместимы",
+    "compat_noaffect": "на оценку выше не влияет — только напоминание о сборке",
     "pen_hdd": "HDD как системный диск: случайный доступ хуже на два порядка, загрузка примерно на 73% медленнее, чем с SSD SATA",
     "g_esports": "Киберспортивный шутер",
     "g_online": "Популярная сетевая игра",
@@ -1447,6 +1475,7 @@ const I18N = {
     "pen_chan": "Memoria en un solo canal: según mediciones, el doble canal da un 16–26% más de FPS en equipos de gama media y alta, con una diferencia aún mayor en los mínimos del 1%",
     "pen_ddr3": "Una CPU moderna con DDR3: una plataforma muy mal combinada",
     "pen_platform": "{got} no sirve: esta CPU solo admite {need} y las ranuras no son compatibles",
+    "compat_noaffect": "no afecta la puntuación de arriba, solo es un aviso de montaje",
     "pen_hdd": "HDD como disco de sistema: el acceso aleatorio es dos órdenes de magnitud peor y la carga es ~73% más lenta que con un SSD SATA",
     "g_esports": "Shooter de esports",
     "g_online": "Multijugador popular",
@@ -1585,6 +1614,7 @@ const I18N = {
     "pen_chan": "Memória em canal único: em medições, o canal duplo dá 16–26% mais FPS em conjuntos de faixa média e alta, com diferença ainda maior nos mínimos de 1%",
     "pen_ddr3": "CPU moderna com DDR3: plataforma muito mal combinada",
     "pen_platform": "{got} não serve: esta CPU só aceita {need}, e os slots não são compatíveis",
+    "compat_noaffect": "não afeta a pontuação acima, é apenas um aviso de montagem",
     "pen_hdd": "HDD como disco do sistema: o acesso aleatório é duas ordens de magnitude pior e o carregamento é ~73% mais lento que um SSD SATA",
     "g_esports": "FPS de esports",
     "g_online": "Online popular",
@@ -1723,6 +1753,7 @@ const I18N = {
     "pen_chan": "Pamięć jednokanałowa: według pomiarów dwa kanały dają o 16–26% więcej FPS w zestawach średniej i wyższej klasy, a różnica w 1% low jest jeszcze większa",
     "pen_ddr3": "Nowoczesny procesor z DDR3 — źle dobrana platforma",
     "pen_platform": "{got} nie pasuje: ten procesor obsługuje tylko {need}, a gniazda nie są zgodne",
+    "compat_noaffect": "nie wpływa na wynik powyżej — to tylko uwaga montażowa",
     "pen_hdd": "HDD jako dysk systemowy: losowy dostęp jest o dwa rzędy wielkości gorszy, a ładowanie trwa ok. 73% dłużej niż na SSD SATA",
     "g_esports": "Strzelanka e-sportowa",
     "g_online": "Popularna gra online",
@@ -1861,6 +1892,7 @@ const I18N = {
     "pen_chan": "Einkanal-Arbeitsspeicher: Messungen zufolge bringt Zweikanal bei Mittel- und Oberklasse-PCs 16–26 % mehr FPS, bei den 1 %-Lows ist der Abstand noch größer",
     "pen_ddr3": "Eine moderne CPU mit DDR3 – eine schlecht passende Plattform",
     "pen_platform": "{got} passt nicht: Diese CPU unterstützt nur {need}, die Slots sind nicht kompatibel",
+    "compat_noaffect": "beeinflusst die Punktzahl oben nicht — nur ein Hinweis zum Zusammenbau",
     "pen_hdd": "HDD als Systemlaufwerk: Der wahlfreie Zugriff ist um zwei Größenordnungen schlechter, Laden dauert ca. 73 % länger als mit einer SATA-SSD",
     "g_esports": "E-Sport-Shooter",
     "g_online": "Beliebtes Online-Spiel",
@@ -1999,6 +2031,7 @@ const I18N = {
     "pen_chan": "Mémoire en simple canal : mesuré, le double canal apporte 16 à 26 % de FPS en plus sur les configurations milieu et haut de gamme, avec un écart encore plus grand sur les 1 % low",
     "pen_ddr3": "Un CPU moderne avec de la DDR3 — une plateforme très mal assortie",
     "pen_platform": "{got} ne convient pas : ce CPU ne prend en charge que {need}, et les slots sont incompatibles",
+    "compat_noaffect": "n'affecte pas le score ci-dessus — simple note de montage",
     "pen_hdd": "HDD comme disque système : l'accès aléatoire est pire de deux ordres de grandeur et le chargement est ~73 % plus lent qu'avec un SSD SATA",
     "g_esports": "Shooter esport",
     "g_online": "Jeu en ligne populaire",
@@ -2137,6 +2170,7 @@ const I18N = {
     "pen_chan": "Tek kanal bellek: ölçümlere göre orta ve üst seviye sistemlerde çift kanal %16–26 daha fazla FPS sağlar, %1 düşük değerlerinde fark daha da büyüktür",
     "pen_ddr3": "Modern bir CPU ile DDR3: uyumsuz bir platform",
     "pen_platform": "{got} takılamaz: bu CPU yalnızca {need} destekler ve yuvalar uyumsuz",
+    "compat_noaffect": "yukarıdaki puanı etkilemez — yalnızca montaj notu",
     "pen_hdd": "Sistem diski olarak HDD: rastgele erişim iki mertebe daha kötü ve yükleme SATA SSD'ye kıyasla yaklaşık %73 daha yavaş",
     "g_esports": "E-spor nişancı",
     "g_online": "Popüler çevrimiçi oyun",
@@ -2891,25 +2925,35 @@ function evaluate(c){
   const lossRate = Math.min(0.97, partLoss);
   const cohesion = Math.max(0.03, Math.min(1, 1 - lossRate));
 
-  /* ---------- 硬性扣分：只针对物理上成立的问题 ---------- */
+  /* ---------- 硬性扣分：只针对「能装、但明显不够用」的配置 ---------- */
   const pens = [];
   if (c.memSize < MEM_MIN) pens.push({v: Math.min(18, (1 - c.memSize / MEM_MIN) * 30), t: t('pen_memsize', {n: c.memSize, need: MEM_MIN})});
   if (c.memChan === 1) pens.push({v: 10, t: t('pen_chan')});
-  /* 内存代际与平台不匹配的惩罚只在「真的装不上」时给：
-     12~14 代酷睿 DDR4/DDR5 都能上（cpuDdr 返回 0），不该罚。
-     旧版对 ddr===0 时因为两个条件都不成立，恰好也没罚 —— 这里显式写出来，避免以后改坏。 */
-  if (ddr !== 0 && ((ddr === 5 && c.memGen !== 'ddr5') || (ddr === 4 && c.memGen !== 'ddr4'))){
-    /* c.memGen 可能是 undefined（预设数据缺字段、URL/localStorage 回填不完整）。
-       直接 .toUpperCase() 会让整个 compute() 抛错、页面白屏，连带显卡那项的判定也一起没了。
-       这里兜底成空串，惩罚逻辑照常（不匹配才会走到这一支）。 */
-    const got = String(c.memGen || '').toUpperCase() || '—';
-    pens.push({v: 26, t: t('pen_platform', {need: ddr === 5 ? 'DDR5' : 'DDR4', got})});
-  }
-  if (cpuLevel > 70 && c.memGen === 'ddr3') pens.push({v: 16, t: t('pen_ddr3')});
   /* 硬盘：页面明确说「不参与均衡度判定、单独评价加载体验」，所以只对机械盘给一笔固定小扣分。
      旧版在「不参与判定」的同时又硬扣 12 分，逻辑上自相矛盾；且 SATA → PCIe5 之间一分不差，
      用户会以为硬盘档次毫无影响。现在的做法把差异集中在唯一真正影响体验的档位（机械盘）上。 */
   if (c.bus === 'hdd') pens.push({v: 12, t: t('pen_hdd')});
+
+  /* ---------- 兼容性提示：不扣分，只提示 ---------- */
+  /* 【为什么兼容性问题不参与打分】
+     均衡度回答的是「这套硬件配得均不均衡」—— 前提是它能装起来、能开机。
+     内存插槽插不上、DDR3 主板插不了新 CPU，这类是「这套配置根本不存在」，
+     不是「配得不好」，放进均衡度里等于拿一个不适用的维度去压另一个维度的分：
+       · 用户只是想对比「假如给这颗 CPU 配某张显卡会怎样」，
+         28 分的平台扣分会让整张对比表失去意义；
+       · 而且旧版这些扣分【从未在界面上显示过】—— pens 只参与了求和，
+         用户只会看到一个莫名少了 26 分的数字，比扣分本身更糟。
+     现在改为独立的 compatWarn，渲染成卡片里的一条提示，不动分数。 */
+  const compatWarn = [];
+  /* 只在「真的装不上」时提示：12~14 代酷睿 DDR4/DDR5 都能上（cpuDdr 返回 0），不该提示。 */
+  if (ddr !== 0 && ((ddr === 5 && c.memGen !== 'ddr5') || (ddr === 4 && c.memGen !== 'ddr4'))){
+    /* c.memGen 可能是 undefined（预设数据缺字段、URL/localStorage 回填不完整）。
+       直接 .toUpperCase() 会让整个 compute() 抛错、页面白屏，连带显卡那项的判定也一起没了。
+       这里兜底成空串。 */
+    const got = String(c.memGen || '').toUpperCase() || '—';
+    compatWarn.push({t: t('pen_platform', {need: ddr === 5 ? 'DDR5' : 'DDR4', got})});
+  }
+  if (cpuLevel > 70 && c.memGen === 'ddr3') compatWarn.push({t: t('pen_ddr3')});
 
   const penRaw = pens.reduce((sum, p) => sum + p.v, 0);
   const penSum = Math.min(45, penRaw);
@@ -2925,7 +2969,7 @@ function evaluate(c){
   memIt.judged = true; memIt.need = memNeed; memIt.lo = memLo; memIt.hi = memHi; memIt.band = bMem;
 
   return {
-    score, items, pens, cohesion, tier, absLevel, cpu,
+    score, items, pens, compatWarn, cohesion, tier, absLevel, cpu,
     lossRate, partLoss, penRaw, penSum,
     cpuLevel, gpuNeed, gpuLo, gpuHi, bGpu, memNeed, memLo, memHi, bMem, ddr
   };
@@ -3287,6 +3331,8 @@ function renderEmpty(){
   $('verdict').style.background = 'var(--panel2)';
   $('verdict').style.color = 'var(--txt2)';
   $('verdict').style.border = '1px solid var(--line)';
+  $('penList').innerHTML = '';
+  $('compatWarn').innerHTML = '';
   $('mark').style.left = '0%';
   $('tierNum').textContent = '--';
   $('tierNum').style.color = 'var(--txt3)';
@@ -3324,6 +3370,17 @@ function compute(){
   $('verdict').style.background = rgba(score, 0.13);
   $('verdict').style.color = col;
   $('verdict').style.border = '1px solid ' + rgba(score, 0.33);
+
+  /* 硬性扣分明细：每一项都写清扣了多少分。不列出来用户只会看到一个莫名变小的数字。 */
+  $('penList').innerHTML = (r.pens || []).map(p =>
+    `<div class="pen-item"><b>−${p.v.toFixed(0)}</b><span>${p.t}</span></div>`
+  ).join('');
+
+  /* 兼容性提示：单独一条，说明「这不影响上面的分数」。 */
+  const cw = r.compatWarn || [];
+  $('compatWarn').innerHTML = cw.map(w =>
+    `<div class="compat-item"><span class="cw-i">!</span><span>${w.t}<em class="cw-note">${t('compat_noaffect')}</em></span></div>`
+  ).join('');
 
   $('mark').style.left = Math.max(1, Math.min(99, score)) + '%';
 
