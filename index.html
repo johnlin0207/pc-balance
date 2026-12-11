@@ -31,6 +31,7 @@
     --pen:#f5a623; --pen2:#e57a3a; --pen3:#f0763a;
     --bad:#e5484d; --mid:#f5e223; --tagblue:#9dcaff; --tagblue2:#7fb4ea;
     --glow:#1a2230; --chipbd:#3d4a5a; --chipbg:rgba(76,154,255,.16);
+    --ic_cpu:#4c9aff; --ic_gpu:#30c47e; --ic_ram:#f0a23a; --ic_ssd:#b58cff;
     --accentRing:rgba(76,154,255,.14); --accentBd:rgba(76,154,255,.45);
     --trackbg2:#1a222c; --mark:#fff; --markGlow:rgba(255,255,255,.75);
   }
@@ -44,6 +45,7 @@
     --pen:#9a6700; --pen2:#bc4c00; --pen3:#b83c0a;
     --bad:#cf222e; --mid:#9a6700; --tagblue:#0969da; --tagblue2:#0550ae;
     --glow:#ffffff; --chipbd:#b6c4d4; --chipbg:rgba(9,105,218,.10);
+    --ic_cpu:#0969da; --ic_gpu:#1a7f4b; --ic_ram:#b5600a; --ic_ssd:#6a3fc9;
     --accentRing:rgba(9,105,218,.14); --accentBd:rgba(9,105,218,.40);
     --trackbg2:#dfe5ec; --mark:#1f2328; --markGlow:rgba(31,35,40,.35);
   }
@@ -84,9 +86,19 @@
 
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:15px 17px;}
   .card + .card{margin-top:14px;}
+  /* 左栏是「填配置」：卡片间距加大，各类别一眼分开。右栏是「看结果」，保持紧凑。 */
+  .layout > div:first-child > .card + .card{margin-top:22px;}
   .card h2{font-size:13.5px;margin:0 0 13px;color:var(--txt);font-weight:600;display:flex;align-items:center;gap:8px;}
   .card h2::before{content:"";width:3px;height:13px;border-radius:2px;background:var(--accent);}
   .card h2 .hint{font-weight:400;color:var(--txt3);font-size:11.5px;letter-spacing:.3px;}
+  /* 类别图标：替代左栏标题前的蓝色竖条（竖条只保留给右侧结果面板）。
+     图标色按类别区分，底色用同色的淡色块，深浅主题各有一套变量。 */
+  .layout > div:first-child .card h2::before{display:none;}
+  .ci{flex:0 0 auto;width:26px;height:26px;margin-left:-3px;border-radius:7px;display:inline-flex;
+    align-items:center;justify-content:center;background:color-mix(in srgb,currentColor 14%,transparent);}
+  .ci svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;}
+  .ci-cpu{color:var(--ic_cpu);} .ci-gpu{color:var(--ic_gpu);} .ci-ram{color:var(--ic_ram);}
+  .ci-ssd{color:var(--ic_ssd);} .ci-scene{color:var(--txt2);}
 
   /* 下拉宽度封顶 340px：原先铺满中间列（605px），箭头离内容近 550px、视觉脱节。
      第三列改 auto 并紧跟其后，单位（GB / MT/s / ×2）不再甩到卡片最右。 */
@@ -282,7 +294,7 @@
   <div class="layout">
     <div>
       <div class="card">
-        <h2><span data-i18n="c_usage">使用场景</span> <span class="hint" data-i18n="c_usage_h">决定各部件的重要性</span></h2>
+        <h2><i class="ci ci-scene"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2.5 5h13M2.5 9h13M2.5 13h13"/><circle cx="7" cy="5" r="1.7" fill="var(--panel)"/><circle cx="12" cy="9" r="1.7" fill="var(--panel)"/><circle cx="5.5" cy="13" r="1.7" fill="var(--panel)"/></svg></i><span data-i18n="c_usage">使用场景</span> <span class="hint" data-i18n="c_usage_h">决定各部件的重要性</span></h2>
         <div class="row">
           <label data-i18n="f_purpose">用途</label>
           <select id="usage">
@@ -327,7 +339,7 @@
       </div>
 
       <div class="card">
-        <h2><span data-i18n="c_cpu">处理器</span> <span class="hint" data-i18n="c_cpu_h">CPU</span></h2>
+        <h2><i class="ci ci-cpu"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="5" y="5" width="8" height="8" rx="1.5"/><rect x="7.7" y="7.7" width="2.6" height="2.6"/><path d="M6.8 2.2v2.3M11.2 2.2v2.3M6.8 13.5v2.3M11.2 13.5v2.3M2.2 6.8h2.3M2.2 11.2h2.3M13.5 6.8h2.3M13.5 11.2h2.3"/></svg></i><span data-i18n="c_cpu">处理器</span> <span class="hint" data-i18n="c_cpu_h">CPU</span></h2>
         <div class="row">
           <label data-i18n="f_brand">品牌</label>
           <div class="chips" id="cpuBrandChips">
@@ -349,7 +361,7 @@
       </div>
 
       <div class="card">
-        <h2><span data-i18n="c_gpu">显卡</span> <span class="hint" data-i18n="c_gpu_h">GPU</span></h2>
+        <h2><i class="ci ci-gpu"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5.5h13.2c.7 0 1.3.6 1.3 1.3v6.4c0 .7-.6 1.3-1.3 1.3H2z"/><circle cx="7" cy="10" r="2.5"/><path d="M13 7.5h1.5M4.5 14.5v1.8M13 14.5v1.8"/></svg></i><span data-i18n="c_gpu">显卡</span> <span class="hint" data-i18n="c_gpu_h">GPU</span></h2>
         <div class="row">
           <label data-i18n="f_brand">品牌</label>
           <div class="chips" id="gpuBrandChips">
@@ -371,7 +383,7 @@
       </div>
 
       <div class="card">
-        <h2><span data-i18n="c_ram">内存</span> <span class="hint" data-i18n="c_ram_h">RAM</span></h2>
+        <h2><i class="ci ci-ram"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="1.8" y="5" width="14.4" height="7" rx="1.2"/><rect x="4" y="7" width="2.8" height="3"/><rect x="7.6" y="7" width="2.8" height="3"/><rect x="11.2" y="7" width="2.8" height="3"/><path d="M4 12v2M7 12v2M10.5 12v2M13.5 12v2"/></svg></i><span data-i18n="c_ram">内存</span> <span class="hint" data-i18n="c_ram_h">RAM</span></h2>
         <div class="row">
           <label data-i18n="f_type">类型</label>
           <select id="memGen">
@@ -405,7 +417,7 @@
       </div>
 
       <div class="card">
-        <h2><span data-i18n="c_ssd">硬盘</span> <span class="hint" data-i18n="c_ssd_h">固态 / 机械</span></h2>
+        <h2><i class="ci ci-ssd"><svg viewBox="0 0 18 18" aria-hidden="true"><rect x="2.5" y="4.5" width="13" height="9" rx="1.5"/><path d="M5 11h4.5"/><circle cx="13" cy="11" r=".9" fill="currentColor" stroke="none"/></svg></i><span data-i18n="c_ssd">硬盘</span> <span class="hint" data-i18n="c_ssd_h">固态 / 机械</span></h2>
         <div class="row">
           <label data-i18n="f_iface">接口</label>
           <select id="ssdBus">
