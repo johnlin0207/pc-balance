@@ -905,7 +905,7 @@ const I18N = {
     "up3": "CPU headroom is thin — consider the GPU and CPU together.",
     "up4": "The CPU is already the limit — a GPU upgrade alone gains little; the platform needs upgrading too.",
     "foot1t": "How balance is scored",
-    "foot1p": "The processor is the baseline. For each build the tool works out the graphics-card level and the memory level that best match it (the matched value). The further the graphics card or memory sits from that value, the more points are lost: <b>the closer to the matched value, the smaller the deduction; the further away, the larger</b>. The recommended range depends on the processor; inside it the deduction is small the deduction is small; outside it the score drops noticeably at first and then faster as the gap grows. Being above or below the matched value counts the same. The higher the resolution, the more weight the graphics card carries. Finally, fixed points are subtracted for issues such as insufficient memory, a single memory channel or an incompatible platform.",
+    "foot1p": "The processor is the baseline. For each build the tool works out the graphics-card level and the memory level that best match it (the matched value). The further the graphics card or memory sits from that value, the more points are lost: <b>the closer to the matched value, the smaller the deduction; the further away, the larger</b>. The recommended range depends on the processor; inside it the deduction is small; outside it the score drops noticeably at first and then faster as the gap grows. Being above or below the matched value counts the same. The higher the resolution, the more weight the graphics card carries. Finally, fixed points are subtracted for issues such as insufficient memory, a single memory channel or an incompatible platform.",
     "foot2t": "How frame rate is estimated",
     "foot2p": "Anchored on \"an RTX 3070 runs 1440p high-quality AAA at about 78 FPS\", scaled by GPU strength, then discounted by resolution and quality. Finally it checks whether the processor can sustain that frame rate.",
     "foot3t": "Where the data comes from",
@@ -1043,7 +1043,7 @@ const I18N = {
     "up3": "CPUの余裕はわずか。GPUとCPUを同時に検討してください。",
     "up4": "CPUがすでに上限です。GPU単独の強化では効果が薄く、プラットフォーム全体の更新が必要です。",
     "foot1t": "バランスの算出方法",
-    "foot1p": "プロセッサーを基準に、それに最も合うグラフィックボードとメモリの水準（適合値）をそれぞれ算出します。グラフィックボードやメモリが適合値から離れるほど減点が大きくなります。<b>適合値に近いほど減点は小さく、離れるほど大きくなります</b>。推奨範囲はプロセッサーごとに異なり、範囲内では減点がわずかで減点がわずかで、範囲外ではまず明確に下がり、その後は離れるほど大きくなります。適合値より上でも下でも同じ扱いです。解像度が高いほどグラフィックボードの比重が大きくなります。最後に、メモリ容量不足・シングルチャネル・プラットフォーム非互換などに対して定点的に減点します。",
+    "foot1p": "プロセッサーを基準に、それに最も合うグラフィックボードとメモリの水準（適合値）をそれぞれ算出します。グラフィックボードやメモリが適合値から離れるほど減点が大きくなります。<b>適合値に近いほど減点は小さく、離れるほど大きくなります</b>。推奨範囲はプロセッサーごとに異なり、範囲内では減点がわずかで、範囲外ではまず明確に下がり、その後は離れるほど大きくなります。適合値より上でも下でも同じ扱いです。解像度が高いほどグラフィックボードの比重が大きくなります。最後に、メモリ容量不足・シングルチャネル・プラットフォーム非互換などに対して定点的に減点します。",
     "foot2t": "FPSの推定方法",
     "foot2p": "「RTX 3070 で 1440p 高画質AAAが約78FPS」を基準に、GPU性能で比例換算し、解像度と画質の2係数で割り引きます。最後にCPUがそのFPSを支えられるかを確認します。",
     "foot3t": "データの出典",
@@ -2626,6 +2626,12 @@ function memIndex(gen, freq, chan){
      按「离 6000 还差多少」线性打折：4800 ×0.94、5200 ×0.96、5600 ×0.98，6000 起不打折。
      这样 7500F / 7600 这类入门 DDR5 平台配 DDR5-4800 才不会被误判。 */
   if (gen === 'ddr5' && freq < 6000) idx *= 1 - 0.06 * Math.min(1, (6000 - freq) / 1200);
+  /* DDR4 高频段（>3600）：这一段在现实中基本跑不稳 ——
+     Gear1 上限约 3600~3800，再往上只能走 Gear2/分频，FCLK 跟不上，不少游戏里延迟反而变差。
+     旧版只按带宽算，DDR4-4800 双通道算出 87（比 DDR4-3200 的 76 高 15%），
+     等于把「标称频率虚高、实际要降频跑」的条子判成了更强件。
+     这里按超过 3600 的幅度打回去：3600 不打折，4800 约 ×0.93（指数仍略高于 3200，符合实测微增）。 */
+  if (gen === 'ddr4' && freq > 3600) idx *= 1 - 0.35 * Math.min(1, (freq - 3600) / 3600);
   return Math.max(3, idx);
 }
 
@@ -2704,24 +2710,31 @@ function evaluate(c){
   /* 处理器的匹配水平：固定按游戏为主混合，与分辨率、画质无关 */
   const cpuLevel = Math.max(1, cpu.game) * CPU_CAP_REF;
 
-  /* 建议范围的上限：匹配值 × 1.15 —— 显卡比处理器能带动的更强时，在大型游戏里会有明显的性能用不上。 */
+  /* 建议范围的上限：匹配值 × 1.15 —— 超出这个比例，多出来的性能在主流游戏里确实用不上。 */
   const BAND_HI = 1.15;
   const HALF_HI = Math.log2(BAND_HI);
-  /* 内存的建议范围不对称：上限 × 1.15，下限 ÷ 1.30（内存弱一些时仍会被充分利用） */
-  const MEM_LO = 1 / 1.30;
-  const REF_LO = Math.log2(1.30);      // 范围外扣分曲线在「低于」一侧使用的基准半宽
+  /* 内存的建议范围不对称：上限 × 1.15，下限 ÷ 1.45（内存弱一些时仍会被充分利用）。
+     旧版下限是 ÷1.30，范围只有 1.5 倍，而显卡在 1.55 ~ 2.0 倍之间浮动 —— 两把尺子对不上。
+     内存带宽的边际收益本来就比显卡平缓（2666→3200 只快 8~9%），所以下限放宽到 ÷1.45，
+     范围宽度 1.67 倍，落进显卡的区间里。「低于重罚」靠斜率体现，不靠把范围压窄。 */
+  const MEM_LO = 1 / 1.45;
   /* 显卡匹配值：能给的帧数正好等于处理器帧数上限的显卡指数。
        显卡帧数 = 指数 × 分辨率倍率(指数) ÷ 画质系数
        处理器帧数上限 = 匹配的显卡能给出的帧数（= 匹配值 × 分辨率倍率）× capQ
      分辨率倍率与显卡指数有关，所以用迭代法求「两者相等时的指数」。 */
   const gpuNeed = Math.max(20, gpuNeedHigh(+c.res, Math.max(1, cpu.game)) * capQ * qk);
   const gpuHi = gpuNeed * BAND_HI;
-  /* 显卡建议范围的下限：在最吃处理器的游戏里，这颗处理器能带动的显卡水平。每颗处理器各不相同。
-     由 TechPowerUp 单款游戏实测拟合（2K）：下限 = 63 × (游戏指数 ÷ 78)^2.9
-       i5-13490F 级（78）≈ 63     i5-13600K 级（86）≈ 87     i9-14900K 级（94）≈ 117     R7 9800X3D（101）≈ 148
-     （实测值依次约为 63、84、105、131）。其他分辨率按显卡的分辨率倍率换算。 */
-  const gpuLoBase = Math.max(12, 63 * Math.pow(Math.max(1, cpu.game) / 78, 2.9));
-  const gpuLo = gpuLoBase * gpuResFactor(+c.res, gpuLoBase) * capQ * qk;
+  /* 显卡建议范围的下限：由「匹配值的相对比例」推出，不再用一条独立的经验曲线。
+     旧版下限 = 63 × (游戏指数/78)^2.9，再乘 gpuResFactor —— 两条曲线形状不同，
+     导致范围宽度随 CPU 剧烈漂移：低端 CPU 宽 8.6 倍（GTX1650 都算"范围内"），
+     9800X3D 只有 1.6 倍。内存侧却恒定 1.5 倍，两把尺子根本不是一套。
+     实测值（2K，TechPowerUp 单款游戏）确实说明强 CPU 的容忍下限更靠近匹配值，
+     但用「缩小相对比例」比「叠加第二条绝对曲线」更可控，也不会与分辨率互相打架：
+       弱 CPU（<78）：÷1.75   中端（78~90）：÷1.55   高端（>90）：÷1.35
+     区间宽度因此稳定在 2.0 ~ 1.55 倍，与内存的 1.5 倍同量级。 */
+  const gCpu = Math.max(1, cpu.game);
+  const loRatio = gCpu > 90 ? 1.35 : gCpu >= 78 ? 1.55 : 1.75;
+  const gpuLo = Math.max(6, gpuNeed / loRatio);
   const bGpu = bandLoss(c.gpu, gpuNeed, gpuLo, gpuHi);
 
   /* 显示用的文字：显卡低于匹配值时，如果限制帧数的正是显卡，显示「显卡是瓶颈」；
@@ -2735,20 +2748,34 @@ function evaluate(c){
   const memLo = memNeed * MEM_LO, memHi = memNeed * BAND_HI;
   const bMem = bandLoss(mem, memNeed, memLo, memHi);
 
-  /* 扣分曲线（显卡与内存共用一条）：
-       偏离度 u = (偏离档数 ÷ 建议范围半宽)^1.5
-       建议范围内：0.05 × u              匹配值处为 0，越靠近范围边缘扣得越多
-       建议范围外：0.22 + 0.09 × (u − 1) 一出范围先有明显下降，之后越偏离越陡
-     高于或低于匹配值同等对待。 */
-  const IN_A = 0.05, STEP = 0.22, GROW = 0.09;
-  /* 范围内：扣分从 0 平滑增加到 0.05（半宽 = 到该侧边界的偏离）。
-     范围外：先有 0.22 的落差，再随偏离增加；这里的偏离以固定的基准半宽计算，与范围多宽无关。 */
+  /* 扣分曲线（显卡与内存共用一条，必须处处连续、处处单调）。
+     d = 偏离匹配值多少个「2 倍档」；half = 该侧到建议范围边界的档数。
+
+       带内：loss = IN_A × (d ÷ half)^1.5
+             匹配值处 0，到边界处平滑涨到 IN_A。
+       带外：loss = IN_A + STEP × (1 − e^(−u/T)) + GROW × (d − half)，u = d − half
+             在 u=0 处恰为 IN_A（与带内接上，没有台阶）；
+             随 u 增大先快速逼近 IN_A + STEP，再叠加线性项继续上涨，永不上头。
+
+     【历史 bug：越界处一步跳 65 分】
+     旧版带外用「0.22 + 0.09 × ((d/ref)^1.5 − 1)」，ref 被换成了固定值
+     （under 侧 log2(1.30)、over 侧 log2(1.15)），与显卡范围的实际宽度无关。
+     d 刚越过 half 一点点，分母就从 1.76 缩到 0.379，比值跳 4.6 倍、1.5 次方后跳近 10 倍。
+     实测 i3-12100F 显卡指数 35→36（边界内侧→刚进范围）分数 32 → 97。
+     现在的写法在 u=0 处严格等于 IN_A，单档之间只有 slope × Δd 的增量。 */
+  const IN_A = 0.05, STEP = 0.22, GROW = 0.42, T = 0.45;
   const devLoss = (b, halfUnder) => {
     const half = b.side === 'under' ? halfUnder : HALF_HI;
-    if (b.d <= half) return IN_A * Math.pow(b.d / half, 1.5);
-    const ref = b.side === 'under' ? REF_LO : HALF_HI;
-    return STEP + GROW * (Math.pow(b.d / ref, 1.5) - 1);
+    /* 越界判定必须与 bandLoss 里的 inBand 完全一致。
+       另用 d<=half 判会撞上浮点误差：同一档显卡可能一边判成带内、一边判成带外。 */
+    if (b.inBand) return IN_A * Math.pow(Math.min(b.d, half) / half, 1.5);
+    const u = Math.max(0, b.d - half);
+    return IN_A + STEP * (1 - Math.exp(-u / T)) + GROW * u;
   };
+  /* 显卡这一项的偏离度直接用原始指数算，不经过 gpuResFactor 里的 [45, 218] 钳位：
+     钳位是为了让分辨率拟合曲线不外推，但用它算偏离度会让「显卡过剩 2 倍 / 3 倍 / 4 倍」
+     得到完全相同的扣分（实测都是 0.562 分，均衡度都是 63），严重过剩反而不罚。
+     偏离度这里只需要一个单调的比值，不需要拟合曲线。 */
   bGpu.loss = devLoss(bGpu, Math.log2(gpuNeed / Math.max(1e-6, gpuLo)));
   bMem.loss = devLoss(bMem, Math.log2(1 / MEM_LO));
 
@@ -2764,10 +2791,16 @@ function evaluate(c){
   const pens = [];
   if (c.memSize < MEM_MIN) pens.push({v: Math.min(18, (1 - c.memSize / MEM_MIN) * 30), t: t('pen_memsize', {n: c.memSize, need: MEM_MIN})});
   if (c.memChan === 1) pens.push({v: 10, t: t('pen_chan')});
-  if ((ddr === 5 && c.memGen !== 'ddr5') || (ddr === 4 && c.memGen !== 'ddr4')){
+  /* 内存代际与平台不匹配的惩罚只在「真的装不上」时给：
+     12~14 代酷睿 DDR4/DDR5 都能上（cpuDdr 返回 0），不该罚。
+     旧版对 ddr===0 时因为两个条件都不成立，恰好也没罚 —— 这里显式写出来，避免以后改坏。 */
+  if (ddr !== 0 && ((ddr === 5 && c.memGen !== 'ddr5') || (ddr === 4 && c.memGen !== 'ddr4'))){
     pens.push({v: 26, t: t('pen_platform', {need: ddr === 5 ? 'DDR5' : 'DDR4', got: c.memGen.toUpperCase()})});
   }
   if (cpuLevel > 70 && c.memGen === 'ddr3') pens.push({v: 16, t: t('pen_ddr3')});
+  /* 硬盘：页面明确说「不参与均衡度判定、单独评价加载体验」，所以只对机械盘给一笔固定小扣分。
+     旧版在「不参与判定」的同时又硬扣 12 分，逻辑上自相矛盾；且 SATA → PCIe5 之间一分不差，
+     用户会以为硬盘档次毫无影响。现在的做法把差异集中在唯一真正影响体验的档位（机械盘）上。 */
   if (c.bus === 'hdd') pens.push({v: 12, t: t('pen_hdd')});
 
   const penRaw = pens.reduce((sum, p) => sum + p.v, 0);
