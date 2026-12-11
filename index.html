@@ -133,7 +133,7 @@
     box-shadow:0 0 8px var(--markGlow);transition:left .5s cubic-bezier(.4,0,.2,1);transform:translateX(-50%);}
   .scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--txt3);margin-top:5px;}
 
-  /* ---------- 整机绝对性能（与均衡度解耦的副指标） ---------- */
+  /* ---------- 整机总体性能（与均衡度解耦的副指标） ---------- */
   .tier{margin-top:14px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 11px 8px;}
   .tier-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
   .tier-lab{font-size:11.5px;color:var(--txt3);}
@@ -448,7 +448,7 @@
       <div class="card">
         <h2><span data-i18n="c_balance">均衡度</span> <span class="hint" data-i18n="c_balance_h">0–100 分</span></h2>
         <div class="score-num" id="scoreNum">--</div>
-        <div class="score-lab" data-i18n="scorelab">只看搭配是否协调，与整机绝对性能无关</div>
+        <div class="score-lab" data-i18n="scorelab">只看搭配是否协调，与整机总体性能无关</div>
         <div class="verdict" id="verdict" data-i18n="waiting">等待计算</div>
 
         <div class="bar"><div class="mark" id="mark" style="left:0%"></div></div>
@@ -457,7 +457,7 @@
         <!-- 绝对性能副指标：回答"这套机器本身强不强"，与均衡度互不干扰 -->
         <div class="tier">
           <div class="tier-top">
-            <span class="tier-lab"><span data-i18n="absperf">整机绝对性能</span> <i>/ 100</i></span>
+            <span class="tier-lab"><span data-i18n="absperf">整机总体性能</span> <i>/ 100</i></span>
             <span class="tier-num" id="tierNum">--</span>
           </div>
           <div class="tier-track"><i id="tierBar"></i></div>
@@ -2900,7 +2900,7 @@ const SSD_LABEL = {pcie3:"≈ 3500 MB/s", pcie4:"≈ 7300 MB/s", pcie5:"≈ 1400
 const SSD_PRESET = {pcie3:[3500,3000], pcie4:[7000,6500], pcie5:[13000,12000], sata:[550,500], hdd:[180,180]};
 
 /* 场景权重：不同用途下各部件的相对重要性。
-   注意 ssd 权重只用于「整机绝对性能」，不参与均衡度判定（见 evaluate 里的说明）。 */
+   注意 ssd 权重只用于「整机总体性能」，不参与均衡度判定（见 evaluate 里的说明）。 */
 const USAGE_W = {
   game:   {cpu:0.78, gpu:1.00, mem:0.55, ssd:0.32},
   mixed:  {cpu:1.00, gpu:0.85, mem:0.65, ssd:0.55},
@@ -3093,7 +3093,7 @@ function evaluate(c){
 
      【两个读数，互不干扰】
      均衡度     = "配得搭不搭"：显卡要的 CPU、CPU 要的内存，是否落在建议范围内。
-     整机绝对性能 = "它能跑多快"：截断掉远超场景需求的堆料后，四项（含硬盘）的几何平均水平。
+     整机总体性能 = "它能跑多快"：截断掉远超场景需求的堆料后，四项（含硬盘）的几何平均水平。
      一台配得很搭的 i3-12100F + 3050，绝对性能低但均衡度可以很高；
      一台 14900KS + 3070，绝对性能不低但均衡度很差。两者刻意不做任何加权拼合，
      否则"贵"会混进"搭"，用户就没法单独判断自己那笔钱花得对不对。
@@ -3133,7 +3133,7 @@ function evaluate(c){
   const capGpu = c.usage === 'office' ? 26
     : (ANCHOR * (RES_GPU[+c.res] || 1) * (c.usage === 'work' ? 0.85 : 1.0) * 1.42);
   /* 办公场景的 CPU 上限原为 70：超过它的处理器一律按 70 计，
-     于是 13490F 和 14900K 的「整机绝对性能」完全相同（都是 79）。
+     于是 13490F 和 14900K 的「整机总体性能」完全相同（都是 79）。
      办公确实用不满旗舰，但不该毫无差别 —— 提到 120（本刻度的最高点），
      即不再额外封顶，由下面按对数压缩的刻度本身来体现收益递减。 */
   const capCpu = c.usage === 'office' ? 120
@@ -3191,7 +3191,7 @@ function evaluate(c){
      【保留判据 B2】它衡量的是"预算错配"（CPU 多线程能力 vs 显卡吞吐量），
      不属于性能匹配，但用户明确说过 14900KS+3070 这种就是配错方向，所以保留。 */
 
-  // ---- 整机绝对性能（副指标）：用截断后的全部部件，防止 5090 配 1080p 把分数刷高 ----
+  // ---- 整机总体性能（副指标）：用截断后的全部部件，防止 5090 配 1080p 把分数刷高 ----
   let wSumAll = 0, logSumAll = 0;
   items.forEach(it => {
     wSumAll += it.w;
@@ -3732,7 +3732,7 @@ function compute(){
 
   $('mark').style.left = Math.max(1, Math.min(99, score)) + '%';
 
-  // 整机绝对性能副指标
+  // 整机总体性能副指标
   $('tierNum').textContent = r.tier;
   $('tierNum').style.color = scoreColor(Math.min(100, r.tier * 1.15));
   $('tierBar').style.width = Math.max(2, Math.min(100, r.tier)) + '%';
