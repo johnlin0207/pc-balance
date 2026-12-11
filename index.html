@@ -501,6 +501,7 @@
 
         <div class="game-games" id="gameGames"></div>
         <div class="game-note" data-i18n="gamenote">按显卡强弱、分辨率和画质折算的估算值，不是实测帧数</div>
+        <div class="game-note" data-i18n="gamenote_raster">显卡性能只按光栅渲染评估，不考虑 DLSS、FSR、XeSS 和帧生成等技术带来的帧数提升</div>
       </div>
     </div>
   </div>
@@ -574,6 +575,7 @@ const I18N = {
     // 游戏卡片
     goalfps:'目标帧率', goalreach:'目标达成', bottleneck:'谁在拖慢帧数',
     gamenote:'按显卡强弱、分辨率和画质折算的估算值，不是实测帧数',
+    gamenote_raster:'显卡性能只按光栅渲染评估，不考虑 DLSS、FSR、XeSS 和帧生成等技术带来的帧数提升',
     goalline:'（目标线 {n}）',
     // 子项
     n_cpu:'处理器', n_gpu:'显卡', n_ram:'内存', n_ssd:'硬盘',
@@ -680,6 +682,7 @@ const I18N = {
     subheadhint:'Higher = stronger', ref_band:'recommended range',
     goalfps:'Target FPS', goalreach:'Goal reached', bottleneck:'What limits FPS',
     gamenote:'An estimate scaled by GPU strength, resolution and quality — not measured frame rates',
+    gamenote_raster:'Graphics performance is assessed for rasterization only; frame-rate gains from DLSS, FSR, XeSS and frame generation are not included.',
     goalline:'(target {n})',
     n_cpu:'Processor', n_gpu:'Graphics card', n_ram:'Memory', n_ssd:'Storage',
     level:'Level {n}', read:'Read {n} MB/s',
@@ -777,6 +780,7 @@ const I18N = {
     subheadhint:'数値が高いほど高性能', ref_band:'推奨範囲',
     goalfps:'目標FPS', goalreach:'目標達成率', bottleneck:'FPSを制限しているもの',
     gamenote:'GPU性能・解像度・画質から換算した推定値です。実測値ではありません',
+    gamenote_raster:'グラフィック性能はラスタライズ描画のみで評価しています。DLSS・FSR・XeSS・フレーム生成などによるFPS向上は含まれません。',
     goalline:'（目標 {n}）',
     n_cpu:'CPU', n_gpu:'グラフィックボード', n_ram:'メモリ', n_ssd:'ストレージ',
     level:'レベル {n}', read:'読込 {n} MB/s',
