@@ -180,12 +180,24 @@
     transform:translateY(-65%) rotate(45deg);pointer-events:none;transition:transform .15s;}
   .combo.open::after{transform:translateY(-25%) rotate(-135deg);}
   .combo input:focus{border-color:var(--focus);}
-  .combo-list{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:100%;width:max-content;max-width:min(520px,86vw);max-height:230px;overflow-y:auto;
+  /* max-height 用 6.6 行而不是整数行：最后一行露出一截，暗示「下面还有、可以滚」。
+     刚好卡在行边界上时列表看着像已经到底，用户不会去滚。 */
+  .combo-list{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:100%;width:max-content;max-width:min(520px,86vw);max-height:224px;overflow-y:auto;
     background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px;
     box-shadow:0 8px 24px var(--shadow);display:none;}
   .combo-list.open{display:block;}
+  /* 【下拉不能压到下面的控件上】列表是绝对定位的，默认会盖住「显卡」「内存」等后面的卡片，
+     用户在列表上滑动滚轮时，底下的下拉框会跟着"透"过来，看着像重影。
+     列表打开时把所在那张卡片的层级抬起来、并给它一个实色底，
+     这样列表始终在卡片之上，卡片之间的遮挡关系也符合直觉。 */
+  .card:has(.combo-list.open){position:relative;z-index:20;background:var(--panel);}
+  /* 【下拉盖不住下面的输入框】
+     列表是 z-index:30，但它所在的 .combo 没有自己的层，后面的兄弟 .combo 会按文档顺序盖上来
+     —— z-index 只在同一层叠上下文内比较，子元素再高也顶不过父级被压在后面。
+     所以列表打开时把 .combo 本身也抬一层。 */
+  .combo:has(.combo-list.open){z-index:31;}
   .combo-opt{padding:6px 9px;border-radius:5px;font-size:12.5px;cursor:pointer;color:var(--txt2);
-    display:flex;justify-content:space-between;gap:8px;}
+    display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
   .combo-opt:hover,.combo-opt.on{background:var(--hover);color:var(--txt);}
   .combo-opt.sel{color:var(--tagblue2);font-weight:600;}
   .combo-opt small{color:var(--txt3);font-size:11px;white-space:nowrap;}
@@ -607,6 +619,8 @@ const I18N = {
     "n_ram": "内存",
     "n_ssd": "硬盘",
     "level": "水平 {n}",
+    "game_pct": "游戏性能 {n}%",
+    "perf_pct": "性能 {n}%",
     "read": "读 {n} MB/s",
     "match": "匹配",
     "drag": "拖后腿",
@@ -746,6 +760,8 @@ const I18N = {
     "n_ram": "記憶體",
     "n_ssd": "儲存裝置",
     "level": "水準 {n}",
+    "game_pct": "遊戲效能 {n}%",
+    "perf_pct": "效能 {n}%",
     "read": "讀取 {n} MB/s",
     "match": "匹配",
     "drag": "拖後腿",
@@ -885,6 +901,8 @@ const I18N = {
     "n_ram": "Memory",
     "n_ssd": "Storage",
     "level": "Level {n}",
+    "game_pct": "Gaming {n}%",
+    "perf_pct": "Perf {n}%",
     "read": "Read {n} MB/s",
     "match": "Matched",
     "drag": "Holding it back",
@@ -1024,6 +1042,8 @@ const I18N = {
     "n_ram": "メモリ",
     "n_ssd": "ストレージ",
     "level": "レベル {n}",
+    "game_pct": "ゲーム性能 {n}%",
+    "perf_pct": "性能 {n}%",
     "read": "読込 {n} MB/s",
     "match": "適正",
     "drag": "足を引っ張っている",
@@ -1163,6 +1183,8 @@ const I18N = {
     "n_ram": "메모리",
     "n_ssd": "저장장치",
     "level": "수준 {n}",
+    "game_pct": "게임 성능 {n}%",
+    "perf_pct": "성능 {n}%",
     "read": "읽기 {n} MB/s",
     "match": "잘 맞음",
     "drag": "발목을 잡음",
@@ -1302,6 +1324,8 @@ const I18N = {
     "n_ram": "Память",
     "n_ssd": "Накопитель",
     "level": "Уровень {n}",
+    "game_pct": "Игровая {n}%",
+    "perf_pct": "Произв. {n}%",
     "read": "Чтение {n} МБ/с",
     "match": "Подходит",
     "drag": "Подтормаживает",
@@ -1441,6 +1465,8 @@ const I18N = {
     "n_ram": "Memoria",
     "n_ssd": "Almacenamiento",
     "level": "Nivel {n}",
+    "game_pct": "Juegos {n}%",
+    "perf_pct": "Rend. {n}%",
     "read": "Lectura {n} MB/s",
     "match": "Adecuado",
     "drag": "Frena al equipo",
@@ -1580,6 +1606,8 @@ const I18N = {
     "n_ram": "Memória",
     "n_ssd": "Armazenamento",
     "level": "Nível {n}",
+    "game_pct": "Jogos {n}%",
+    "perf_pct": "Desemp. {n}%",
     "read": "Leitura {n} MB/s",
     "match": "Adequado",
     "drag": "Segurando o PC",
@@ -1719,6 +1747,8 @@ const I18N = {
     "n_ram": "Pamięć RAM",
     "n_ssd": "Dysk",
     "level": "Poziom {n}",
+    "game_pct": "Gry {n}%",
+    "perf_pct": "Wydaj. {n}%",
     "read": "Odczyt {n} MB/s",
     "match": "Pasuje",
     "drag": "Spowalnia zestaw",
@@ -1858,6 +1888,8 @@ const I18N = {
     "n_ram": "Arbeitsspeicher",
     "n_ssd": "Speicher",
     "level": "Stufe {n}",
+    "game_pct": "Spiele {n}%",
+    "perf_pct": "Leist. {n}%",
     "read": "Lesen {n} MB/s",
     "match": "Passend",
     "drag": "Bremst den PC",
@@ -1997,6 +2029,8 @@ const I18N = {
     "n_ram": "Mémoire",
     "n_ssd": "Stockage",
     "level": "Niveau {n}",
+    "game_pct": "Jeux {n}%",
+    "perf_pct": "Perf. {n}%",
     "read": "Lecture {n} Mo/s",
     "match": "Adéquat",
     "drag": "Freine la machine",
@@ -2136,6 +2170,8 @@ const I18N = {
     "n_ram": "Bellek",
     "n_ssd": "Depolama",
     "level": "Seviye {n}",
+    "game_pct": "Oyun {n}%",
+    "perf_pct": "Perf. {n}%",
     "read": "Okuma {n} MB/s",
     "match": "Uygun",
     "drag": "Sistemi yavaşlatıyor",
@@ -2388,7 +2424,12 @@ const CPU_DB = {
     [ "R9 7950X",          167, 170, {c:16,z:5}, 86],
     [ "R9 7950X3D",        168, 120, {c:16,t:32,z:5,x3d:1}, 92],
     /* ---- 锐龙 9 系列 ---- */
-    [ "R5 9600X",          81, 65, {c:6,z:6}, 90],
+    /* 【2026-12-11 校正】9600X 原为 90，与 9900X 并列、还高于 9700X（89），是错的。
+       依据：TechPowerUp 9600X 评测自述 1080p 落后 9700X 约 2%；
+       Testing Games 实测 10 款游戏（RTX 5090 / 1080p）9700X 全部领先，平均约 +6%
+       （赛博朋克 100 vs 89、最后生还者 164 vs 147、战地 197 vs 177）。
+       现改为 88，低于 9700X 的 89 —— 六核 Zen5 打不过八核 Zen5。 */
+    [ "R5 9600X",          81, 65, {c:6,z:6}, 88],
     [ "R7 9700X",          99, 65, {c:8,z:6}, 89],
     [ "R7 9800X3D",        108, 120, {c:8,z:6,x3d:1}, 101],
     [ "R7 9850X3D",        111, 120, {c:8,z:6,x3d:1}, 103],
@@ -2675,8 +2716,21 @@ const CPU_CAP_Q   = {low:3.6 / 1.55, mid:2.4 / 1.55, high:1.00, ultra:1.15 / 1.5
 const MEM_MIN = 16;                              // 建议的最低内存容量（GB）
 
 /* 处理器数据：数据库里存的是「游戏指数」= TechPowerUp 实测 1080p 平均帧数 ÷ 1.98（9800X3D = 101）。
-   页面上显示的「水平」就是实测帧数本身。 */
+   【2026-12-11】页面不再把指数乘回 1.98 显示帧数 —— 改为直接显示游戏指数。
+   原因：显卡指数的口径是 2K 帧数、处理器指数的口径是 1080p 帧数，
+   两个数字并排出现时看着像同一把尺子（9800X3D 的 200 对 5090 的 218），
+   会让人误以为处理器几乎追平了显卡。现在改成两边都用「相对最强者的百分比」，
+   口径统一在"占最强者的比例"上，与具体分辨率、帧数无关。 */
 const CPU_FPS_PER_IDX = 1.98;
+
+/* 处理器游戏指数的参考值（9800X3D），以及全库最强处理器；
+   用于把游戏指数换算成 0~100+ 的相对百分比，和显卡侧对齐。 */
+const CPU_GAME_MAX = Math.max(...Object.keys(CPU_DB).flatMap(b => CPU_DB[b].map(r => r[4] || 0)));
+const GPU_IDX_MAX  = Math.max(...Object.keys(GPU_DB).flatMap(b => GPU_DB[b].map(r => r[1] || 0)));
+/* 游戏指数 → 百分比：以 9800X3D 的 101 为 100%，更强的新品会超过 100 */
+const CPU_PCT_REF  = 101;
+const cpuGamePct = g => Math.max(1, g) / CPU_PCT_REF * 100;
+const gpuPct     = i => Math.max(1, i) / GPU_IDX_MAX * 100;
 /* 游戏指数换算到内存匹配值所用刻度的系数 */
 
 const CPU_CAP_REF = 1.161;
@@ -2967,6 +3021,16 @@ function evaluate(c){
   cpuIt.judged = true;
   gpuIt.judged = true; gpuIt.need = gpuNeed; gpuIt.lo = gpuLo; gpuIt.hi = gpuHi; gpuIt.band = bGpu;
   memIt.judged = true; memIt.need = memNeed; memIt.lo = memLo; memIt.hi = memHi; memIt.band = bMem;
+
+  /* ---------- 显示用的百分比 ----------
+     右侧面板和下拉列表必须显示同一个数，否则「下拉里写 102%、面板上写 204」会被当成 bug。
+     处理器：游戏指数 ÷ 101（9800X3D = 100%）
+     显卡：  显卡指数 ÷ 218（RTX 5090 = 100%）
+     内存：  内存指数 ÷ 112（= 内存够用上限 CAP.mem，也是面板上的满格点）
+     硬盘不给百分比 —— 它的指数与前三者不同量纲，硬凑一个百分比只会误导。 */
+  cpuIt.pct = cpuGamePct(cpu.game);
+  gpuIt.pct = gpuPct(c.gpu);
+  memIt.pct = mem / 112 * 100;
 
   return {
     score, items, pens, compatWarn, cohesion, tier, absLevel, cpu,
@@ -3426,12 +3490,14 @@ function compute(){
     Math.max(BAR_MIN, Math.min(100, 50 + (actual / Math.max(1e-6, need) - 1) * 100));
 
   /* 只显示处理器、显卡、内存三行；硬盘不参与均衡度判定，不再在这里展示 */
+  /* 右上角读数统一用「相对最强者的百分比」，与下拉列表同一口径（见 cpuGamePct / gpuPct）。 */
+  const pctTxt = it => it.pct == null ? '' : t(it.key === 'cpu' ? 'game_pct' : 'perf_pct', {n: it.pct.toFixed(0)});
   $('subList').innerHTML = r.items.filter(it => it.key !== 'ssd').map(it => {
     if (!it.judged){
       return `<div class="sub-item" data-k="${it.key}">
         <div class="sub-top">
           <span class="nm">${catIcon(it.key)}${it.name}</span>
-          <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · <span style="color:var(--txt3)">${t('not_judged')}</span></span>
+          <span class="vv"><em>${pctTxt(it)}</em> · <span style="color:var(--txt3)">${t('not_judged')}</span></span>
         </div>
         <div class="track"><i style="width:50%;background:var(--neutral)"></i></div>
       </div>`;
@@ -3441,7 +3507,7 @@ function compute(){
       return `<div class="sub-item" data-k="${it.key}">
         <div class="sub-top">
           <span class="nm">${catIcon(it.key)}${it.name}</span>
-          <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · <span style="color:var(--tagblue2)">${t('is_ref')}</span></span>
+          <span class="vv"><em>${pctTxt(it)}</em> · <span style="color:var(--tagblue2)">${t('is_ref')}</span></span>
         </div>
         <div class="track"><i style="width:50%;background:var(--ref)"></i></div>
       </div>`;
@@ -3475,7 +3541,7 @@ function compute(){
     return `<div class="sub-item" data-k="${it.key}">
       <div class="sub-top">
         <span class="nm">${catIcon(it.key)}${it.name}</span>
-        <span class="vv"><em>${t('level', {n: it.i.toFixed(0)})}</em> · ${tag}</span>
+        <span class="vv"><em>${pctTxt(it)}</em> · ${tag}</span>
       </div>
       <div class="track"><i style="width:${pos.toFixed(1)}%;background:${barCol}"></i><span class="tick${loOut}" style="left:${loPct.toFixed(1)}%"></span><span class="tick${hiOut}" style="left:${hiPct.toFixed(1)}%"></span></div>
       <div style="font-size:10.5px;color:var(--txt3);margin-top:8px;line-height:1.5">${rangeTxt}</div>
@@ -3664,18 +3730,24 @@ function setTheme(theme){
   });
   sel.onchange = () => setLang(sel.value);
 })();
-/* ---------- 可搜索下拉 ---------- */
+/* ---------- 可搜索下拉 ----------
+   【口径统一】两个下拉最右侧的数字必须是同一把尺子，用户才能横向比较。
+   旧版：处理器显示 1080p 实测帧数（9800X3D = 200），显卡显示 2K 实测帧数（5090 = 218），
+   两个不同分辨率的帧数并排，看着像"处理器只差显卡 8%"。
+   新版：都显示「相对最强者的百分比」——
+     处理器 = 游戏指数 ÷ 101（9800X3D 为 100%，9850X3D 约 102%）
+     显卡   = 显卡指数 ÷ 218（RTX 5090 为 100%）
+   处理器这一侧改用游戏指数而非"多核水平"，因为整机能不能跑游戏由单核游戏性能决定；
+   X3D 的 3D 缓存优势已经直接体现在游戏指数里（7800X3D 游戏 98 但多核只有 92），
+   不需要另外加系数。 */
 makeCombo('cpu', 'cpuModel', 'cpuSearch', 'cpuList',
   () => CPU_DB[state.cpuBrand],
   it => cpuSpec(it[3]),
-  /* 最右侧显示工具算出的「水平」，与右侧进度条上的读数同一口径：
-     按当前选的使用场景和分辨率计算，换了场景或分辨率后再打开下拉，数值会跟着变。 */
-  it => t('level', {n: Math.round(cpuIndex({
-        cpuMt: it[1], cpuGame: it[4]
-      }).eff)}));
+  it => t('game_pct', {n: Math.round(cpuGamePct(it[4]))}));
 makeCombo('gpu', 'gpuModel', 'gpuSearch', 'gpuList',
   () => GPU_DB[state.gpuBrand],
-  it => t('level', {n: it[1]}));
+  null,
+  it => t('perf_pct', {n: Math.round(gpuPct(it[1]))}));
 $('cpuSearch').placeholder = t('combo_ph');
 $('gpuSearch').placeholder = t('combo_ph');
 
