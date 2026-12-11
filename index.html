@@ -3316,10 +3316,12 @@ function evaluate(c){
      4K 下几乎任何主流配置都是显卡先到极限（13490F 配 4070 Ti 也是），
      这是「处理器有富余」，不是显卡拖了后腿。只有连目标帧数都达不到时才算拖后腿。
      判定用游戏预估的同一套帧数（est 已含单通道折损），保证两块面板口径一致。
-     扣分改为 0.20/档 的单一斜率（不含范围外的陡降段），上限仍是 0.30。 */
+     扣分改为 0.45/档 的单一斜率（不含范围外的陡降段），上限仍是 0.30。
+     斜率的取值依据：13490F + 3070 在 2K 下低 30%（0.43 档），应落在「均衡」(76~87) 而不是
+     「非常均衡」(≥88)。取 0.20 时只扣约 5 分、得到 90.6 分，被用户指出与「显卡明显是瓶颈」不符。 */
   const gEst = gameEstimate(c);
   bGpu.limitOk = bGpu.side === 'under' && gEst.limitBy === 'gpu' && gEst.est >= c.fpsTarget;
-  if (bGpu.limitOk) bGpu.loss = Math.min(UNDER_CAP, bGpu.d * 0.20);
+  if (bGpu.limitOk) bGpu.loss = Math.min(UNDER_CAP, bGpu.d * 0.45);
 
   /* ---- 内存：建议范围 = 「与这颗 CPU 最匹配的内存」±15%（内存指数）----
      memNeed = 81 + 0.40 × (cpuLevel − 84)，依据的典型搭配（全部落在 ±15% 内）：
