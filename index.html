@@ -2982,6 +2982,85 @@ function setChip(container, v){
   [...container.children].forEach(x => x.classList.toggle('on', x.dataset.v === v));
 }
 
+/* ---------- 通用下拉：把原生 <select> 升级成与处理器 / 显卡一致的可搜索下拉 ----------
+   原生 select 保留（隐藏），仍是取值和 change 事件的来源，所以评分逻辑不用改。
+   选项文字直接读自 <option>，切换语言后会自动更新。 */
+const SELECT_COMBOS = [];
+function makeSelectCombo(id, getSub){
+  const sel = $(id);
+  const box = document.createElement('div');
+  box.className = 'combo';
+  box.innerHTML = `<input type="text" id="${id}Search" autocomplete="off" spellcheck="false"><div class="combo-list" id="${id}List" role="listbox"></div>`;
+  sel.parentNode.insertBefore(box, sel);
+  sel.classList.add('sr');
+  const input = box.querySelector('input'), list = box.querySelector('.combo-list');
+  const items = () => [...sel.options].filter(o => o.value !== '');      // 空值的选项是占位提示
+  const labelOf = v => { const o = [...sel.options].find(o => o.value === v); return o ? o.textContent : ''; };
+  let hits = [], hi = -1;
+  function open(){ list.classList.add('open'); box.classList.add('open'); }
+  function close(){ list.classList.remove('open'); box.classList.remove('open'); }
+  function paint(){
+    const its = items();
+    if (!hits.length){ list.innerHTML = `<div class="combo-empty">${t('combo_none')}</div>`; return; }
+    list.innerHTML = hits.map((i, k) => {
+      const o = its[i], sub = getSub ? getSub(o.value) : '';
+      return `<div class="combo-opt${k === hi ? ' on' : ''}${o.value === sel.value ? ' sel' : ''}" data-v="${o.value}" role="option">` +
+             `<span>${o.textContent}</span>${sub ? `<small class="c-sub">${sub}</small>` : ''}</div>`;
+    }).join('');
+  }
+  function render(q){
+    const ql = (q || '').trim().toLowerCase();
+    hits = items().map((o, i) => i).filter(i => {
+      const o = items()[i];
+      return !ql || (o.textContent + ' ' + (getSub ? getSub(o.value) : '')).toLowerCase().includes(ql);
+    });
+    hi = hits.length ? 0 : -1;
+    paint(); open();
+  }
+  /* 外部改了 select（换内存类型、载入默认配置、切换语言）后同步显示的文字 */
+  function sync(){
+    const ph = sel.querySelector('option[value=""]');
+    input.placeholder = sel.value ? '' : (ph && ph.textContent !== '—' ? ph.textContent : t('combo_ph'));
+    input.value = sel.value ? labelOf(sel.value) : '';
+  }
+  function pick(v){
+    sel.value = v; sync(); close();
+    sel.dispatchEvent(new Event('change'));
+  }
+  input.addEventListener('focus', () => { input.select(); render(''); });
+  input.addEventListener('input', () => render(input.value));
+  input.addEventListener('mousedown', e => {
+    if (document.activeElement !== input) return;
+    e.preventDefault();
+    if (list.classList.contains('open')) close(); else { input.select(); render(''); }
+  });
+  /* 输入了过滤词但没选就离开：恢复显示当前选中的选项 */
+  input.addEventListener('blur', () => setTimeout(() => { if (!list.contains(document.activeElement)) sync(); }, 150));
+  input.addEventListener('keydown', e => {
+    const its = items();
+    if (e.key === 'ArrowDown'){ e.preventDefault(); if (hi < hits.length - 1){ hi++; paint(); scrollHi(); } }
+    else if (e.key === 'ArrowUp'){ e.preventDefault(); if (hi > 0){ hi--; paint(); scrollHi(); } }
+    else if (e.key === 'Enter'){ e.preventDefault(); if (hi >= 0 && its[hits[hi]]) pick(its[hits[hi]].value); }
+    else if (e.key === 'Escape'){ close(); input.blur(); }
+  });
+  function scrollHi(){
+    const el = list.querySelector('.combo-opt.on');
+    if (el && el.scrollIntoView) el.scrollIntoView({block: 'nearest'});
+  }
+  list.addEventListener('mousedown', e => {
+    const o = e.target.closest('.combo-opt');
+    if (!o) return;
+    e.preventDefault();
+    pick(o.dataset.v);
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#' + id + 'List') && e.target !== input) close();
+  });
+  SELECT_COMBOS.push(sync);
+  sync();
+}
+function syncSelectCombos(){ SELECT_COMBOS.forEach(f => f()); }
+
 function refreshMemFreq(desired){
   const gen = $('memGen').value;
   const list = MEM_SPEED[gen];
@@ -3042,6 +3121,7 @@ function renderEmpty(){
 }
 
 function compute(){
+  syncSelectCombos();                    // 原生 select 的值可能被代码改过，同步下拉里显示的文字
   if (EMPTY.cpu || EMPTY.gpu || EMPTY.mem){ renderEmpty(); return; }
   const gc = $('gameCard');
   if (gc) gc.style.display = '';           // 空状态隐藏过，这里恢复
@@ -3275,6 +3355,14 @@ $('ssdSize').onchange = compute;
 
 $('res').onchange = compute;
 $('quality').onchange = compute;
+
+/* 内存、硬盘的六个下拉：换成与处理器 / 显卡一致的样式 */
+makeSelectCombo('memGen');
+makeSelectCombo('memFreq', v => '\u2248 ' + (v * 16 / 1000).toFixed(0) + ' GB/s');     // 双通道带宽
+makeSelectCombo('memChan');
+makeSelectCombo('memSize');
+makeSelectCombo('ssdBus', v => SSD_LABEL[v] || '');
+makeSelectCombo('ssdSize');
 
 /* ---------- 示例 ---------- */
 function loadPreset({cpuBrand, cpuName, gpuBrand, gpuName, memGen, memFreq, memChan, memSize, bus, read, write, ssdSize, res, quality}){
