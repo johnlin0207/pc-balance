@@ -3261,59 +3261,50 @@ function evaluate(c){
      · 显卡偏弱（CPU 用不满）：一律封顶 0.30。因为预算机天然是显卡瓶颈
        （R5 1600 + GTX 1650），不该因此压垮；「CPU 买贵了」由判据 B2 负责
        （它用多线程指数 vs 显卡，比这里更能反映花钱错配）。 */
-  /* 封顶值随 CPU 帧数上限平滑变化，不再是 120 处一刀切：
-       ≤100 帧 → 1.40（相当于不封顶）    ≥140 帧 → 0.18    中间线性
-     原来的硬阈值是断崖：7500F(119.4 帧) 配 5090 得 15 分，
-     几乎一样的 7600X(122.5 帧) 却得 86 分。 */
-  const overCap = 1.40 + (0.18 - 1.40) * Math.max(0, Math.min(1, (cpuFpsRef - 100) / 40));
-  const UNDER_CAP = 0.30;
-  const bGpu = bandLoss(c.gpu, gpuNeed, gpuLo, gpuHi, 0.35, 1.40 * 0.40, 1.40);
-  /* 扣分曲线（bGpu / bMem 共用）：偏离程度 q = (偏离档数 ÷ 建议范围半宽)²，匹配值处为 0、范围边缘为 1。
-       范围内：0.10 × q          —— 靠近匹配值时几乎不扣，越靠近边缘扣得越多（非线性）
-       范围外：0.30 + 0.01 × (q − 1)² —— 先有一个明显落差，之后越偏离越陡
-     【为什么范围外要有落差】以前「拖后腿」一侧最多只扣到 80 分左右，
-     于是 13490F + 3070 在 4K 下低了 62% 仍显示「比较均衡」，与判定文字自相矛盾。
-     用户要求：只要出现「拖后腿」，分数就应明显下降；偏离越大，下降得越厉害。 */
-  const Q = b => Math.pow(b.d / Math.log2(BAND_HI), 2);
-  const IN_A = 0.10, STEP = 0.30, GROW = 0.01, LIM_A = 0.058, MEM_OVER_A = 0.06;
-  const outLoss = b => STEP + GROW * Math.pow(Q(b) - 1, 2);
-  bGpu.loss = bGpu.limitOk ? Math.min(UNDER_CAP, LIM_A * Q(bGpu))       // 显卡是瓶颈且达标：仍然少扣
-           : bGpu.inBand   ? IN_A * Q(bGpu)
-           : bGpu.side === 'under' ? outLoss(bGpu)
-           : Math.min(overCap, outLoss(bGpu));                           // 显卡偏强：CPU 够强时封顶
+  const bGpu = bandLoss(c.gpu, gpuNeed, gpuLo, gpuHi, 0.35, 1.40 * 0.40, 1.40);   // 只用它的 d / side / inBand
 
-  /* 显卡是瓶颈、但帧数仍达到目标：少扣分。
-     4K 下几乎任何主流配置都是显卡先到极限（13490F 配 4070 Ti 也是），
-     这是「处理器有富余」，不是显卡拖了后腿。只有连目标帧数都达不到时才算拖后腿。
-     判定用游戏预估的同一套帧数（est 已含单通道折损），保证两块面板口径一致。
-     扣分改为 0.45/档 的单一斜率（不含范围外的陡降段），上限仍是 0.30。
-     斜率的取值依据：13490F + 3070 在 2K 下低 30%（0.43 档），应落在「均衡」(76~87) 而不是
-     「非常均衡」(≥88)。取 0.20 时只扣约 5 分、得到 90.6 分，被用户指出与「显卡明显是瓶颈」不符。 */
+  /* 「显卡是瓶颈」只影响显示的文字，不影响扣分：
+     显卡低于匹配值、但帧数仍达到目标时，显示「显卡是瓶颈」（处理器有富余）；
+     连目标帧数都达不到时才显示「拖后腿」。判定用游戏预估的同一套帧数（已含单通道折损）。 */
   const gEst = gameEstimate(c);
   bGpu.limitOk = bGpu.side === 'under' && gEst.limitBy === 'gpu' && gEst.est >= c.fpsTarget;
-  if (bGpu.limitOk) bGpu.loss = Math.min(UNDER_CAP, bGpu.d * 0.45);
 
   /* ---- 内存：建议范围 = 「与这颗 CPU 最匹配的内存」±15%（内存指数）----
      memNeed = 81 + 0.40 × (cpuLevel − 84)，依据的典型搭配（全部落在 ±15% 内）：
        i5-8400(50.7)↔DDR4-2666(69.5)   R5 1600(44)↔DDR4-2666(69.5)
        13490F(83.6)↔DDR4-3200(76) 或 DDR5-4800(86.6)
        9800X3D(118.7)↔DDR5-6000(95.5)  14900KS(111.3)↔DDR5-6400(99)
-     内存指数是带宽口径，DDR4 与 DDR5 同带宽下指数相同，所以单一范围覆盖两代。
-     两侧后果：低于匹配值 = 内存卡住 CPU（重罚）；高于 = 用不满（轻罚）。 */
+     内存指数是带宽口径，DDR4 与 DDR5 同带宽下指数相同，所以单一范围覆盖两代。 */
   const ddr = cpuDdr(c.cpuSpecObj);       // 仍要算：平台不兼容是硬性扣分，与范围无关
   const memNeed = Math.max(40, 81 + 0.40 * (cpuLevel - 84));
   const memLo = memNeed * BAND_LO, memHi = memNeed * BAND_HI;
   const bMem = bandLoss(mem, memNeed, memLo, memHi, 0.35, 1.40, 1.40 * 0.40);
-  /* 内存：低于匹配值与显卡「拖后腿」同一条曲线；高于匹配值只是花多了钱，用更缓的 0.06 × q */
-  bMem.loss = bMem.inBand ? IN_A * Q(bMem)
-           : bMem.side === 'under' ? outLoss(bMem)
-           : MEM_OVER_A * Q(bMem);
 
-  /* 权重：显卡 0.65，内存 0.35。
-     办公用途下显卡不进判定（核显是正解），显卡这层关系不成立，
-     否则核显(8) 会被判成"CPU 明显用不满"。 */
-  const wGpu = c.usage === 'office' ? 0 : 0.65;
-  const lossRateA = Math.min(0.85, bGpu.loss * wGpu + bMem.loss * (1 - wGpu));
+  /* =========================================================
+     扣分曲线（显卡与内存共用一条，用户规则）
+     「不管显卡还是内存，在最匹配当前 CPU 的水平附近时扣分最少，越偏离扣分越多。」
+     - 对称：高于或低于匹配值同样处理，不区分方向，也不设会让分数不再变化的封顶。
+     - 非线性：偏离度 u = (偏离档数 ÷ 建议范围半宽)^1.5
+         建议范围内：扣分 = 0.05 × u                （匹配值处为 0，范围边缘为 0.05）
+         建议范围外：扣分 = 0.22 + 0.09 × (u − 1)    （一出范围先有明显下降，之后越偏离越陡）
+       范围外起点取 0.22，是为了让「拖后腿 / 用不满」这些文字出现时，分数已经明显低于「匹配」。
+     扣分乘以权重后从 100 里扣除，最低到 3 分。
+     ========================================================= */
+  const BAND_HALF = Math.log2(BAND_HI), IN_A = 0.05, STEP = 0.22, GROW = 0.09;
+  const devLoss = b => {
+    const u = Math.pow(b.d / BAND_HALF, 1.5);
+    return b.inBand ? IN_A * u : STEP + GROW * (u - 1);
+  };
+  bGpu.loss = devLoss(bGpu);
+  bMem.loss = devLoss(bMem);
+
+  /* 权重随分辨率变化（用户规则：「不同分辨率下显卡和 CPU 的权重不同」）。
+     分辨率越高，帧数越由显卡决定，显卡这项的权重越大、处理器一侧（内存）越小：
+       1080p  显卡 0.55 / 内存 0.45      2K  0.65 / 0.35      4K  0.75 / 0.25
+     办公用途下显卡不进判定（核显是正解），否则核显(8) 会被判成"CPU 明显用不满"。 */
+  const RES_GPU_W = {1080: 0.55, 1440: 0.65, 2160: 0.75};
+  const wGpu = c.usage === 'office' ? 0 : (RES_GPU_W[+c.res] != null ? RES_GPU_W[+c.res] : 0.65);
+  const lossRateA = Math.min(0.97, bGpu.loss * wGpu + bMem.loss * (1 - wGpu));
 
   /* ==== 判据 B2：CPU 单侧突出（"钱花错方向"）====
      这一条**故意用多线程指数**与**线性**显卡指数，不参与范围匹配：
