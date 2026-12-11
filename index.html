@@ -258,8 +258,6 @@
 
   .fps-bar{height:9px;border-radius:999px;background:var(--panel2);position:relative;overflow:hidden;}
   .fps-bar i{display:block;height:100%;border-radius:999px;transition:width .5s cubic-bezier(.4,0,.2,1),background .45s;}
-  .fps-bar .goal-line{position:absolute;top:-2px;width:2px;height:13px;background:var(--mark);opacity:.85;border-radius:1px;
-    box-shadow:0 0 6px var(--markGlow);transform:translateX(-50%);transition:left .45s;}
   .fps-scale{display:flex;justify-content:space-between;font-size:10px;color:var(--txt3);margin-top:4px;font-variant-numeric:tabular-nums;}
 
   .game-verdict{margin-top:11px;font-size:12px;line-height:1.65;color:var(--txt2);
@@ -309,17 +307,6 @@
           <div class="unit"></div>
         </div>
         <div class="row">
-          <label data-i18n="f_fps">目标帧率</label>
-          <select id="fpsTarget">
-            <option value="60" selected data-i18n="fps60">60 FPS · 流畅</option>
-            <option value="90" data-i18n="fps90">90 FPS · 顺滑</option>
-            <option value="120" data-i18n="fps120">120 FPS · 高刷入门</option>
-            <option value="144" data-i18n="fps144">144 FPS · 电竞高刷</option>
-            <option value="240" data-i18n="fps240">240 FPS · 硬核电竞</option>
-          </select>
-          <div class="unit"></div>
-        </div>
-        <div class="row">
           <label data-i18n="f_quality">画质预设</label>
           <select id="quality">
             <option value="low" data-i18n="q_low">低 / 竞技</option>
@@ -329,7 +316,7 @@
           </select>
           <div class="unit"></div>
         </div>
-        <div class="stat" style="margin-top:4px"><span data-i18n="f_curtarget">当前目标</span>：<b id="targetLine">2K · 60 FPS · 高画质</b></div>
+        <div class="stat" style="margin-top:4px"><span data-i18n="f_curtarget">当前目标</span>：<b id="targetLine">2K · 高画质</b></div>
       </div>
 
       <div class="card">
@@ -477,14 +464,12 @@
             <span id="fpsEst">--</span><small>FPS</small>
           </div>
           <div class="game-meta">
-            <div class="game-row"><span data-i18n="goalfps">目标帧率</span><b id="fpsGoal">144</b></div>
-            <div class="game-row"><span data-i18n="goalreach">目标达成</span><b id="fpsRate">--</b></div>
             <div class="game-row"><span data-i18n="bottleneck">谁在拖慢帧数</span><b id="bottleneck">--</b></div>
           </div>
         </div>
 
-        <div class="fps-bar"><i id="fpsFill"></i><span class="goal-line" id="goalLine"></span></div>
-        <div class="fps-scale"><span>0</span><span id="midScale">--</span><span id="maxScale">--</span></div>
+        <div class="fps-bar"><i id="fpsFill"></i></div>
+        <div class="fps-scale"><span>0</span><span id="midScale">120</span><span id="maxScale">240+</span></div>
 
         <div class="game-verdict" id="gameVerdict">--</div>
 
@@ -560,22 +545,16 @@ const I18N = {
     "f_wr": "写入速度",
     "f_ifacemax": "这个接口最快",
     "f_res": "分辨率",
-    "f_fps": "目标帧率",
     "f_quality": "画质预设",
-    "f_curtarget": "当前目标",
+    "f_curtarget": "当前设置",
     "c_usage": "游戏设置",
-    "c_usage_h": "分辨率、目标帧数与画质",
+    "c_usage_h": "分辨率与画质",
     "c_balance": "均衡度",
     "c_balance_h": "0–100 分",
     "c_game": "游戏性能预估",
     "chan1": "单通道（只插一根）",
     "chan2": "双通道（两根或四根）",
     "bus_hdd": "机械硬盘",
-    "fps60": "60 FPS · 流畅",
-    "fps90": "90 FPS · 顺滑",
-    "fps120": "120 FPS · 高刷入门",
-    "fps144": "144 FPS · 电竞高刷",
-    "fps240": "240 FPS · 硬核电竞",
     "q_low": "低 / 竞技",
     "q_mid": "中",
     "q_high": "高",
@@ -598,12 +577,9 @@ const I18N = {
     "subhead": "各部件水平对比",
     "subheadhint": "数值越高越强",
     "ref_band": "建议范围",
-    "goalfps": "目标帧率",
-    "goalreach": "目标达成",
     "bottleneck": "谁在拖慢帧数",
     "gamenote": "按显卡强弱、分辨率和画质折算的估算值，不是实测帧数",
     "gamenote_raster": "显卡性能只按光栅渲染评估，不考虑 DLSS、FSR、XeSS 和帧生成等技术带来的帧数提升",
-    "goalline": "（目标线 {n}）",
     "n_cpu": "处理器",
     "n_gpu": "显卡",
     "n_ram": "内存",
@@ -641,16 +617,6 @@ const I18N = {
     "v2d": "明显头重脚轻，花的钱换不到对应体验",
     "v1t": "严重失衡",
     "v1d": "部件跨度太大，最弱一项严重拖累整机",
-    "f5t": "轻松达标",
-    "f5d": "有余量应对复杂场景与后续优化",
-    "f4t": "刚好达标",
-    "f4d": "目标帧率基本达成，重载场景可能小幅掉帧",
-    "f3t": "接近达标",
-    "f3d": "多数场景可用，复杂战斗/大场景会掉到目标线下",
-    "f2t": "难以达标",
-    "f2d": "需要降分辨率、降画质或开启超分才能达标",
-    "f1t": "远低于目标",
-    "f1d": "这台机器的定位与目标帧率不在同一档，建议重设目标",
     "pen_memsize": "内存仅 {n}GB，建议 ≥ {need}GB",
     "pen_chan": "内存单通道运行：实测双通道在中高端平台能多 16~26% 帧数，1% 低帧差距更大",
     "pen_ddr3": "现代 CPU 搭配 DDR3，平台严重不匹配",
@@ -665,7 +631,7 @@ const I18N = {
     "up3": "处理器余量不多，显卡与 CPU 需一并考虑。",
     "up4": "处理器已达上限，单独升级显卡收益有限，需同时升级平台。",
     "foot1t": "均衡度怎么算",
-    "foot1p": "以处理器为基准，分别算出与它最匹配的显卡水平和内存水平（匹配值）。显卡或内存离匹配值越远，扣分越多：<b>越接近匹配值扣分越少，越偏离扣分越多</b>。建议范围（匹配值上下 15%）内扣分很少，超出后先有明显下降，再随偏离加重；偏高和偏低同等对待。分辨率越高，显卡这项的权重越大。最后再对内存容量不足、单通道、平台不兼容等情况直接减分。另外，预估帧数越接近目标帧数，这部分的扣分越少。",
+    "foot1p": "以处理器为基准，分别算出与它最匹配的显卡水平和内存水平（匹配值）。显卡或内存离匹配值越远，扣分越多：<b>越接近匹配值扣分越少，越偏离扣分越多</b>。建议范围（匹配值上下 15%）内扣分很少，超出后先有明显下降，再随偏离加重；偏高和偏低同等对待。分辨率越高，显卡这项的权重越大。最后再对内存容量不足、单通道、平台不兼容等情况直接减分。",
     "foot2t": "游戏帧数怎么估",
     "foot2p": "以「RTX 3070 跑 2K 高画质 3A 约 78 帧」为基准，按显卡强弱等比缩放，再用分辨率、画质两个系数打折；最后看处理器能不能撑住这个帧数。",
     "foot3t": "数据从哪来",
@@ -719,22 +685,16 @@ const I18N = {
     "f_wr": "寫入速度",
     "f_ifacemax": "介面上限",
     "f_res": "解析度",
-    "f_fps": "目標 FPS",
     "f_quality": "畫質預設",
-    "f_curtarget": "目前目標",
+    "f_curtarget": "目前設定",
     "c_usage": "遊戲設定",
-    "c_usage_h": "解析度、目標幀數與畫質",
+    "c_usage_h": "解析度與畫質",
     "c_balance": "均衡度",
     "c_balance_h": "0–100 分",
     "c_game": "遊戲效能預估",
     "chan1": "單通道（一條記憶體）",
     "chan2": "雙通道（兩條或四條記憶體）",
     "bus_hdd": "機械硬碟",
-    "fps60": "60 FPS · 流暢",
-    "fps90": "90 FPS · 滑順",
-    "fps120": "120 FPS · 高更新率入門",
-    "fps144": "144 FPS · 電競高更新率",
-    "fps240": "240 FPS · 硬派電競",
     "q_low": "低 / 競技取向",
     "q_mid": "中",
     "q_high": "高",
@@ -757,12 +717,9 @@ const I18N = {
     "subhead": "各零件水準比較",
     "subheadhint": "數值越高越強",
     "ref_band": "建議範圍",
-    "goalfps": "目標 FPS",
-    "goalreach": "目標達成",
     "bottleneck": "誰在拖慢幀數",
     "gamenote": "依顯示卡強弱、解析度和畫質換算的估算值，不是實測幀數",
     "gamenote_raster": "顯示卡效能只以光柵化評估，不包含 DLSS、FSR、XeSS 與影格生成等技術帶來的幀數提升",
-    "goalline": "（目標 {n}）",
     "n_cpu": "處理器",
     "n_gpu": "顯示卡",
     "n_ram": "記憶體",
@@ -800,16 +757,6 @@ const I18N = {
     "v2d": "頭重腳輕，花的錢沒有體現在效能上",
     "v1t": "嚴重失衡",
     "v1d": "零件差距太大，最弱的一項拖住了整體",
-    "f5t": "輕鬆達標",
-    "f5d": "應付複雜場景與後續新作仍有餘裕",
-    "f4t": "剛好達標",
-    "f4d": "多數場景可達標，複雜場景可能略低於目標",
-    "f3t": "接近達標",
-    "f3d": "多數場景可玩，大型戰鬥或複雜場景會掉到目標以下",
-    "f2t": "未達標",
-    "f2d": "降低解析度或畫質，或開啟升頻技術",
-    "f1t": "遠低於目標",
-    "f1d": "這台主機的定位與目標幀數不在同一檔，建議重新考量目標",
     "pen_memsize": "記憶體只有 {n}GB，建議至少 {need}GB",
     "pen_chan": "單通道記憶體：實測中高階平台雙通道可多出 16~26% 幀數，1% low 的差距更大",
     "pen_ddr3": "新一代處理器搭配 DDR3，平台嚴重不匹配",
@@ -824,7 +771,7 @@ const I18N = {
     "up3": "處理器餘裕不多，建議顯示卡和處理器一起考量。",
     "up4": "處理器已經是瓶頸，單獨升級顯示卡效果有限，平台也需要一併升級。",
     "foot1t": "均衡度怎麼算",
-    "foot1p": "以處理器為基準，分別算出與它最匹配的顯示卡水準和記憶體水準（匹配值）。顯示卡或記憶體離匹配值越遠，扣分越多：<b>越接近匹配值扣分越少，越偏離扣分越多</b>。建議範圍（匹配值上下 15%）內扣分很少，超出後先明顯下降，再隨偏離加重；偏高與偏低同等對待。解析度越高，顯示卡這一項的權重越大。最後再對記憶體容量不足、單通道、平台不相容等情況直接扣分。另外，預估幀數越接近目標幀數，這部分的扣分越少。",
+    "foot1p": "以處理器為基準，分別算出與它最匹配的顯示卡水準和記憶體水準（匹配值）。顯示卡或記憶體離匹配值越遠，扣分越多：<b>越接近匹配值扣分越少，越偏離扣分越多</b>。建議範圍（匹配值上下 15%）內扣分很少，超出後先明顯下降，再隨偏離加重；偏高與偏低同等對待。解析度越高，顯示卡這一項的權重越大。最後再對記憶體容量不足、單通道、平台不相容等情況直接扣分。",
     "foot2t": "遊戲幀數怎麼估",
     "foot2p": "以「RTX 3070 在 1440p 高畫質 3A 遊戲約 78 FPS」為基準，依顯示卡強弱等比換算，再依解析度與畫質調整。最後檢查處理器能否支撐這個幀數。",
     "foot3t": "資料從哪來",
@@ -878,22 +825,16 @@ const I18N = {
     "f_wr": "Write speed",
     "f_ifacemax": "Interface max",
     "f_res": "Resolution",
-    "f_fps": "Target FPS",
     "f_quality": "Quality preset",
-    "f_curtarget": "Current target",
+    "f_curtarget": "Current settings",
     "c_usage": "Game settings",
-    "c_usage_h": "Resolution, target frame rate and quality",
+    "c_usage_h": "Resolution and quality",
     "c_balance": "Balance",
     "c_balance_h": "0–100",
     "c_game": "Gaming performance estimate",
     "chan1": "Single channel (one stick)",
     "chan2": "Dual channel (two or four sticks)",
     "bus_hdd": "Hard disk drive",
-    "fps60": "60 FPS · smooth",
-    "fps90": "90 FPS · very smooth",
-    "fps120": "120 FPS · entry high-refresh",
-    "fps144": "144 FPS · esports high-refresh",
-    "fps240": "240 FPS · hardcore esports",
     "q_low": "Low / competitive",
     "q_mid": "Medium",
     "q_high": "High",
@@ -916,12 +857,9 @@ const I18N = {
     "subhead": "Part levels compared",
     "subheadhint": "Higher = stronger",
     "ref_band": "recommended range",
-    "goalfps": "Target FPS",
-    "goalreach": "Goal reached",
     "bottleneck": "What limits FPS",
     "gamenote": "An estimate scaled by GPU strength, resolution and quality — not measured frame rates",
     "gamenote_raster": "Graphics performance is assessed for rasterization only; frame-rate gains from DLSS, FSR, XeSS and frame generation are not included.",
-    "goalline": "(target {n})",
     "n_cpu": "Processor",
     "n_gpu": "Graphics card",
     "n_ram": "Memory",
@@ -959,16 +897,6 @@ const I18N = {
     "v2d": "Top-heavy: the money spent is not showing up in the result",
     "v1t": "Severely unbalanced",
     "v1d": "Parts are too far apart; the weakest one drags everything down",
-    "f5t": "Easily met",
-    "f5d": "Headroom for heavy scenes and future titles",
-    "f4t": "Just met",
-    "f4d": "Target mostly achieved; heavy scenes may dip slightly",
-    "f3t": "Close",
-    "f3d": "Playable in most scenes; big fights will drop below target",
-    "f2t": "Falls short",
-    "f2d": "Lower resolution, quality or enable upscaling to hit it",
-    "f1t": "Far below target",
-    "f1d": "This build sits in a different class than your target — reconsider the goal",
     "pen_memsize": "Only {n}GB of memory; {need}GB or more is recommended",
     "pen_chan": "Single-channel memory: measured, dual channel gives 16–26% more FPS on mid-to-high builds, with a bigger gap in 1% lows",
     "pen_ddr3": "A modern CPU paired with DDR3 — a badly mismatched platform",
@@ -983,7 +911,7 @@ const I18N = {
     "up3": "CPU headroom is thin — consider the GPU and CPU together.",
     "up4": "The CPU is already the limit — a GPU upgrade alone gains little; the platform needs upgrading too.",
     "foot1t": "How balance is scored",
-    "foot1p": "The processor is the baseline. For each build the tool works out the graphics-card level and the memory level that best match it (the matched value). The further the graphics card or memory sits from that value, the more points are lost: <b>the closer to the matched value, the smaller the deduction; the further away, the larger</b>. Inside the recommended range (within 15% of the matched value) the deduction is small; outside it the score drops noticeably at first and then faster as the gap grows. Being above or below the matched value counts the same. The higher the resolution, the more weight the graphics card carries. Finally, fixed points are subtracted for issues such as insufficient memory, a single memory channel or an incompatible platform.In addition, the closer the estimated frame rate is to your target frame rate, the smaller the deduction for that part.",
+    "foot1p": "The processor is the baseline. For each build the tool works out the graphics-card level and the memory level that best match it (the matched value). The further the graphics card or memory sits from that value, the more points are lost: <b>the closer to the matched value, the smaller the deduction; the further away, the larger</b>. Inside the recommended range (within 15% of the matched value) the deduction is small; outside it the score drops noticeably at first and then faster as the gap grows. Being above or below the matched value counts the same. The higher the resolution, the more weight the graphics card carries. Finally, fixed points are subtracted for issues such as insufficient memory, a single memory channel or an incompatible platform.",
     "foot2t": "How frame rate is estimated",
     "foot2p": "Anchored on \"an RTX 3070 runs 1440p high-quality AAA at about 78 FPS\", scaled by GPU strength, then discounted by resolution and quality. Finally it checks whether the processor can sustain that frame rate.",
     "foot3t": "Where the data comes from",
@@ -1037,22 +965,16 @@ const I18N = {
     "f_wr": "書き込み速度",
     "f_ifacemax": "この規格の上限",
     "f_res": "解像度",
-    "f_fps": "目標FPS",
     "f_quality": "画質プリセット",
-    "f_curtarget": "現在の目標",
+    "f_curtarget": "現在の設定",
     "c_usage": "ゲーム設定",
-    "c_usage_h": "解像度・目標FPS・画質",
+    "c_usage_h": "解像度と画質",
     "c_balance": "バランス",
     "c_balance_h": "0–100 点",
     "c_game": "ゲーム性能の推定",
     "chan1": "シングルチャンネル（1枚）",
     "chan2": "デュアルチャンネル（2枚または4枚）",
     "bus_hdd": "ハードディスク",
-    "fps60": "60 FPS · 快適",
-    "fps90": "90 FPS · なめらか",
-    "fps120": "120 FPS · 高リフレッシュ入門",
-    "fps144": "144 FPS · eスポーツ高リフレッシュ",
-    "fps240": "240 FPS · ハードコアeスポーツ",
     "q_low": "低 / 競技",
     "q_mid": "中",
     "q_high": "高",
@@ -1075,12 +997,9 @@ const I18N = {
     "subhead": "各パーツのレベル比較",
     "subheadhint": "数値が高いほど高性能",
     "ref_band": "推奨範囲",
-    "goalfps": "目標FPS",
-    "goalreach": "目標達成率",
     "bottleneck": "FPSを制限しているもの",
     "gamenote": "GPU性能・解像度・画質から換算した推定値です。実測値ではありません",
     "gamenote_raster": "グラフィック性能はラスタライズ描画のみで評価しています。DLSS・FSR・XeSS・フレーム生成などによるFPS向上は含まれません。",
-    "goalline": "（目標 {n}）",
     "n_cpu": "CPU",
     "n_gpu": "グラフィックボード",
     "n_ram": "メモリ",
@@ -1118,16 +1037,6 @@ const I18N = {
     "v2d": "頭でっかちです。かけたお金が結果に出ていません",
     "v1t": "著しく不均衡",
     "v1d": "パーツ間の差が大きすぎ、最弱の1つが全体を拖累しています",
-    "f5t": "余裕で達成",
-    "f5d": "重いシーンや今後の最適化にも余裕があります",
-    "f4t": "ちょうど達成",
-    "f4d": "目標FPSはほぼ達成。重いシーンでは少し落ちる可能性",
-    "f3t": "ほぼ達成",
-    "f3d": "多くの場面でプレイ可能。大きな戦闘では目標を下回ります",
-    "f2t": "達成困難",
-    "f2d": "解像度・画質を下げるか、超解像を有効にしてください",
-    "f1t": "目標に遠く及ばず",
-    "f1d": "この構成と目標FPSは別のクラスです。目標を見直しましょう",
     "pen_memsize": "メモリが {n}GB しかありません。{need}GB 以上を推奨",
     "pen_chan": "メモリがシングルチャンネル：実測では、ミドル〜ハイエンド構成でデュアルチャンネルにするとFPSが16〜26%向上し、1%低フレームの差はさらに大きくなります",
     "pen_ddr3": "最新CPUにDDR3。プラットフォームの世代が著しくずれています",
@@ -1142,7 +1051,7 @@ const I18N = {
     "up3": "CPUの余裕はわずか。GPUとCPUを同時に検討してください。",
     "up4": "CPUがすでに上限です。GPU単独の強化では効果が薄く、プラットフォーム全体の更新が必要です。",
     "foot1t": "バランスの算出方法",
-    "foot1p": "プロセッサーを基準に、それに最も合うグラフィックボードとメモリの水準（適合値）をそれぞれ算出します。グラフィックボードやメモリが適合値から離れるほど減点が大きくなります。<b>適合値に近いほど減点は小さく、離れるほど大きくなります</b>。推奨範囲（適合値の±15%）内では減点がわずかで、範囲外ではまず明確に下がり、その後は離れるほど大きくなります。適合値より上でも下でも同じ扱いです。解像度が高いほどグラフィックボードの比重が大きくなります。最後に、メモリ容量不足・シングルチャネル・プラットフォーム非互換などに対して定点的に減点します。また、推定FPSが目標FPSに近いほど、その部分の減点は小さくなります。",
+    "foot1p": "プロセッサーを基準に、それに最も合うグラフィックボードとメモリの水準（適合値）をそれぞれ算出します。グラフィックボードやメモリが適合値から離れるほど減点が大きくなります。<b>適合値に近いほど減点は小さく、離れるほど大きくなります</b>。推奨範囲（適合値の±15%）内では減点がわずかで、範囲外ではまず明確に下がり、その後は離れるほど大きくなります。適合値より上でも下でも同じ扱いです。解像度が高いほどグラフィックボードの比重が大きくなります。最後に、メモリ容量不足・シングルチャネル・プラットフォーム非互換などに対して定点的に減点します。",
     "foot2t": "FPSの推定方法",
     "foot2p": "「RTX 3070 で 1440p 高画質AAAが約78FPS」を基準に、GPU性能で比例換算し、解像度と画質の2係数で割り引きます。最後にCPUがそのFPSを支えられるかを確認します。",
     "foot3t": "データの出典",
@@ -1196,22 +1105,16 @@ const I18N = {
     "f_wr": "쓰기 속도",
     "f_ifacemax": "인터페이스 최대",
     "f_res": "해상도",
-    "f_fps": "목표 FPS",
     "f_quality": "그래픽 품질",
-    "f_curtarget": "현재 목표",
+    "f_curtarget": "현재 설정",
     "c_usage": "게임 설정",
-    "c_usage_h": "해상도, 목표 FPS, 화질",
+    "c_usage_h": "해상도와 화질",
     "c_balance": "밸런스",
     "c_balance_h": "0–100",
     "c_game": "게임 성능 추정",
     "chan1": "싱글 채널 (모듈 1개)",
     "chan2": "듀얼 채널 (모듈 2개 또는 4개)",
     "bus_hdd": "하드디스크(HDD)",
-    "fps60": "60 FPS · 부드러움",
-    "fps90": "90 FPS · 매우 부드러움",
-    "fps120": "120 FPS · 고주력 모니터 입문",
-    "fps144": "144 FPS · e스포츠용 고주사율",
-    "fps240": "240 FPS · 하드코어 e스포츠",
     "q_low": "낮음 / 경쟁용",
     "q_mid": "중간",
     "q_high": "높음",
@@ -1234,12 +1137,9 @@ const I18N = {
     "subhead": "부품별 성능 비교",
     "subheadhint": "높을수록 강함",
     "ref_band": "권장 범위",
-    "goalfps": "목표 FPS",
-    "goalreach": "목표 달성",
     "bottleneck": "FPS를 제한하는 부품",
     "gamenote": "그래픽카드 성능, 해상도, 품질로 환산한 추정치이며 실측 FPS가 아닙니다",
     "gamenote_raster": "그래픽 성능은 래스터화 기준으로만 평가하며, DLSS, FSR, XeSS, 프레임 생성 등으로 얻는 FPS 향상은 포함하지 않습니다.",
-    "goalline": "(목표 {n})",
     "n_cpu": "프로세서",
     "n_gpu": "그래픽카드",
     "n_ram": "메모리",
@@ -1277,16 +1177,6 @@ const I18N = {
     "v2d": "조합이 한쪽으로 쏠려 쓴 돈이 결과로 나타나지 않습니다",
     "v1t": "밸런스가 크게 무너짐",
     "v1d": "부품 간 격차가 너무 커서 가장 약한 부품이 전체를 끌어내립니다",
-    "f5t": "여유 있게 달성",
-    "f5d": "무거운 장면과 이후 출시작에 대비할 여유가 있습니다",
-    "f4t": "달성",
-    "f4d": "대부분 목표를 달성하며, 무거운 장면에서는 조금 떨어질 수 있습니다",
-    "f3t": "근접",
-    "f3d": "대부분의 장면에서 플레이 가능하며, 대규모 전투에서는 목표 아래로 떨어집니다",
-    "f2t": "미달",
-    "f2d": "해상도나 품질을 낮추거나 업스케일링을 켜야 달성할 수 있습니다",
-    "f1t": "목표에 크게 미치지 못함",
-    "f1d": "이 조합은 목표와 등급이 다릅니다. 목표를 다시 정하는 것이 좋습니다",
     "pen_memsize": "메모리가 {n}GB뿐입니다. {need}GB 이상을 권장합니다",
     "pen_chan": "싱글 채널 메모리: 실측 기준으로 중상위 조합에서는 듀얼 채널이 FPS를 16–26% 더 내며, 1% 로우에서는 격차가 더 큽니다",
     "pen_ddr3": "최신 CPU에 DDR3를 사용했습니다. 플랫폼 조합이 크게 맞지 않습니다",
@@ -1301,7 +1191,7 @@ const I18N = {
     "up3": "CPU 여유가 얼마 없습니다. 그래픽카드와 CPU를 함께 고려하세요.",
     "up4": "이미 CPU가 한계입니다. 그래픽카드만 바꾸면 이득이 적고, 플랫폼도 함께 업그레이드해야 합니다.",
     "foot1t": "밸런스 점수 계산 방법",
-    "foot1p": "프로세서를 기준으로 가장 잘 어울리는 그래픽카드 수준과 메모리 수준(적합값)을 각각 계산합니다. 그래픽카드나 메모리가 적합값에서 멀어질수록 더 많이 감점됩니다. <b>적합값에 가까울수록 감점이 적고, 멀어질수록 커집니다</b>. 권장 범위(적합값의 ±15%) 안에서는 감점이 작고, 범위를 벗어나면 처음에 뚜렷하게 내려간 뒤 멀어질수록 더 커집니다. 적합값보다 높아도 낮아도 같게 처리합니다. 해상도가 높을수록 그래픽카드의 비중이 커집니다. 마지막으로 메모리 용량 부족, 싱글 채널, 플랫폼 비호환 등에는 정해진 점수를 뺍니다.또한 예상 FPS가 목표 FPS에 가까울수록 해당 부분의 감점이 줄어듭니다.",
+    "foot1p": "프로세서를 기준으로 가장 잘 어울리는 그래픽카드 수준과 메모리 수준(적합값)을 각각 계산합니다. 그래픽카드나 메모리가 적합값에서 멀어질수록 더 많이 감점됩니다. <b>적합값에 가까울수록 감점이 적고, 멀어질수록 커집니다</b>. 권장 범위(적합값의 ±15%) 안에서는 감점이 작고, 범위를 벗어나면 처음에 뚜렷하게 내려간 뒤 멀어질수록 더 커집니다. 적합값보다 높아도 낮아도 같게 처리합니다. 해상도가 높을수록 그래픽카드의 비중이 커집니다. 마지막으로 메모리 용량 부족, 싱글 채널, 플랫폼 비호환 등에는 정해진 점수를 뺍니다.",
     "foot2t": "FPS 추정 방법",
     "foot2p": "\"RTX 3070이 1440p 고화질 AAA 게임에서 약 78 FPS\"를 기준으로 삼아 그래픽카드 성능에 비례해 환산하고, 해상도와 품질로 보정합니다. 마지막으로 프로세서가 그 FPS를 유지할 수 있는지 확인합니다.",
     "foot3t": "데이터 출처",
@@ -1355,22 +1245,16 @@ const I18N = {
     "f_wr": "Скорость записи",
     "f_ifacemax": "Предел интерфейса",
     "f_res": "Разрешение",
-    "f_fps": "Целевой FPS",
     "f_quality": "Качество графики",
-    "f_curtarget": "Текущая цель",
+    "f_curtarget": "Текущие настройки",
     "c_usage": "Настройки игры",
-    "c_usage_h": "Разрешение, целевой FPS и качество",
+    "c_usage_h": "Разрешение и качество",
     "c_balance": "Сбалансированность",
     "c_balance_h": "0–100",
     "c_game": "Оценка производительности в играх",
     "chan1": "Одноканальный (один модуль)",
     "chan2": "Двухканальный (два или четыре модуля)",
     "bus_hdd": "Жёсткий диск (HDD)",
-    "fps60": "60 FPS · плавно",
-    "fps90": "90 FPS · очень плавно",
-    "fps120": "120 FPS · начальный уровень для мониторов с высокой частотой",
-    "fps144": "144 FPS · киберспортивный уровень",
-    "fps240": "240 FPS · хардкорный киберспорт",
     "q_low": "Низкое / соревновательное",
     "q_mid": "Среднее",
     "q_high": "Высокое",
@@ -1393,12 +1277,9 @@ const I18N = {
     "subhead": "Сравнение уровней компонентов",
     "subheadhint": "Чем выше, тем мощнее",
     "ref_band": "рекомендованный диапазон",
-    "goalfps": "Целевой FPS",
-    "goalreach": "Цель достигнута",
     "bottleneck": "Что ограничивает FPS",
     "gamenote": "Оценка по мощности видеокарты, разрешению и качеству; это не измеренный FPS",
     "gamenote_raster": "Производительность видеокарты оценивается только в растеризации; прирост FPS от DLSS, FSR, XeSS и генерации кадров не учитывается.",
-    "goalline": "(цель {n})",
     "n_cpu": "Процессор",
     "n_gpu": "Видеокарта",
     "n_ram": "Память",
@@ -1436,16 +1317,6 @@ const I18N = {
     "v2d": "Сборка непропорциональна: потраченные деньги не дают результата",
     "v1t": "Сильный перекос",
     "v1d": "Компоненты слишком различаются по уровню; самый слабый тянет всех вниз",
-    "f5t": "Цель превышена",
-    "f5d": "Запас для тяжёлых сцен и будущих игр",
-    "f4t": "Цель достигнута",
-    "f4d": "Цель выполняется почти всегда; в тяжёлых сценах возможны небольшие просадки",
-    "f3t": "Близко к цели",
-    "f3d": "Играется в большинстве сцен; в масштабных боях FPS опустится ниже цели",
-    "f2t": "Ниже цели",
-    "f2d": "Снизьте разрешение или качество либо включите апскейлинг",
-    "f1t": "Значительно ниже цели",
-    "f1d": "Эта сборка относится к другому классу, чем ваша цель, — стоит её пересмотреть",
     "pen_memsize": "Всего {n} ГБ памяти; рекомендуется ≥ {need} ГБ",
     "pen_chan": "Одноканальная память: по замерам двухканальный режим даёт на 16–26% больше FPS на сборках среднего и высокого уровня, а отставания в 1% низких ещё больше",
     "pen_ddr3": "Современный процессор с DDR3: крайне неудачная комбинация платформы",
@@ -1460,7 +1331,7 @@ const I18N = {
     "up3": "Запас процессора почти исчерпан: лучше менять видеокарту и процессор вместе.",
     "up4": "Процессор уже является ограничением: апгрейд одной видеокарты даст мало; нужно обновлять и платформу.",
     "foot1t": "Как считается сбалансированность",
-    "foot1p": "За основу берётся процессор: для него рассчитываются уровни видеокарты и памяти, которые лучше всего ему соответствуют (подходящее значение). Чем дальше видеокарта или память от этого значения, тем больше вычитается баллов: <b>чем ближе к подходящему значению, тем меньше вычет, а чем дальше — тем больше</b>. Внутри рекомендуемого диапазона (±15% от подходящего значения) вычет невелик; за его пределами оценка сначала заметно снижается, а затем падает всё быстрее. Превышение и недобор учитываются одинаково. Чем выше разрешение, тем больше вес видеокарты. В конце вычитаются фиксированные баллы за недостаток объёма памяти, одноканальный режим, несовместимость платформы и т. п.Кроме того, чем ближе оцененная частота кадров к целевой, тем меньше вычет за этот показатель.",
+    "foot1p": "За основу берётся процессор: для него рассчитываются уровни видеокарты и памяти, которые лучше всего ему соответствуют (подходящее значение). Чем дальше видеокарта или память от этого значения, тем больше вычитается баллов: <b>чем ближе к подходящему значению, тем меньше вычет, а чем дальше — тем больше</b>. Внутри рекомендуемого диапазона (±15% от подходящего значения) вычет невелик; за его пределами оценка сначала заметно снижается, а затем падает всё быстрее. Превышение и недобор учитываются одинаково. Чем выше разрешение, тем больше вес видеокарты. В конце вычитаются фиксированные баллы за недостаток объёма памяти, одноканальный режим, несовместимость платформы и т. п.",
     "foot2t": "Как оценивается FPS",
     "foot2p": "За основу взято «RTX 3070 выдаёт около 78 FPS в ААА-играх в 1440p на высоком качестве», значение масштабируется по мощности видеокарты, затем корректируется с учётом разрешения и качества. В конце проверяется, сможет ли процессор удержать такую частоту кадров.",
     "foot3t": "Откуда взяты данные",
@@ -1514,22 +1385,16 @@ const I18N = {
     "f_wr": "Velocidad de escritura",
     "f_ifacemax": "Máximo de la interfaz",
     "f_res": "Resolución",
-    "f_fps": "FPS objetivo",
     "f_quality": "Calidad gráfica",
-    "f_curtarget": "Objetivo actual",
+    "f_curtarget": "Ajustes actuales",
     "c_usage": "Ajustes de juego",
-    "c_usage_h": "Resolución, FPS objetivo y calidad",
+    "c_usage_h": "Resolución y calidad",
     "c_balance": "Equilibrio",
     "c_balance_h": "0–100",
     "c_game": "Estimación de rendimiento en juegos",
     "chan1": "Un solo canal (un módulo)",
     "chan2": "Doble canal (dos o cuatro módulos)",
     "bus_hdd": "Disco duro mecánico",
-    "fps60": "60 FPS · fluido",
-    "fps90": "90 FPS · muy fluido",
-    "fps120": "120 FPS · alta frecuencia de entrada",
-    "fps144": "144 FPS · alta frecuencia para esports",
-    "fps240": "240 FPS · esports exigente",
     "q_low": "Baja / competitiva",
     "q_mid": "Media",
     "q_high": "Alta",
@@ -1552,12 +1417,9 @@ const I18N = {
     "subhead": "Comparación del nivel de cada componente",
     "subheadhint": "Cuanto más alto, más potente",
     "ref_band": "intervalo recomendado",
-    "goalfps": "FPS objetivo",
-    "goalreach": "Objetivo cumplido",
     "bottleneck": "Qué limita los FPS",
     "gamenote": "Es una estimación a partir de la potencia de la GPU, la resolución y la calidad, no una medición real",
     "gamenote_raster": "El rendimiento gráfico se evalúa solo para rasterización; no incluye las mejoras de FPS de DLSS, FSR, XeSS ni la generación de fotogramas.",
-    "goalline": "(objetivo {n})",
     "n_cpu": "Procesador",
     "n_gpu": "Tarjeta gráfica",
     "n_ram": "Memoria",
@@ -1595,16 +1457,6 @@ const I18N = {
     "v2d": "Demasiado descompensado: el dinero gastado no se refleja en el resultado",
     "v1t": "Gravemente desequilibrado",
     "v1d": "Los componentes están demasiado alejados entre sí; el más débil arrastra al resto",
-    "f5t": "Cumplido con holgura",
-    "f5d": "Margen para escenas exigentes y futuros lanzamientos",
-    "f4t": "Cumplido justo",
-    "f4d": "Objetivo alcanzado en general; en escenas exigentes puede bajar un poco",
-    "f3t": "Cerca",
-    "f3d": "Jugable en la mayoría de escenas; en combates grandes bajará del objetivo",
-    "f2t": "Se queda corto",
-    "f2d": "Baja la resolución o la calidad, o activa el escalado, para alcanzarlo",
-    "f1t": "Muy por debajo del objetivo",
-    "f1d": "Este equipo pertenece a otra categoría que tu objetivo: conviene replantearlo",
     "pen_memsize": "Solo {n} GB de memoria; se recomiendan ≥ {need} GB",
     "pen_chan": "Memoria en un solo canal: según mediciones, el doble canal da un 16–26% más de FPS en equipos de gama media y alta, con una diferencia aún mayor en los mínimos del 1%",
     "pen_ddr3": "Una CPU moderna con DDR3: una plataforma muy mal combinada",
@@ -1619,7 +1471,7 @@ const I18N = {
     "up3": "A la CPU le queda poco margen: valora mejorar GPU y CPU a la vez.",
     "up4": "La CPU ya es el límite: mejorar solo la GPU aporta poco; también hay que renovar la plataforma.",
     "foot1t": "Cómo se calcula el equilibrio",
-    "foot1p": "El procesador es la referencia: para cada equipo se calculan el nivel de tarjeta gráfica y el nivel de memoria que mejor le corresponden (el valor adecuado). Cuanto más lejos están la tarjeta gráfica o la memoria de ese valor, más puntos se pierden: <b>cuanto más cerca del valor adecuado, menor es la penalización, y cuanto más lejos, mayor</b>. Dentro del intervalo recomendado (±15 % del valor adecuado) la penalización es pequeña; fuera de él la nota baja de forma apreciable al principio y luego cada vez más. Estar por encima o por debajo se penaliza igual. Cuanto mayor es la resolución, más peso tiene la tarjeta gráfica. Por último se restan puntos fijos por situaciones como memoria insuficiente, un solo canal de memoria o una plataforma incompatible.Además, cuanto más se acerque la tasa de fotogramas estimada a tu objetivo, menor será la penalización de esa parte.",
+    "foot1p": "El procesador es la referencia: para cada equipo se calculan el nivel de tarjeta gráfica y el nivel de memoria que mejor le corresponden (el valor adecuado). Cuanto más lejos están la tarjeta gráfica o la memoria de ese valor, más puntos se pierden: <b>cuanto más cerca del valor adecuado, menor es la penalización, y cuanto más lejos, mayor</b>. Dentro del intervalo recomendado (±15 % del valor adecuado) la penalización es pequeña; fuera de él la nota baja de forma apreciable al principio y luego cada vez más. Estar por encima o por debajo se penaliza igual. Cuanto mayor es la resolución, más peso tiene la tarjeta gráfica. Por último se restan puntos fijos por situaciones como memoria insuficiente, un solo canal de memoria o una plataforma incompatible.",
     "foot2t": "Cómo se estiman los FPS",
     "foot2p": "Toma como referencia que «una RTX 3070 mueve AAA en 1440p con calidad alta a unos 78 FPS», lo escala según la potencia de la GPU y luego lo ajusta por resolución y calidad. Por último comprueba si el procesador puede sostener esa tasa de fotogramas.",
     "foot3t": "De dónde salen los datos",
@@ -1673,22 +1525,16 @@ const I18N = {
     "f_wr": "Velocidade de gravação",
     "f_ifacemax": "Máximo da interface",
     "f_res": "Resolução",
-    "f_fps": "FPS desejado",
     "f_quality": "Qualidade gráfica",
-    "f_curtarget": "Meta atual",
+    "f_curtarget": "Configurações atuais",
     "c_usage": "Configurações do jogo",
-    "c_usage_h": "Resolução, FPS desejado e qualidade",
+    "c_usage_h": "Resolução e qualidade",
     "c_balance": "Equilíbrio",
     "c_balance_h": "0–100",
     "c_game": "Estimativa de desempenho em jogos",
     "chan1": "Canal único (um pente)",
     "chan2": "Canal duplo (dois ou quatro pentes)",
     "bus_hdd": "Disco mecânico",
-    "fps60": "60 FPS · fluido",
-    "fps90": "90 FPS · muito fluido",
-    "fps120": "120 FPS · alta taxa iniciante",
-    "fps144": "144 FPS · alta taxa para esports",
-    "fps240": "240 FPS · esports hardcore",
     "q_low": "Baixa / competitivo",
     "q_mid": "Média",
     "q_high": "Alta",
@@ -1711,12 +1557,9 @@ const I18N = {
     "subhead": "Comparação do nível de cada peça",
     "subheadhint": "Quanto maior, mais forte",
     "ref_band": "faixa recomendada",
-    "goalfps": "FPS desejado",
-    "goalreach": "Meta atingida",
     "bottleneck": "O que limita os FPS",
     "gamenote": "Estimativa feita a partir da potência da GPU, da resolução e da qualidade; não são FPS medidos",
     "gamenote_raster": "O desempenho gráfico é avaliado apenas em rasterização; os ganhos de FPS de DLSS, FSR, XeSS e geração de quadros não estão incluídos.",
-    "goalline": "(meta {n})",
     "n_cpu": "Processador",
     "n_gpu": "Placa de vídeo",
     "n_ram": "Memória",
@@ -1754,16 +1597,6 @@ const I18N = {
     "v2d": "Desproporcionado: o dinheiro gasto não aparece no resultado",
     "v1t": "Gravemente desequilibrado",
     "v1d": "As peças estão longe demais umas das outras; a mais fraca arrasta todas as outras",
-    "f5t": "Cumprida com folga",
-    "f5d": "Margem para cenas pesadas e lançamentos futuros",
-    "f4t": "Cumprida por pouco",
-    "f4d": "Meta alcançada na maior parte; cenas pesadas podem oscilar um pouco",
-    "f3t": "Perto",
-    "f3d": "Jogável na maioria das cenas; em combates grandes cai abaixo da meta",
-    "f2t": "Fica abaixo",
-    "f2d": "Reduza a resolução ou a qualidade, ou ative upscaling, para alcançar",
-    "f1t": "Muito abaixo da meta",
-    "f1d": "Este PC está em outra categoria que a sua meta: vale repensar o objetivo",
     "pen_memsize": "Apenas {n} GB de memória; recomenda-se ≥ {need} GB",
     "pen_chan": "Memória em canal único: em medições, o canal duplo dá 16–26% mais FPS em conjuntos de faixa média e alta, com diferença ainda maior nos mínimos de 1%",
     "pen_ddr3": "CPU moderna com DDR3: plataforma muito mal combinada",
@@ -1778,7 +1611,7 @@ const I18N = {
     "up3": "A folga da CPU é pequena: considere melhorar GPU e CPU juntas.",
     "up4": "A CPU já é o limite: melhorar só a GPU rende pouco; a plataforma também precisa de atualização.",
     "foot1t": "Como o equilíbrio é calculado",
-    "foot1p": "O processador é a referência: para cada conjunto são calculados o nível de placa de vídeo e o nível de memória que melhor combinam com ele (o valor adequado). Quanto mais longe a placa de vídeo ou a memória estão desse valor, mais pontos são perdidos: <b>quanto mais perto do valor adequado, menor a penalidade; quanto mais longe, maior</b>. Dentro da faixa recomendada (±15 % do valor adequado) a penalidade é pequena; fora dela a nota cai de forma perceptível no início e depois cada vez mais. Estar acima ou abaixo do valor vale o mesmo. Quanto maior a resolução, maior o peso da placa de vídeo. Por fim, são descontados pontos fixos por situações como memória insuficiente, canal único de memória ou plataforma incompatível.Além disso, quanto mais próximo o FPS estimado estiver do seu objetivo, menor a penalidade dessa parte.",
+    "foot1p": "O processador é a referência: para cada conjunto são calculados o nível de placa de vídeo e o nível de memória que melhor combinam com ele (o valor adequado). Quanto mais longe a placa de vídeo ou a memória estão desse valor, mais pontos são perdidos: <b>quanto mais perto do valor adequado, menor a penalidade; quanto mais longe, maior</b>. Dentro da faixa recomendada (±15 % do valor adequado) a penalidade é pequena; fora dela a nota cai de forma perceptível no início e depois cada vez mais. Estar acima ou abaixo do valor vale o mesmo. Quanto maior a resolução, maior o peso da placa de vídeo. Por fim, são descontados pontos fixos por situações como memória insuficiente, canal único de memória ou plataforma incompatível.",
     "foot2t": "Como os FPS são estimados",
     "foot2p": "Parte de «uma RTX 3070 roda AAA em 1440p com qualidade alta a cerca de 78 FPS», escala pela potência da GPU e depois ajusta pela resolução e pela qualidade. Por fim, verifica se o processador consegue sustentar essa taxa de quadros.",
     "foot3t": "De onde vêm os dados",
@@ -1832,22 +1665,16 @@ const I18N = {
     "f_wr": "Zapis",
     "f_ifacemax": "Limit interfejsu",
     "f_res": "Rozdzielczość",
-    "f_fps": "Docelowe FPS",
     "f_quality": "Jakość grafiki",
-    "f_curtarget": "Aktualny cel",
+    "f_curtarget": "Bieżące ustawienia",
     "c_usage": "Ustawienia gry",
-    "c_usage_h": "Rozdzielczość, docelowe FPS i jakość",
+    "c_usage_h": "Rozdzielczość i jakość",
     "c_balance": "Balans",
     "c_balance_h": "0–100",
     "c_game": "Szacowana wydajność w grach",
     "chan1": "Jednokanałowa (jeden moduł)",
     "chan2": "Dwukanałowa (dwa lub cztery moduły)",
     "bus_hdd": "Dysk talerzowy (HDD)",
-    "fps60": "60 FPS · płynnie",
-    "fps90": "90 FPS · bardzo płynnie",
-    "fps120": "120 FPS · podstawowy monitor o wysokim odświeżaniu",
-    "fps144": "144 FPS · do e-sportu",
-    "fps240": "240 FPS · wymagający e-sport",
     "q_low": "Niska / competitive",
     "q_mid": "Średnia",
     "q_high": "Wysoka",
@@ -1870,12 +1697,9 @@ const I18N = {
     "subhead": "Porównanie poziomów podzespołów",
     "subheadhint": "Im wyżej, tym mocniej",
     "ref_band": "zalecany zakres",
-    "goalfps": "Docelowe FPS",
-    "goalreach": "Cel osiągnięty",
     "bottleneck": "Co ogranicza FPS",
     "gamenote": "Szacunek na podstawie mocy GPU, rozdzielczości i jakości; to nie są zmierzone FPS",
     "gamenote_raster": "Wydajność graficzna jest oceniana tylko dla rasteryzacji; nie obejmuje wzrostu FPS z DLSS, FSR, XeSS ani generowania klatek.",
-    "goalline": "(cel {n})",
     "n_cpu": "Procesor",
     "n_gpu": "Karta graficzna",
     "n_ram": "Pamięć RAM",
@@ -1913,16 +1737,6 @@ const I18N = {
     "v2d": "Zestaw jest przekrzywiony: wydane pieniądze nie przekładają się na wynik",
     "v1t": "Mocno niezbalansowany",
     "v1d": "Podzespoły są na zbyt różnych poziomach; najsłabszy ciągnie całość w dół",
-    "f5t": "Cel przekroczony z zapasem",
-    "f5d": "Zapas na wymagające sceny i przyszłe tytuły",
-    "f4t": "Cel osiągnięty",
-    "f4d": "Cel realizowany w większości; w wymagających scenach może być nieco mniej",
-    "f3t": "Blisko celu",
-    "f3d": "Grywalne w większości scen; w dużych bitkach FPS spadnie poniżej celu",
-    "f2t": "Poniżej celu",
-    "f2d": "Obniż rozdzielczość lub jakość albo włącz upscaling, żeby go osiągnąć",
-    "f1t": "Znacznie poniżej celu",
-    "f1d": "Ten zestaw należy do innej klasy niż Twój cel — warto go przemyśleć",
     "pen_memsize": "Tylko {n} GB pamięci RAM; zalecane są co najmniej {need} GB",
     "pen_chan": "Pamięć jednokanałowa: według pomiarów dwa kanały dają o 16–26% więcej FPS w zestawach średniej i wyższej klasy, a różnica w 1% low jest jeszcze większa",
     "pen_ddr3": "Nowoczesny procesor z DDR3 — źle dobrana platforma",
@@ -1937,7 +1751,7 @@ const I18N = {
     "up3": "Zapas CPU jest mały — lepiej brać kartę graficzną i procesor razem pod uwagę.",
     "up4": "To już CPU jest ograniczeniem — sama wymiana karty da niewiele; trzeba też wymienić platformę.",
     "foot1t": "Jak liczony jest balans",
-    "foot1p": "Punktem odniesienia jest procesor: dla każdego zestawu obliczany jest poziom karty graficznej i poziom pamięci, które najlepiej do niego pasują (wartość dopasowana). Im dalej karta graficzna lub pamięć jest od tej wartości, tym więcej punktów jest odejmowanych: <b>im bliżej wartości dopasowanej, tym mniejsza kara, a im dalej, tym większa</b>. W zalecanym zakresie (±15% wartości dopasowanej) kara jest mała; poza nim wynik najpierw wyraźnie spada, a potem coraz bardziej. Wartość powyżej i poniżej jest traktowana tak samo. Im wyższa rozdzielczość, tym większa waga karty graficznej. Na końcu odejmowane są stałe punkty za sytuacje takie jak za mało pamięci, jeden kanał pamięci lub niezgodna platforma.Ponadto im bliższa szacowanej liczby klatek jest Twojej docelowej liczbie klatek, tym mniejsza kara za tę część.",
+    "foot1p": "Punktem odniesienia jest procesor: dla każdego zestawu obliczany jest poziom karty graficznej i poziom pamięci, które najlepiej do niego pasują (wartość dopasowana). Im dalej karta graficzna lub pamięć jest od tej wartości, tym więcej punktów jest odejmowanych: <b>im bliżej wartości dopasowanej, tym mniejsza kara, a im dalej, tym większa</b>. W zalecanym zakresie (±15% wartości dopasowanej) kara jest mała; poza nim wynik najpierw wyraźnie spada, a potem coraz bardziej. Wartość powyżej i poniżej jest traktowana tak samo. Im wyższa rozdzielczość, tym większa waga karty graficznej. Na końcu odejmowane są stałe punkty za sytuacje takie jak za mało pamięci, jeden kanał pamięci lub niezgodna platforma.",
     "foot2t": "Jak szacowane są FPS",
     "foot2p": "Punktem wyjścia jest „RTX 3070 osiąga około 78 FPS w grach AAA w 1440p na wysokich ustawieniach”. Wartość jest skalowana według mocy GPU, a potem korygowana o rozdzielczość i jakość. Na końcu sprawdzane jest, czy procesor utrzyma taką liczbę klatek.",
     "foot3t": "Skąd pochodzą dane",
@@ -1991,22 +1805,16 @@ const I18N = {
     "f_wr": "Schreibgeschwindigkeit",
     "f_ifacemax": "Max. Anschluss",
     "f_res": "Auflösung",
-    "f_fps": "Ziel-FPS",
     "f_quality": "Grafikqualität",
-    "f_curtarget": "Aktuelles Ziel",
+    "f_curtarget": "Aktuelle Einstellungen",
     "c_usage": "Spieleinstellungen",
-    "c_usage_h": "Auflösung, Ziel-Framerate und Qualität",
+    "c_usage_h": "Auflösung und Qualität",
     "c_balance": "Balance",
     "c_balance_h": "0–100",
     "c_game": "Geschätzte Spieleleistung",
     "chan1": "Einkanal (ein Modul)",
     "chan2": "Zweikanal (zwei oder vier Module)",
     "bus_hdd": "Festplatte (HDD)",
-    "fps60": "60 FPS · flüssig",
-    "fps90": "90 FPS · sehr flüssig",
-    "fps120": "120 FPS · Einstieg in hohe Bildraten",
-    "fps144": "144 FPS · hohe Bildraten für E-Sport",
-    "fps240": "240 FPS · harter E-Sport",
     "q_low": "Niedrig / kompetitiv",
     "q_mid": "Mittel",
     "q_high": "Hoch",
@@ -2029,12 +1837,9 @@ const I18N = {
     "subhead": "Vergleich der Teile-Stärken",
     "subheadhint": "Höher = stärker",
     "ref_band": "empfohlener Bereich",
-    "goalfps": "Ziel-FPS",
-    "goalreach": "Ziel erreicht",
     "bottleneck": "Was begrenzt die FPS",
     "gamenote": "Eine Schätzung aus GPU-Stärke, Auflösung und Qualität – keine gemessenen Frameraten",
     "gamenote_raster": "Die Grafikleistung wird nur für Rasterisierung bewertet; FPS-Gewinne durch DLSS, FSR, XeSS und Frame-Generierung sind nicht enthalten.",
-    "goalline": "(Ziel {n})",
     "n_cpu": "Prozessor",
     "n_gpu": "Grafikkarte",
     "n_ram": "Arbeitsspeicher",
@@ -2072,16 +1877,6 @@ const I18N = {
     "v2d": "Kopflastig: Das ausgegebene Geld zeigt im Ergebnis nicht",
     "v1t": "Stark unausgewogen",
     "v1d": "Die Teile liegen zu weit auseinander; das schwächste zieht alles herunter",
-    "f5t": "Locker erreicht",
-    "f5d": "Reserven für anspruchsvolle Szenen und künftige Spiele",
-    "f4t": "Gerade erreicht",
-    "f4d": "Ziel wird meist erreicht; in schweren Szenen kann es leicht einbrechen",
-    "f3t": "Knapp daneben",
-    "f3d": "In den meisten Szenen spielbar; in großen Gefechten fällt die Framerate unter das Ziel",
-    "f2t": "Reicht nicht",
-    "f2d": "Auflösung oder Qualität senken oder Upscaling aktivieren, um das Ziel zu erreichen",
-    "f1t": "Weit unter dem Ziel",
-    "f1d": "Dieser PC gehört in eine andere Klasse als dein Ziel – das Ziel sollte neu überdacht werden",
     "pen_memsize": "Nur {n} GB Arbeitsspeicher; empfohlen sind mindestens {need} GB",
     "pen_chan": "Einkanal-Arbeitsspeicher: Messungen zufolge bringt Zweikanal bei Mittel- und Oberklasse-PCs 16–26 % mehr FPS, bei den 1 %-Lows ist der Abstand noch größer",
     "pen_ddr3": "Eine moderne CPU mit DDR3 – eine schlecht passende Plattform",
@@ -2096,7 +1891,7 @@ const I18N = {
     "up3": "Die Reserven der CPU sind knapp – GPU und CPU sollten zusammen betrachtet werden.",
     "up4": "Die CPU ist bereits das Limit – ein reines GPU-Upgrade bringt wenig; auch die Plattform muss erneuert werden.",
     "foot1t": "Wie die Balance berechnet wird",
-    "foot1p": "Maßstab ist der Prozessor: Für jedes System werden der Grafikkarten- und der Speicher-Level berechnet, die am besten dazu passen (der passende Wert). Je weiter sich Grafikkarte oder Speicher von diesem Wert entfernen, desto mehr Punkte werden abgezogen: <b>je näher am passenden Wert, desto kleiner der Abzug, und je weiter entfernt, desto größer</b>. Innerhalb des empfohlenen Bereichs (±15 % um den passenden Wert) ist der Abzug gering; außerhalb sinkt die Punktzahl zuerst deutlich und dann immer stärker. Zu viel und zu wenig werden gleich behandelt. Je höher die Auflösung, desto größer das Gewicht der Grafikkarte. Zum Schluss werden feste Punkte für Situationen wie zu wenig Speicher, ein einzelner Speicherkanal oder eine inkompatible Plattform abgezogen.Außerdem gilt: Je näher die geschätzte Framerate am Ziel liegt, desto kleiner ist der Abzug für diesen Teil.",
+    "foot1p": "Maßstab ist der Prozessor: Für jedes System werden der Grafikkarten- und der Speicher-Level berechnet, die am besten dazu passen (der passende Wert). Je weiter sich Grafikkarte oder Speicher von diesem Wert entfernen, desto mehr Punkte werden abgezogen: <b>je näher am passenden Wert, desto kleiner der Abzug, und je weiter entfernt, desto größer</b>. Innerhalb des empfohlenen Bereichs (±15 % um den passenden Wert) ist der Abzug gering; außerhalb sinkt die Punktzahl zuerst deutlich und dann immer stärker. Zu viel und zu wenig werden gleich behandelt. Je höher die Auflösung, desto größer das Gewicht der Grafikkarte. Zum Schluss werden feste Punkte für Situationen wie zu wenig Speicher, ein einzelner Speicherkanal oder eine inkompatible Plattform abgezogen.",
     "foot2t": "Wie die Framerate geschätzt wird",
     "foot2p": "Grundlage ist „eine RTX 3070 erreicht in 1440p mit hohen Einstellungen in AAA-Spielen etwa 78 FPS“, skaliert nach GPU-Stärke und dann um Auflösung und Qualität korrigiert. Zuletzt wird geprüft, ob der Prozessor diese Framerate halten kann.",
     "foot3t": "Woher die Daten stammen",
@@ -2150,22 +1945,16 @@ const I18N = {
     "f_wr": "Vitesse d'écriture",
     "f_ifacemax": "Maximum de l'interface",
     "f_res": "Résolution",
-    "f_fps": "FPS visés",
     "f_quality": "Qualité graphique",
-    "f_curtarget": "Objectif actuel",
+    "f_curtarget": "Paramètres actuels",
     "c_usage": "Paramètres du jeu",
-    "c_usage_h": "Résolution, FPS cible et qualité",
+    "c_usage_h": "Résolution et qualité",
     "c_balance": "Équilibre",
     "c_balance_h": "0–100",
     "c_game": "Estimation des performances en jeu",
     "chan1": "Simple canal (une barrette)",
     "chan2": "Double canal (deux ou quatre barrettes)",
     "bus_hdd": "Disque dur mécanique",
-    "fps60": "60 FPS · fluide",
-    "fps90": "90 FPS · très fluide",
-    "fps120": "120 FPS · premier palier haut débit",
-    "fps144": "144 FPS · haut débit pour l'esport",
-    "fps240": "240 FPS · esport exigeant",
     "q_low": "Basse / compétitif",
     "q_mid": "Moyenne",
     "q_high": "Haute",
@@ -2188,12 +1977,9 @@ const I18N = {
     "subhead": "Comparaison du niveau des composants",
     "subheadhint": "Plus haut = plus puissant",
     "ref_band": "plage recommandée",
-    "goalfps": "FPS visés",
-    "goalreach": "Objectif atteint",
     "bottleneck": "Ce qui limite les FPS",
     "gamenote": "Estimation à partir de la puissance du GPU, de la résolution et de la qualité — pas des FPS mesurés",
     "gamenote_raster": "La puissance graphique est évaluée uniquement en rastérisation ; les gains de FPS apportés par DLSS, FSR, XeSS et la génération d'images ne sont pas inclus.",
-    "goalline": "(objectif {n})",
     "n_cpu": "Processeur",
     "n_gpu": "Carte graphique",
     "n_ram": "Mémoire",
@@ -2231,16 +2017,6 @@ const I18N = {
     "v2d": "Trop déséquilibré : l'argent dépensé ne se retrouve pas dans le résultat",
     "v1t": "Gravement déséquilibré",
     "v1d": "Les composants sont trop éloignés ; le plus faible entraîne tout le reste",
-    "f5t": "Largement atteint",
-    "f5d": "De la marge pour les scènes lourdes et les futurs jeux",
-    "f4t": "Tout juste atteint",
-    "f4d": "Objectif atteint la plupart du temps ; il peut baisser légèrement dans les scènes lourdes",
-    "f3t": "Presque",
-    "f3d": "Jouable dans la plupart des scènes ; les gros combats descendront sous l'objectif",
-    "f2t": "Insuffisant",
-    "f2d": "Baissez la résolution ou la qualité, ou activez l'upscaling, pour l'atteindre",
-    "f1t": "Loin de l'objectif",
-    "f1d": "Cette configuration appartient à une autre catégorie que votre objectif — mieux vaut le reconsidérer",
     "pen_memsize": "Seulement {n} Go de mémoire ; {need} Go ou plus sont recommandés",
     "pen_chan": "Mémoire en simple canal : mesuré, le double canal apporte 16 à 26 % de FPS en plus sur les configurations milieu et haut de gamme, avec un écart encore plus grand sur les 1 % low",
     "pen_ddr3": "Un CPU moderne avec de la DDR3 — une plateforme très mal assortie",
@@ -2255,7 +2031,7 @@ const I18N = {
     "up3": "La marge du CPU est faible — envisagez le GPU et le CPU ensemble.",
     "up4": "Le CPU est déjà la limite — changer uniquement le GPU apporte peu ; il faudra aussi changer de plateforme.",
     "foot1t": "Comment l'équilibre est calculé",
-    "foot1p": "Le processeur sert de référence : pour chaque configuration, l’outil calcule le niveau de carte graphique et le niveau de mémoire qui lui correspondent le mieux (la valeur adaptée). Plus la carte graphique ou la mémoire s’éloignent de cette valeur, plus la perte de points est importante : <b>plus on est proche de la valeur adaptée, moins la pénalité est forte ; plus on s’en éloigne, plus elle augmente</b>. Dans la plage recommandée (±15 % autour de la valeur adaptée), la pénalité est faible ; au-delà, la note baisse d’abord nettement, puis de plus en plus. Être au-dessus ou en dessous de la valeur compte autant. Plus la résolution est élevée, plus le poids de la carte graphique est grand. Enfin, des points fixes sont retirés dans certains cas : mémoire insuffisante, un seul canal de mémoire, plateforme incompatible, etc.De plus, plus la framerate estimée est proche de votre objectif, plus la pénalité sur ce point est faible.",
+    "foot1p": "Le processeur sert de référence : pour chaque configuration, l’outil calcule le niveau de carte graphique et le niveau de mémoire qui lui correspondent le mieux (la valeur adaptée). Plus la carte graphique ou la mémoire s’éloignent de cette valeur, plus la perte de points est importante : <b>plus on est proche de la valeur adaptée, moins la pénalité est forte ; plus on s’en éloigne, plus elle augmente</b>. Dans la plage recommandée (±15 % autour de la valeur adaptée), la pénalité est faible ; au-delà, la note baisse d’abord nettement, puis de plus en plus. Être au-dessus ou en dessous de la valeur compte autant. Plus la résolution est élevée, plus le poids de la carte graphique est grand. Enfin, des points fixes sont retirés dans certains cas : mémoire insuffisante, un seul canal de mémoire, plateforme incompatible, etc.",
     "foot2t": "Comment les FPS sont estimés",
     "foot2p": "À partir de « une RTX 3070 fait environ 78 FPS en 1440p qualité haute sur un AAA », ajusté selon la puissance du GPU, puis corrigé selon la résolution et la qualité. Enfin, on vérifie si le processeur peut soutenir ce débit d'images.",
     "foot3t": "D'où viennent les données",
@@ -2309,22 +2085,16 @@ const I18N = {
     "f_wr": "Yazma hızı",
     "f_ifacemax": "Arayüz üst sınırı",
     "f_res": "Çözünürlük",
-    "f_fps": "Hedef FPS",
     "f_quality": "Grafik kalitesi",
-    "f_curtarget": "Mevcut hedef",
+    "f_curtarget": "Mevcut ayarlar",
     "c_usage": "Oyun ayarları",
-    "c_usage_h": "Çözünürlük, hedef FPS ve kalite",
+    "c_usage_h": "Çözünürlük ve kalite",
     "c_balance": "Denge",
     "c_balance_h": "0–100",
     "c_game": "Oyun performansı tahmini",
     "chan1": "Tek kanal (bir modül)",
     "chan2": "Çift kanal (iki veya dört modül)",
     "bus_hdd": "Mekanik disk (HDD)",
-    "fps60": "60 FPS · akıcı",
-    "fps90": "90 FPS · çok akıcı",
-    "fps120": "120 FPS · yüksek yenileme hızı giriş seviyesi",
-    "fps144": "144 FPS · e-spor için yüksek yenileme hızı",
-    "fps240": "240 FPS · hardcore e-spor",
     "q_low": "Düşük / rekabetçi",
     "q_mid": "Orta",
     "q_high": "Yüksek",
@@ -2347,12 +2117,9 @@ const I18N = {
     "subhead": "Parça seviyelerinin karşılaştırması",
     "subheadhint": "Yükseldikçe güçlenir",
     "ref_band": "önerilen aralık",
-    "goalfps": "Hedef FPS",
-    "goalreach": "Hedefe ulaşıldı",
     "bottleneck": "FPS'i ne sınırlıyor",
     "gamenote": "GPU gücüne, çözünürlüğe ve kaliteye göre ölçeklenmiş bir tahmindir; ölçülmüş FPS değildir",
     "gamenote_raster": "Grafik performansı yalnızca rasterizasyon için değerlendirilir; DLSS, FSR, XeSS ve kare üretiminin sağladığı FPS artışı dahil değildir.",
-    "goalline": "(hedef {n})",
     "n_cpu": "İşlemci",
     "n_gpu": "Ekran kartı",
     "n_ram": "Bellek",
@@ -2390,16 +2157,6 @@ const I18N = {
     "v2d": "Sistemin ağırlığı bir tarafa kaymış: harcanan para sonuca yansımıyor",
     "v1t": "Ağır dengesiz",
     "v1d": "Parçalar birbirinden çok uzak; en zayıf olanı hepsini aşağı çekiyor",
-    "f5t": "Rahatça karşılandı",
-    "f5d": "Ağır sahneler ve gelecek oyunlar için pay var",
-    "f4t": "Tam karşılandı",
-    "f4d": "Hedef çoğunlukla karşılanıyor; ağır sahnelerde hafif düşebilir",
-    "f3t": "Yakın",
-    "f3d": "Çoğu sahnede oynanabilir; büyük çatışmalarda hedefin altına düşer",
-    "f2t": "Yetersiz",
-    "f2d": "Hedefe ulaşmak için çözünürlüğü veya kaliteyi düşürün, ya da upscaling açın",
-    "f1t": "Hedefin çok altında",
-    "f1d": "Bu sistem hedefinizden farklı bir sınıfta; hedefi yeniden değerlendirmeniz gerekir",
     "pen_memsize": "Yalnızca {n} GB bellek; en az {need} GB önerilir",
     "pen_chan": "Tek kanal bellek: ölçümlere göre orta ve üst seviye sistemlerde çift kanal %16–26 daha fazla FPS sağlar, %1 düşük değerlerinde fark daha da büyüktür",
     "pen_ddr3": "Modern bir CPU ile DDR3: uyumsuz bir platform",
@@ -2414,7 +2171,7 @@ const I18N = {
     "up3": "CPU'daki pay az: ekran kartı ve CPU'yu birlikte değerlendirin.",
     "up4": "CPU zaten sınır: tek başına ekran kartı yükseltmesi az kazandırır; platformun da yenilenmesi gerekir.",
     "foot1t": "Denge nasıl hesaplanır",
-    "foot1p": "Ölçüt işlemcidir: her sistem için ona en iyi uyan ekran kartı ve bellek düzeyi (uygun değer) hesaplanır. Ekran kartı veya bellek bu değerden uzaklaştıkça daha çok puan düşer: <b>uygun değere yaklaştıkça kesinti azalır, uzaklaştıkça artar</b>. Önerilen aralıkta (uygun değerin ±%15’i) kesinti küçüktür; aralığın dışında puan önce belirgin biçimde düşer, sonra giderek daha çok. Uygun değerin üzerinde ya da altında olmak aynı şekilde hesaplanır. Çözünürlük yükseldikçe ekran kartının ağırlığı artar. Son olarak yetersiz bellek, tek kanal bellek veya uyumsuz platform gibi durumlarda sabit puanlar düşülür.Ayrıca tahmini FPS hedef FPS'nize ne kadar yakınsa, bu bölümdeki kesinti o kadar küçük olur.",
+    "foot1p": "Ölçüt işlemcidir: her sistem için ona en iyi uyan ekran kartı ve bellek düzeyi (uygun değer) hesaplanır. Ekran kartı veya bellek bu değerden uzaklaştıkça daha çok puan düşer: <b>uygun değere yaklaştıkça kesinti azalır, uzaklaştıkça artar</b>. Önerilen aralıkta (uygun değerin ±%15’i) kesinti küçüktür; aralığın dışında puan önce belirgin biçimde düşer, sonra giderek daha çok. Uygun değerin üzerinde ya da altında olmak aynı şekilde hesaplanır. Çözünürlük yükseldikçe ekran kartının ağırlığı artar. Son olarak yetersiz bellek, tek kanal bellek veya uyumsuz platform gibi durumlarda sabit puanlar düşülür.",
     "foot2t": "FPS nasıl tahmin edilir",
     "foot2p": "\"Bir RTX 3070, 1440p yüksek kaliteli AAA oyunda yaklaşık 78 FPS verir\" referans alınır, GPU gücüne göre ölçeklenir, ardından çözünürlük ve kaliteye göre düzeltilir. Son olarak işlemcinin bu kare hızını sürdürebileceği kontrol edilir.",
     "foot3t": "Veriler nereden geliyor",
@@ -2944,10 +2701,10 @@ function evaluate(c){
   const gpuLo = gpuNeed * BAND_LO, gpuHi = gpuNeed * BAND_HI;
   const bGpu = bandLoss(c.gpu, gpuNeed, gpuLo, gpuHi);
 
-  /* 显示用的文字：显卡低于匹配值、但帧数仍达到目标时显示「显卡是瓶颈」，否则显示「拖后腿」。
-     不影响分数。 */
+  /* 显示用的文字：显卡低于匹配值时，如果限制帧数的正是显卡，显示「显卡是瓶颈」；
+     否则（处理器一侧拖累了显卡）显示「拖后腿」。不影响分数。 */
   const gEst = gameEstimate(c);
-  bGpu.limitOk = bGpu.side === 'under' && gEst.limitBy === 'gpu' && gEst.est >= c.fpsTarget;
+  bGpu.limitOk = bGpu.side === 'under' && gEst.limitBy === 'gpu';
 
   /* 内存匹配值 */
   const ddr = cpuDdr(c.cpuSpecObj);
@@ -2973,12 +2730,7 @@ function evaluate(c){
   const wGpu = RES_GPU_W[+c.res] != null ? RES_GPU_W[+c.res] : 0.65;
   const partLoss = bGpu.loss * wGpu + bMem.loss * (1 - wGpu);
 
-  /* 帧数匹配：预估帧数越接近目标帧数，扣分越少。用同一条曲线，建议范围为目标帧数的 0.77~1.3 倍。
-     高于目标太多说明性能过剩，低于目标是性能不足，两者同等对待。 */
-  const FPS_HALF = Math.log2(1.3), W_FPS = 0.25;
-  const fpsD = Math.abs(Math.log2(Math.max(1e-6, gEst.est / Math.max(1, c.fpsTarget))));
-  const fpsLoss = devLoss(fpsD, FPS_HALF);
-  const lossRate = Math.min(0.97, (1 - W_FPS) * partLoss + W_FPS * fpsLoss);
+  const lossRate = Math.min(0.97, partLoss);
   const cohesion = Math.max(0.03, Math.min(1, 1 - lossRate));
 
   /* ---------- 硬性扣分：只针对物理上成立的问题 ---------- */
@@ -3006,7 +2758,7 @@ function evaluate(c){
 
   return {
     score, items, pens, cohesion, tier, absLevel, cpu,
-    lossRate, partLoss, fpsLoss, penRaw, penSum,
+    lossRate, partLoss, penRaw, penSum,
     cpuLevel, gpuNeed, gpuLo, gpuHi, bGpu, memNeed, memLo, memHi, bMem, ddr
   };
 }
@@ -3047,15 +2799,10 @@ function gameEstimate(c){
   });
 
   // 达成度：估算帧率 / 目标帧率
-  const rate = est / c.fpsTarget;
-  return {est, gpuFps, cpuFps, limitBy, rate, games};
+  return {est, gpuFps, cpuFps, limitBy, games};
 }
 
 /* 帧率对应的评价 */
-function fpsVerdict(rate){
-  const k = rate >= 1.15 ? 5 : rate >= 0.95 ? 4 : rate >= 0.78 ? 3 : rate >= 0.55 ? 2 : 1;
-  return {t: t('f'+k+'t'), d: t('f'+k+'d')};
-}
 
 /* =========================================================
    4. 颜色映射：红 → 橙 → 黄 → 绿
@@ -3260,7 +3007,7 @@ function readConfig(){
     memGen: $('memGen').value, memFreq: +$('memFreq').value, memChan: +$('memChan').value, memSize: +$('memSize').value,
     bus: $('ssdBus').value, read: +$('ssdRead').value || 0, write: +$('ssdWrite').value || 0, ssdSize: +$('ssdSize').value,
     res: $('res').value,
-    fpsTarget: +$('fpsTarget').value, quality: $('quality').value,
+    quality: $('quality').value,
     cpuName: cpu[0], gpuName: gpu[0]
   };
 }
@@ -3278,7 +3025,7 @@ function renderEmpty(){
   $('memBand').textContent = EMPTY.mem ? '—' : ($('memFreq').value * 8 * $('memChan').value / 1000).toFixed(1) + ' GB/s';
   $('ssdBandShow').textContent = SSD_LABEL[$('ssdBus').value];
   /* 「当前目标」只依赖分辨率/帧率/画质，与配件无关，空状态也要跟着刷新 */
-  $('targetLine').textContent = `${t('r_' + $('res').value)} · ${$('fpsTarget').value} FPS · ${t('qn_' + $('quality').value)}`;
+  $('targetLine').textContent = `${t('r_' + $('res').value)} · ${t('qn_' + $('quality').value)}`;
   $('scoreNum').textContent = '--';
   $('scoreNum').style.color = 'var(--txt3)';
   $('verdict').innerHTML = `${t('empty_title')}<small>${t('empty_sub', {list: miss.join(' / ')})}</small>`;
@@ -3459,60 +3206,38 @@ function renderGame(c){
   const qName = t('qn_' + c.quality);
   const rName = t('r_' + c.res);
   $('gameSub').textContent = `${rName} · ${qName}`;
-  $('targetLine').textContent = `${rName} · ${c.fpsTarget} FPS · ${qName}`;
+  $('targetLine').textContent = `${rName} · ${qName}`;
 
   const g = gameEstimate(c);
   const est = Math.round(g.est);
-  const rate = g.rate;
-  const v = fpsVerdict(rate);
-
-  // 颜色：达成度映射（<0.55 红 → 1.0 黄绿 → ≥1.15 绿）
-  const rateColor = scoreColor(Math.min(100, rate * 78));
-
+  /* 帧数条固定按 0~240 帧显示（超过 240 按满格） */
+  const FULL = 240;
+  const col = scoreColor(Math.min(100, est / FULL * 78));
   $('fpsEst').textContent = est;
-  $('fpsEst').style.color = rateColor;
-  $('fpsGoal').textContent = c.fpsTarget + ' FPS';
-  $('fpsRate').textContent = (rate * 100).toFixed(0) + '%';
-  $('fpsRate').style.color = rateColor;
+  $('fpsEst').style.color = col;
   $('bottleneck').textContent = g.limitBy === 'gpu' ? t('n_gpu') : t('n_cpu');
   $('bottleneck').style.color = g.limitBy === 'gpu' ? 'var(--tagblue)' : 'var(--pen)';
+  $('fpsFill').style.width = Math.min(100, est / FULL * 100) + '%';
+  $('fpsFill').style.background = col;
 
-  // 条形：满量程 = 目标帧率的 1.6 倍
-  const full = c.fpsTarget * 1.6;
-  $('fpsFill').style.width = Math.min(100, est / full * 100) + '%';
-  $('fpsFill').style.background = rateColor;
-  $('goalLine').style.left = Math.min(100, c.fpsTarget / full * 100) + '%';
-  $('midScale').textContent = Math.round(full / 2) + t('goalline', {n: c.fpsTarget});
-  $('maxScale').textContent = Math.round(full) + '+';
+  /* 升级方向：由处理器相对显卡的帧数余量决定 */
+  const headroom = g.cpuFps / Math.max(1, g.gpuFps);
+  $('gameVerdict').innerHTML = g.limitBy === 'gpu'
+    ? (headroom > 2.2 ? t('up1') : headroom > 1.4 ? t('up2') : t('up3'))
+    : t('up4');
+  $('gameVerdict').style.background = 'var(--panel2)';
+  $('gameVerdict').style.borderColor = 'var(--line)';
 
-  // 升级方向建议（与上面的瓶颈标签互补，不重复表述）
-  let extra = '';
-  const gpuHeadroom = g.cpuFps / Math.max(1, g.gpuFps);   // CPU 相对显卡的帧率余量
-  if (g.limitBy === 'gpu'){
-    extra = ' ' + (gpuHeadroom > 2.2 ? t('up1')
-      : gpuHeadroom > 1.4 ? t('up2')
-      : t('up3'));
-  } else {
-    extra = ' ' + t('up4');
-  }
-  $('gameVerdict').innerHTML = `<b style="color:${rateColor}">${v.t}</b> · ${v.d}${extra}`;
-  $('gameVerdict').style.background = rgba(Math.min(100, rate * 78), 0.10);
-  $('gameVerdict').style.borderColor = rgba(Math.min(100, rate * 78), 0.28);
-
-  // 分游戏
+  /* 分游戏：条形按 0~600 帧显示 */
   $('gameGames').innerHTML = g.games.map(x => {
     const f = Math.round(x.fps);
-    const rt = x.fps / c.fpsTarget;
-    const col = scoreColor(Math.min(100, rt * 78));
+    const c2 = scoreColor(Math.min(100, x.fps / FULL * 78));
     return `<div class="gg">
       <span class="gn">${x.name}</span>
-      <span class="gt"><i style="width:${Math.min(100, rt * 62)}%;background:${col}"></i></span>
-      <span class="gv" style="color:${col}">${f} FPS</span>
+      <span class="gt"><i style="width:${Math.min(100, x.fps / 600 * 100)}%;background:${c2}"></i></span>
+      <span class="gv" style="color:${c2}">${f} FPS</span>
     </div>`;
   }).join('');
-
-  // 非游戏用途时，弱化该卡片
-  $('gameSub').textContent = `${rName} · ${qName}`;
 }
 
 /* ---------- 事件 ---------- */
@@ -3547,11 +3272,10 @@ $('ssdWrite').oninput = compute;
 $('ssdSize').onchange = compute;
 
 $('res').onchange = compute;
-$('fpsTarget').onchange = compute;
 $('quality').onchange = compute;
 
 /* ---------- 示例 ---------- */
-function loadPreset({cpuBrand, cpuName, gpuBrand, gpuName, memGen, memFreq, memChan, memSize, bus, read, write, ssdSize, res, fpsTarget, quality}){
+function loadPreset({cpuBrand, cpuName, gpuBrand, gpuName, memGen, memFreq, memChan, memSize, bus, read, write, ssdSize, res, quality}){
   EMPTY.cpu = EMPTY.gpu = EMPTY.mem = false;   // 载入示例即视为已选
   state.cpuBrand = cpuBrand; setChip($('cpuBrandChips'), cpuBrand);
   const ci = fillSelect($('cpuModel'), CPU_DB[cpuBrand], 0, cpuName);
@@ -3568,7 +3292,6 @@ function loadPreset({cpuBrand, cpuName, gpuBrand, gpuName, memGen, memFreq, memC
   $('ssdWrite').value = write;
   $('ssdSize').value = ssdSize;
   $('res').value = res;
-  if (fpsTarget != null) $('fpsTarget').value = fpsTarget;
   if (quality) $('quality').value = quality;
   compute();
 }
@@ -3660,7 +3383,7 @@ loadPreset({
   cpuBrand:'intel', cpuName:'i5-13490F', gpuBrand:'nvidia', gpuName:'RTX 3070',
   memGen:'ddr4', memFreq:2666, memChan:2, memSize:32,
   bus:'pcie3', read:2400, write:1950, ssdSize:1024, res:'1440',
-  fpsTarget:60, quality:'high'
+  quality:'high'
 });
 </script>
 </body>
