@@ -2528,7 +2528,7 @@ function gpuResFactor(res, idx){
        2K：120 → 190        4K：145 → 230
    （190 ≈ RTX 4090 与 RTX 5090 之间，230 ≈ RTX 5090 及以上：显卡评测用 9800X3D 做测试平台，
      5090 在 4K 下的 147.5 帧就是用它测出来的，说明 9800X3D 在 4K 下能发挥 5090 的全部性能。）
-   两者取较大值作为匹配值。 */
+   两者取较大值作为匹配值（弱于 i3-12100F 的处理器只有实测下限，按幂次关系随游戏指数下降）。 */
 const TREND = {1440: [120, 190], 2160: [145, 230]};
 function gpuNeedHigh(res, game){
   const g = Math.max(1, game), r = g / 101;
@@ -2538,7 +2538,8 @@ function gpuNeedHigh(res, game){
     return n;
   }
   const t = TREND[res] || TREND[1440];
-  const trend = t[0] + (t[1] - t[0]) * Math.max(0, Math.min(1, (g - 64) / 37));
+  /* 只在高端封顶。弱于 i3-12100F 的处理器不用趋势值，由下面的实测下限（幂次关系）接管 */
+  const trend = t[0] + (t[1] - t[0]) * Math.min(1, (g - 64) / 37);
   const floor = res === 2160 ? 166.3 * Math.pow(r, 0.30) : 161.6 * Math.pow(r, 0.65);
   return Math.max(floor, trend);
 }
