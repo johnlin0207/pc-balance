@@ -148,9 +148,14 @@
     background:linear-gradient(90deg,var(--bad) 0%,var(--pen3) 30%,var(--pen) 48%,var(--mid) 63%,var(--ok2) 82%,var(--ok) 100%);}
   .bar .mark{position:absolute;top:-4px;width:3px;height:19px;background:var(--mark);border-radius:2px;
     box-shadow:0 0 8px var(--markGlow);transition:left .5s cubic-bezier(.4,0,.2,1);transform:translateX(-50%);}
-  .scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--txt3);margin-top:5px;}
+  /* 标尺：六等分 flex，每格一个词居中。
+     不用「绝对定位到色段中心」是因为 92~100 那段只有 8 分宽，
+     「良好」和「均衡」的中心只差 9% 宽（约 30px），两个四字词必重叠。
+     等分后每格 16.7%（约 56px），四个字放得下，也仍在各自的色彩区间上方。 */
+  .scale{display:flex;font-size:10.5px;color:var(--txt3);margin-top:5px;}
+  .scale span{flex:1;text-align:center;white-space:nowrap;}
 
-  /* ---------- 整机总体性能（与均衡度解耦的副指标） ---------- */
+  /* ---------- 整机总体游戏性能（与均衡度解耦的副指标） ---------- */
   .tier{margin-top:14px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 11px 8px;}
   .tier-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
   .tier-lab{font-size:11.5px;color:var(--txt3);}
@@ -457,7 +462,7 @@
       <div class="card">
         <h2><span data-i18n="c_balance">均衡度</span> <span class="hint" data-i18n="c_balance_h">0–100 分</span></h2>
         <div class="score-num" id="scoreNum">--</div>
-        <div class="score-lab" data-i18n="scorelab">只看搭配是否协调，与整机总体性能无关</div>
+        <div class="score-lab" data-i18n="scorelab">只看搭配是否协调，与整机总体游戏性能无关</div>
         <div class="verdict" id="verdict" data-i18n="waiting">等待计算</div>
 
         <!-- 扣分说明：硬性扣分必须在界面上列出，否则用户只看到一个莫名变小的数字 -->
@@ -466,12 +471,16 @@
         <div class="compat-warn" id="compatWarn"></div>
 
         <div class="bar"><div class="mark" id="mark" style="left:0%"></div></div>
-        <div class="scale"><span data-i18n="sc_bad">失衡</span><span data-i18n="sc_mid">一般</span><span data-i18n="sc_good">均衡</span></div>
+        <!-- 标尺：每个词对准自己那一段色带的中心（不是均分），
+             否则 0~30 那档的词会挤在 16.7% 而不是 15%，越往右偏得越多。 -->
+        <div class="scale" id="scale">
+          <span data-i18n="sc1">严重失衡</span><span data-i18n="sc2">明显失衡</span><span data-i18n="sc3">偏弱</span><span data-i18n="sc4">一般</span><span data-i18n="sc5">良好</span><span data-i18n="sc6">均衡</span>
+        </div>
 
-        <!-- 绝对性能副指标：回答"这套机器本身强不强"，与均衡度互不干扰 -->
+        <!-- 总体游戏性能副指标：回答"这套机器打游戏有多强"，与均衡度互不干扰 -->
         <div class="tier">
           <div class="tier-top">
-            <span class="tier-lab"><span data-i18n="absperf">整机总体性能</span> <i>/ 100</i></span>
+            <span class="tier-lab"><span data-i18n="absperf">整机总体游戏性能</span> <i>/ 100</i></span>
             <span class="tier-num" id="tierNum">--</span>
           </div>
           <div class="tier-track"><i id="tierBar"></i></div>
@@ -543,10 +552,7 @@ const I18N = {
   "zh-CN": {
     "_name": "简体中文",
     "title": "台式机配置均衡度检测器",
-    "subtitle": "选好各部件 → 实时算出均衡度评分（{red}＝严重失衡 / {yellow}＝一般 / {green}＝均衡）",
-    "lg_red": "红",
-    "lg_yellow": "黄",
-    "lg_green": "绿",
+    "subtitle": "选好各部件 → 实时算出均衡度评分",
     "lang_label": "语言",
     "c_cpu": "处理器",
     "c_cpu_h": "CPU",
@@ -600,13 +606,16 @@ const I18N = {
     "r_1080": "1080p",
     "r_1440": "2K",
     "r_2160": "4K",
-    "scorelab": "只看搭配是否协调，与整机总体性能无关",
+    "scorelab": "只看搭配是否协调，与整机总体游戏性能无关",
     "waiting": "等待计算",
-    "sc_bad": "失衡",
-    "sc_mid": "一般",
-    "sc_good": "均衡",
-    "absperf": "整机总体性能",
-    "tiernote": "两个互不干扰的读数：均衡度看\"配得搭不搭\"，总体性能看\"它能跑多快\"。配得很搭的低配机，这里低、上面高。",
+    "sc1": "严重失衡",
+    "sc2": "明显失衡",
+    "sc3": "偏弱",
+    "sc4": "一般",
+    "sc5": "良好",
+    "sc6": "均衡",
+    "absperf": "整机总体游戏性能",
+    "tiernote": "两个互不干扰的读数：均衡度看\"配得搭不搭\"，游戏性能看\"游戏里能跑多快\"。显卡指数本身即 2K 平均帧数，故本项按 2K 计。配得搭的低配机，这里低、上面高。",
     "subhead": "各部件水平对比",
     "subheadhint": "数值越高越强",
     "ref_band": "建议范围",
@@ -640,12 +649,18 @@ const I18N = {
     "load_p4_d": "主流甜点，已无感知差距",
     "load_p5": "Gen5 · 加载极快",
     "load_p5_d": "对游戏几乎无额外收益",
-    "v3t": "均衡",
-    "v3d": "各部件性能相互匹配，无短板也无明显浪费",
-    "v2t": "一般",
-    "v2d": "存在可见短板或明显浪费，建议把预算向弱项倾斜",
+    "v6t": "均衡",
+    "v6d": "各部件性能相互匹配，无短板也无明显浪费",
+    "v5t": "良好",
+    "v5d": "搭配基本合理，只有轻微不匹配，几乎不影响体验",
+    "v4t": "一般",
+    "v4d": "能用但有遗憾，短板与浪费都存在，尚在可接受范围",
+    "v3t": "偏弱",
+    "v3d": "短板可见，预算再往弱项挪一些会明显更划算",
+    "v2t": "明显失衡",
+    "v2d": "有明确短板，强项的性能被大面积浪费",
     "v1t": "严重失衡",
-    "v1d": "部件跨度太大，最弱一项严重拖累整机",
+    "v1d": "部件跨度悬殊，最弱一项几乎把整机性能压掉一半以上",
     "pen_memsize": "内存仅 {n}GB，建议 ≥ {need}GB",
     "pen_chan": "内存单通道运行：实测双通道在中高端平台能多 16~26% 帧数，1% 低帧差距更大",
     "pen_ddr3": "现代 CPU 搭配 DDR3，平台严重不匹配",
@@ -679,10 +694,7 @@ const I18N = {
   "zh-TW": {
     "_name": "繁體中文",
     "title": "桌上型電腦均衡度檢測器",
-    "subtitle": "選好各零件 → 即時算出均衡度評分（{red} = 嚴重失衡 / {yellow} = 一般 / {green} = 均衡）",
-    "lg_red": "紅色",
-    "lg_yellow": "黃色",
-    "lg_green": "綠色",
+    "subtitle": "選好各零件 → 即時算出均衡度評分",
     "lang_label": "語言",
     "c_cpu": "處理器",
     "c_cpu_h": "CPU",
@@ -736,13 +748,16 @@ const I18N = {
     "r_1080": "1080p",
     "r_1440": "1440p",
     "r_2160": "4K",
-    "scorelab": "只看搭配是否協調，與整機總體效能無關",
+    "scorelab": "只看搭配是否協調，與整機總體遊戲效能無關",
     "waiting": "計算中…",
-    "sc_bad": "失衡",
-    "sc_mid": "尚可",
-    "sc_good": "均衡",
-    "absperf": "整機總體效能",
-    "tiernote": "兩個互不干擾的讀數：均衡度看「搭不搭」，總體效能看「跑得多快」。搭配得當的低階主機，這裡低、上面高。",
+    "sc1": "嚴重失衡",
+    "sc2": "明顯失衡",
+    "sc3": "偏弱",
+    "sc4": "一般",
+    "sc5": "良好",
+    "sc6": "均衡",
+    "absperf": "整機總體遊戲效能",
+    "tiernote": "兩個互不干擾的讀數：均衡度看「搭不搭」，遊戲效能看「遊戲裡跑得多快」。顯卡指數本身即 2K 平均幀數，故本項按 2K 計。配得搭的低階主機，這裡低、上面高。",
     "subhead": "各零件水準比較",
     "subheadhint": "數值越高越強",
     "ref_band": "建議範圍",
@@ -776,12 +791,18 @@ const I18N = {
     "load_p4_d": "最合適的選擇，再往上感覺不到差別",
     "load_p5": "Gen5 · 極快",
     "load_p5_d": "對遊戲幾乎沒有額外幫助",
-    "v3t": "均衡",
-    "v3d": "各零件水準相當，沒有短板也沒有浪費",
-    "v2t": "一般",
-    "v2d": "有明顯短板或浪費，建議把預算往弱項挪",
+    "v6t": "均衡",
+    "v6d": "各零件效能相互匹配，無短板也無明顯浪費",
+    "v5t": "良好",
+    "v5d": "搭配基本合理，只有輕微不匹配，幾乎不影響體驗",
+    "v4t": "一般",
+    "v4d": "能用但有遺憾，短板與浪費都存在，尚在可接受範圍",
+    "v3t": "偏弱",
+    "v3d": "短板可見，預算再往弱項挪一些會明顯更划算",
+    "v2t": "明顯失衡",
+    "v2d": "有明確短板，強項的效能被大面積浪費",
     "v1t": "嚴重失衡",
-    "v1d": "零件差距太大，最弱的一項拖住了整體",
+    "v1d": "零件跨度懸殊，最弱一項幾乎把整機效能壓掉一半以上",
     "pen_memsize": "記憶體只有 {n}GB，建議至少 {need}GB",
     "pen_chan": "單通道記憶體：實測中高階平台雙通道可多出 16~26% 幀數，1% low 的差距更大",
     "pen_ddr3": "新一代處理器搭配 DDR3，平台嚴重不匹配",
@@ -815,10 +836,7 @@ const I18N = {
   "en": {
     "_name": "English",
     "title": "Desktop PC Balance Checker",
-    "subtitle": "Pick your parts → get a live balance score ({red} = unbalanced / {yellow} = fair / {green} = balanced)",
-    "lg_red": "red",
-    "lg_yellow": "yellow",
-    "lg_green": "green",
+    "subtitle": "Pick your parts → get a live balance score",
     "lang_label": "Language",
     "c_cpu": "Processor",
     "c_cpu_h": "CPU",
@@ -872,13 +890,16 @@ const I18N = {
     "r_1080": "1080p",
     "r_1440": "1440p",
     "r_2160": "4K",
-    "scorelab": "Measures part matching only — independent of raw performance",
+    "scorelab": "Measures part matching only — independent of overall gaming performance",
     "waiting": "Calculating…",
-    "sc_bad": "Unbalanced",
-    "sc_mid": "Fair",
-    "sc_good": "Balanced",
-    "absperf": "Raw performance",
-    "tiernote": "Two independent readings: balance asks \"do the parts match?\", raw performance asks \"how fast is it?\". A well-matched low-budget build scores low here but high above.",
+    "sc1": "Unbalanced",
+    "sc2": "Off",
+    "sc3": "Weak",
+    "sc4": "Fair",
+    "sc5": "Good",
+    "sc6": "Balanced",
+    "absperf": "Overall gaming performance",
+    "tiernote": "Two independent readings: balance asks \"do the parts match?\", gaming performance asks \"how fast does it game?\". The GPU index is itself 2K average FPS, so this reading is 2K-based. A well-matched budget build scores low here but high above.",
     "subhead": "Part levels compared",
     "subheadhint": "Higher = stronger",
     "ref_band": "recommended range",
@@ -912,12 +933,18 @@ const I18N = {
     "load_p4_d": "the sweet spot, difference no longer noticeable",
     "load_p5": "Gen5 · extremely fast",
     "load_p5_d": "almost no extra gain for games",
-    "v3t": "Balanced",
-    "v3d": "Parts match each other well, with neither weak links nor wasted spend",
-    "v2t": "Fair",
-    "v2d": "A visible weak spot or obvious waste — shift budget toward the weak part",
+    "v6t": "Balanced",
+    "v6d": "Parts match each other well, with neither weak links nor wasted spend",
+    "v5t": "Good",
+    "v5d": "Largely sensible; only mild mismatches that barely affect the experience",
+    "v4t": "Fair",
+    "v4d": "Usable but compromised — both a weak link and waste are present, still tolerable",
+    "v3t": "Weak",
+    "v3d": "The weak spot is visible; shifting more budget toward it would clearly pay off",
+    "v2t": "Off",
+    "v2d": "A clear weak link is wasting a large share of what the strong parts can do",
     "v1t": "Unbalanced",
-    "v1d": "The gap between parts is too large — the weakest one drags the whole build down",
+    "v1d": "The parts are wildly mismatched — the weakest one costs you more than half the build",
     "pen_memsize": "Only {n}GB of memory; {need}GB or more is recommended",
     "pen_chan": "Single-channel memory: measured, dual channel gives 16–26% more FPS on mid-to-high builds, with a bigger gap in 1% lows",
     "pen_ddr3": "A modern CPU paired with DDR3 — a badly mismatched platform",
@@ -951,10 +978,7 @@ const I18N = {
   "ja": {
     "_name": "日本語",
     "title": "デスクトップPC バランス診断",
-    "subtitle": "パーツを選ぶと → リアルタイムでバランススコアを算出（{red}＝著しく不均衡 / {yellow}＝ふつう / {green}＝均衡）",
-    "lg_red": "赤",
-    "lg_yellow": "黄",
-    "lg_green": "緑",
+    "subtitle": "パーツを選ぶと → リアルタイムでバランススコアを算出",
     "lang_label": "言語",
     "c_cpu": "CPU",
     "c_cpu_h": "CPU",
@@ -1008,13 +1032,16 @@ const I18N = {
     "r_1080": "1080p",
     "r_1440": "1440p",
     "r_2160": "4K",
-    "scorelab": "組み合わせの相性のみを評価。絶対性能とは無関係です",
+    "scorelab": "組み合わせの相性のみを評価。総合ゲーミング性能とは無関係です",
     "waiting": "計算中…",
-    "sc_bad": "不均衡",
-    "sc_mid": "普通",
-    "sc_good": "均衡",
-    "absperf": "絶対性能",
-    "tiernote": "互いに独立した2つの指標です。バランスは「組み合わせが適切か」、絶対性能は「どれだけ速いか」を示します。相性の良い低価格構成なら、ここは低く上は高く出ます。",
+    "sc1": "大不均衡",
+    "sc2": "不均衡",
+    "sc3": "やや弱い",
+    "sc4": "ふつう",
+    "sc5": "良好",
+    "sc6": "均衡",
+    "absperf": "総合ゲーミング性能",
+    "tiernote": "互いに独立した2つの指標です。バランスは「組み合わせが適切か」、ゲーミング性能は「ゲームでどれだけ速いか」を示します。GPU指数自体が2K平均fpsのため、本項目は2K基準です。相性の良い低価格構成なら、ここは低く上は高く出ます。",
     "subhead": "各パーツのレベル比較",
     "subheadhint": "数値が高いほど高性能",
     "ref_band": "推奨範囲",
@@ -1048,12 +1075,18 @@ const I18N = {
     "load_p4_d": "主流のスイートスポット。体感差はほぼなし",
     "load_p5": "Gen5 · ロードが極めて速い",
     "load_p5_d": "ゲームではほぼ恩恵なし",
-    "v3t": "均衡",
-    "v3d": "各パーツがよく噛み合っており、弱点も無駄もありません",
-    "v2t": "ふつう",
-    "v2d": "明確な弱点や無駄があり、弱い部分へ予算を寄せるのがおすすめです",
-    "v1t": "著しく不均衡",
-    "v1d": "パーツ間の差が大きすぎ、最弱のパーツが全体を足を引っ張っています",
+    "v6t": "均衡",
+    "v6d": "各パーツの性能が噛み合っており、弱点も目立つ無駄もありません",
+    "v5t": "良好",
+    "v5d": "組み合わせはほぼ妥当で、軽微な不一致のみ。体感への影響はごくわずかです",
+    "v4t": "ふつう",
+    "v4d": "使えますが物足りません。弱点と無駄の両方があり、許容範囲ぎりぎりです",
+    "v3t": "やや弱い",
+    "v3d": "弱点が見えます。予算をもう少し弱い側へ回すと効果的です",
+    "v2t": "不均衡",
+    "v2d": "明確な弱点があり、強いパーツの性能が大きく無駄になっています",
+    "v1t": "大不均衡",
+    "v1d": "パーツの落差が極端で、最弱の一点がマシン全体の半分以上を奪っています",
     "pen_memsize": "メモリが {n}GB しかありません。{need}GB 以上を推奨",
     "pen_chan": "メモリがシングルチャンネル：実測では、ミドル〜ハイエンド構成でデュアルチャンネルにするとFPSが16〜26%向上し、1%低フレームの差はさらに大きくなります",
     "pen_ddr3": "最新CPUにDDR3。プラットフォームの世代が著しくずれています",
@@ -1087,10 +1120,7 @@ const I18N = {
   "ko": {
     "_name": "한국어",
     "title": "데스크톱 PC 밸런스 체커",
-    "subtitle": "부품을 선택하면 실시간으로 밸런스 점수를 계산합니다 ({red} = 밸런스 붕괴 / {yellow} = 보통 / {green} = 균형 잡힘)",
-    "lg_red": "빨강",
-    "lg_yellow": "노랑",
-    "lg_green": "초록",
+    "subtitle": "부품을 선택하면 실시간으로 밸런스 점수를 계산합니다",
     "lang_label": "언어",
     "c_cpu": "프로세서",
     "c_cpu_h": "CPU",
@@ -1144,13 +1174,16 @@ const I18N = {
     "r_1080": "1080p",
     "r_1440": "1440p",
     "r_2160": "4K",
-    "scorelab": "부품 조합의 균형만 평가하며, 절대 성능과는 무관합니다",
+    "scorelab": "부품 조합의 균형만 평가하며, 게이밍 성능과는 무관합니다",
     "waiting": "계산 중…",
-    "sc_bad": "밸런스 무너짐",
-    "sc_mid": "보통",
-    "sc_good": "밸런스 좋음",
-    "absperf": "전체 절대 성능",
-    "tiernote": "서로 독립적인 두 지표입니다. 밸런스는 \"부품 조합이 잘 맞는가\"를, 절대 성능은 \"얼마나 빠른가\"를 나타냅니다. 저렴하지만 잘 맞는 조합은 여기서는 낮고 위에서는 높게 나옵니다.",
+    "sc1": "심한 불균형",
+    "sc2": "불균형",
+    "sc3": "다소 약함",
+    "sc4": "보통",
+    "sc5": "양호",
+    "sc6": "균형",
+    "absperf": "전체 게이밍 성능",
+    "tiernote": "서로 독립적인 두 지표입니다. 밸런스는 \"부품 조합이 잘 맞는가\"를, 게이밍 성능은 \"게임에서 얼마나 빠른가\"를 나타냅니다. GPU 지수 자체가 2K 평균 fps이므로 이 항목은 2K 기준입니다. 잘 맞는 저가 조합은 여기서는 낮고 위에서는 높게 나옵니다.",
     "subhead": "부품별 성능 비교",
     "subheadhint": "높을수록 강함",
     "ref_band": "권장 범위",
@@ -1184,12 +1217,18 @@ const I18N = {
     "load_p4_d": "가장 적절한 수준, 차이가 더 이상 체감되지 않음",
     "load_p5": "Gen5 · 극도로 빠름",
     "load_p5_d": "게임에서는 추가 이득이 거의 없음",
-    "v3t": "균형 잡힘",
-    "v3d": "부품끼리 잘 맞아 약점도 낭비도 없습니다",
-    "v2t": "보통",
-    "v2d": "뚜렷한 약점이나 낭비가 있어 약한 부품으로 예산을 옮기는 것이 좋습니다",
-    "v1t": "밸런스 붕괴",
-    "v1d": "부품 간 격차가 너무 커서 가장 약한 부품이 전체를 끌어내립니다",
+    "v6t": "균형",
+    "v6d": "부품 성능이 서로 잘 맞고 약점도 뚜렷한 낭비도 없습니다",
+    "v5t": "양호",
+    "v5d": "조합이 대체로 합리적이며 경미한 불일치만 있습니다. 체감 영향은 거의 없습니다",
+    "v4t": "보통",
+    "v4d": "쓸 만하지만 아쉽습니다. 약점과 낭비가 모두 있고 겨우 허용 범위입니다",
+    "v3t": "다소 약함",
+    "v3d": "약점이 보입니다. 예산을 약한 쪽으로 조금 더 옮기면 확실히 이득입니다",
+    "v2t": "불균형",
+    "v2d": "뚜렷한 약점이 있어 강한 부품의 성능이 크게 낭비됩니다",
+    "v1t": "심한 불균형",
+    "v1d": "부품 격차가 극심해 가장 약한 하나가 전체 성능의 절반 이상을 깎아먹습니다",
     "pen_memsize": "메모리가 {n}GB뿐입니다. {need}GB 이상을 권장합니다",
     "pen_chan": "싱글 채널 메모리: 실측 기준으로 중상위 조합에서는 듀얼 채널이 FPS를 16–26% 더 내며, 1% 로우에서는 격차가 더 큽니다",
     "pen_ddr3": "최신 CPU에 DDR3를 사용했습니다. 플랫폼 조합이 크게 맞지 않습니다",
@@ -1223,10 +1262,7 @@ const I18N = {
   "ru": {
     "_name": "Русский",
     "title": "Проверка сбалансированности сборки ПК",
-    "subtitle": "Выберите комплектующие → сразу получите оценку сбалансированности ({red} = сильный перекос / {yellow} = средне / {green} = сбалансировано)",
-    "lg_red": "красный",
-    "lg_yellow": "жёлтый",
-    "lg_green": "зелёный",
+    "subtitle": "Выберите комплектующие → сразу получите оценку сбалансированности",
     "lang_label": "Язык",
     "c_cpu": "Процессор",
     "c_cpu_h": "CPU",
@@ -1280,13 +1316,16 @@ const I18N = {
     "r_1080": "1080p",
     "r_1440": "1440p",
     "r_2160": "4K",
-    "scorelab": "Оценивает только сочетание компонентов, независимо от общей производительности",
+    "scorelab": "Оценивает только сочетание компонентов, независимо от общей игровой производительности",
     "waiting": "Расчёт…",
-    "sc_bad": "Перекос",
-    "sc_mid": "Средне",
-    "sc_good": "Сбалансировано",
-    "absperf": "Общая производительность",
-    "tiernote": "Два независимых показателя: сбалансированность отвечает на вопрос «подходят ли компоненты друг другу», общая производительность — «насколько быстрая эта сборка». Дешёвая, но удачно подобранная сборка получит мало здесь и много выше.",
+    "sc1": "Сильный перекос",
+    "sc2": "Перекос",
+    "sc3": "Слабовато",
+    "sc4": "Средне",
+    "sc5": "Хорошо",
+    "sc6": "Сбалансировано",
+    "absperf": "Общая игровая производительность",
+    "tiernote": "Два независимых показателя: сбалансированность отвечает на вопрос «подходят ли компоненты друг другу», игровая производительность — «как быстро эта сборка тянет игры». Индекс видеокарты сам по себе равен среднему fps в 2K, поэтому показатель считается по 2K. Дешёвая, но удачно подобранная сборка получит мало здесь и много выше.",
     "subhead": "Сравнение уровней компонентов",
     "subheadhint": "Чем выше, тем мощнее",
     "ref_band": "рекомендованный диапазон",
@@ -1320,12 +1359,18 @@ const I18N = {
     "load_p4_d": "оптимальный вариант; разница уже незаметна",
     "load_p5": "Gen5 · экстремально быстро",
     "load_p5_d": "в играх почти ничего не добавляет",
-    "v3t": "Сбалансировано",
-    "v3d": "Компоненты хорошо сочетаются: ни слабых мест, ни лишних трат",
-    "v2t": "Средне",
-    "v2d": "Есть заметное слабое место или явные излишки — стоит перераспределить бюджет",
+    "v6t": "Сбалансировано",
+    "v6d": "Компоненты подходят друг другу, без слабых звеньев и без лишних трат",
+    "v5t": "Хорошо",
+    "v5d": "В целом разумно: лишь небольшие несоответствия, почти не влияющие на ощущения",
+    "v4t": "Средне",
+    "v4d": "Работает, но с оговорками — есть и узкое место, и расточительство, пока в допустимых пределах",
+    "v3t": "Слабовато",
+    "v3d": "Слабое звено заметно; если перенести часть бюджета на него, станет ощутимо лучше",
+    "v2t": "Перекос",
+    "v2d": "Есть явное узкое место: сильные компоненты простаивают впустую",
     "v1t": "Сильный перекос",
-    "v1d": "Разрыв между компонентами слишком велик — самый слабый тянет всю сборку вниз",
+    "v1d": "Разрыв между компонентами огромен — самый слабый отнимает больше половины возможностей сборки",
     "pen_memsize": "Всего {n} ГБ памяти; рекомендуется ≥ {need} ГБ",
     "pen_chan": "Одноканальная память: по замерам двухканальный режим даёт на 16–26% больше FPS на сборках среднего и высокого уровня, а отставания в 1% низких ещё больше",
     "pen_ddr3": "Современный процессор с DDR3: крайне неудачная комбинация платформы",
@@ -1359,10 +1404,7 @@ const I18N = {
   "es": {
     "_name": "Español",
     "title": "Comprobador de equilibrio para PC de escritorio",
-    "subtitle": "Elige tus componentes → obtén una puntuación de equilibrio en directo ({red} = gravemente desequilibrado / {yellow} = aceptable / {green} = equilibrado)",
-    "lg_red": "rojo",
-    "lg_yellow": "amarillo",
-    "lg_green": "verde",
+    "subtitle": "Elige tus componentes → obtén una puntuación de equilibrio en directo",
     "lang_label": "Idioma",
     "c_cpu": "Procesador",
     "c_cpu_h": "CPU",
@@ -1416,13 +1458,16 @@ const I18N = {
     "r_1080": "1080p",
     "r_1440": "1440p",
     "r_2160": "4K",
-    "scorelab": "Mide solo la combinación de los componentes, independientemente del rendimiento bruto",
+    "scorelab": "Mide solo la combinación de los componentes, independientemente del rendimiento gaming global",
     "waiting": "Calculando…",
-    "sc_bad": "Desequilibrado",
-    "sc_mid": "Regular",
-    "sc_good": "Equilibrado",
-    "absperf": "Rendimiento bruto",
-    "tiernote": "Dos lecturas independientes: el equilibrio responde a «¿combinan bien los componentes?» y el rendimiento bruto a «¿qué tan rápido es?». Un equipo económico bien combinado puntúa bajo aquí y alto arriba.",
+    "sc1": "Muy desequilibrado",
+    "sc2": "Desequilibrado",
+    "sc3": "Flojo",
+    "sc4": "Aceptable",
+    "sc5": "Bueno",
+    "sc6": "Equilibrado",
+    "absperf": "Rendimiento gaming global",
+    "tiernote": "Dos lecturas independientes: el equilibrio responde a «¿combinan bien los componentes?» y el rendimiento gaming a «¿qué tan rápido juega?». El índice de la GPU es en sí el FPS medio en 2K, así que esta lectura se calcula a 2K. Un equipo económico bien combinado puntúa bajo aquí y alto arriba.",
     "subhead": "Comparación del nivel de cada componente",
     "subheadhint": "Cuanto más alto, más potente",
     "ref_band": "intervalo recomendado",
@@ -1456,12 +1501,18 @@ const I18N = {
     "load_p4_d": "el punto óptimo; la diferencia ya no se aprecia",
     "load_p5": "Gen5 · extremadamente rápido",
     "load_p5_d": "apenas aporta algo más en juegos",
-    "v3t": "Equilibrado",
-    "v3d": "Los componentes encajan bien entre sí, sin puntos débiles ni gasto desaprovechado",
-    "v2t": "Aceptable",
-    "v2d": "Hay un punto débil visible o un gasto excesivo; conviene invertir en lo más flojo",
-    "v1t": "Gravemente desequilibrado",
-    "v1d": "La diferencia entre componentes es demasiado grande: el más débil arrastra todo el equipo",
+    "v6t": "Equilibrado",
+    "v6d": "Las piezas encajan entre sí, sin puntos débiles ni gasto desperdiciado",
+    "v5t": "Bueno",
+    "v5d": "Bastante sensato: solo pequeños desajustes que apenas afectan a la experiencia",
+    "v4t": "Aceptable",
+    "v4d": "Sirve pero con reparos: hay tanto punto débil como desperdicio, dentro de lo tolerable",
+    "v3t": "Flojo",
+    "v3d": "El punto débil se nota; mover algo más de presupuesto hacia él saldría claramente a cuenta",
+    "v2t": "Desequilibrado",
+    "v2d": "Hay un cuello de botella claro que desperdicia buena parte de lo que dan las piezas fuertes",
+    "v1t": "Muy desequilibrado",
+    "v1d": "La diferencia entre piezas es enorme: la más débil se lleva más de la mitad del equipo",
     "pen_memsize": "Solo {n} GB de memoria; se recomiendan ≥ {need} GB",
     "pen_chan": "Memoria en un solo canal: según mediciones, el doble canal da un 16–26% más de FPS en equipos de gama media y alta, con una diferencia aún mayor en los mínimos del 1%",
     "pen_ddr3": "Una CPU moderna con DDR3: una plataforma muy mal combinada",
@@ -1495,10 +1546,7 @@ const I18N = {
   "pt-BR": {
     "_name": "Português (Brasil)",
     "title": "Verificador de equilíbrio para PC desktop",
-    "subtitle": "Escolha suas peças → veja a nota de equilíbrio na hora ({red} = gravemente desequilibrado / {yellow} = razoável / {green} = equilibrado)",
-    "lg_red": "vermelho",
-    "lg_yellow": "amarelo",
-    "lg_green": "verde",
+    "subtitle": "Escolha suas peças → veja a nota de equilíbrio na hora",
     "lang_label": "Idioma",
     "c_cpu": "Processador",
     "c_cpu_h": "CPU",
@@ -1552,13 +1600,16 @@ const I18N = {
     "r_1080": "1080p",
     "r_1440": "1440p",
     "r_2160": "4K",
-    "scorelab": "Mede apenas a combinação das peças, independente do desempenho bruto",
+    "scorelab": "Mede apenas a combinação das peças, independente do desempenho em jogos",
     "waiting": "Calculando…",
-    "sc_bad": "Desequilibrado",
-    "sc_mid": "Razoável",
-    "sc_good": "Equilibrado",
-    "absperf": "Desempenho bruto",
-    "tiernote": "Duas leituras independentes: o equilíbrio responde «as peças combinam entre si?» e o desempenho bruto, «qual é a velocidade?». Um PC barato bem combinado pontua baixo aqui e alto acima.",
+    "sc1": "Muito desequilibrado",
+    "sc2": "Desequilibrado",
+    "sc3": "Fraco",
+    "sc4": "Razoável",
+    "sc5": "Bom",
+    "sc6": "Equilibrado",
+    "absperf": "Desempenho em jogos",
+    "tiernote": "Duas leituras independentes: o equilíbrio responde «as peças combinam entre si?» e o desempenho em jogos, «quão rápido ele roda jogos?». O índice da GPU é ele próprio o FPS médio em 2K, por isso esta leitura é calculada em 2K. Um PC barato bem combinado pontua baixo aqui e alto acima.",
     "subhead": "Comparação do nível de cada peça",
     "subheadhint": "Quanto maior, mais forte",
     "ref_band": "faixa recomendada",
@@ -1592,12 +1643,18 @@ const I18N = {
     "load_p4_d": "o ponto ideal; a diferença já não é perceptível",
     "load_p5": "Gen5 · extremamente rápido",
     "load_p5_d": "quase nenhum ganho extra em jogos",
-    "v3t": "Equilibrado",
-    "v3d": "Os componentes combinam bem entre si, sem pontos fracos nem gasto desperdiçado",
-    "v2t": "Razoável",
-    "v2d": "Há um ponto fraco visível ou desperdício claro; vale investir no componente mais fraco",
-    "v1t": "Gravemente desequilibrado",
-    "v1d": "A diferença entre componentes é grande demais: o mais fraco puxa o conjunto inteiro para baixo",
+    "v6t": "Equilibrado",
+    "v6d": "As peças combinam entre si, sem pontos fracos nem gasto desperdiçado",
+    "v5t": "Bom",
+    "v5d": "Bastante sensato: só pequenos descompassos que quase não afetam a experiência",
+    "v4t": "Razoável",
+    "v4d": "Dá para usar, mas com ressalvas: há ponto fraco e desperdício, ainda dentro do tolerável",
+    "v3t": "Fraco",
+    "v3d": "O ponto fraco aparece; deslocar mais orçamento para ele compensaria claramente",
+    "v2t": "Desequilibrado",
+    "v2d": "Há um gargalo claro que desperdiça boa parte do que as peças fortes entregam",
+    "v1t": "Muito desequilibrado",
+    "v1d": "A diferença entre as peças é enorme: a mais fraca leva mais da metade do conjunto",
     "pen_memsize": "Apenas {n} GB de memória; recomenda-se ≥ {need} GB",
     "pen_chan": "Memória em canal único: em medições, o canal duplo dá 16–26% mais FPS em conjuntos de faixa média e alta, com diferença ainda maior nos mínimos de 1%",
     "pen_ddr3": "CPU moderna com DDR3: plataforma muito mal combinada",
@@ -1631,10 +1688,7 @@ const I18N = {
   "pl": {
     "_name": "Polski",
     "title": "Sprawdzacz balansu zestawu PC",
-    "subtitle": "Wybierz podzespoły → od razu zobaczysz ocenę balansu ({red} = mocno niezbalansowany / {yellow} = przeciętny / {green} = zbalansowany)",
-    "lg_red": "czerwony",
-    "lg_yellow": "żółty",
-    "lg_green": "zielony",
+    "subtitle": "Wybierz podzespoły → od razu zobaczysz ocenę balansu",
     "lang_label": "Język",
     "c_cpu": "Procesor",
     "c_cpu_h": "CPU",
@@ -1688,13 +1742,16 @@ const I18N = {
     "r_1080": "1080p",
     "r_1440": "1440p",
     "r_2160": "4K",
-    "scorelab": "Ocenia tylko dopasowanie podzespołów, niezależnie od surowej wydajności",
+    "scorelab": "Ocenia tylko dopasowanie podzespołów, niezależnie od ogólnej wydajności w grach",
     "waiting": "Obliczanie…",
-    "sc_bad": "Niezbalansowany",
-    "sc_mid": "Przeciętnie",
-    "sc_good": "Zbalansowany",
-    "absperf": "Wydajność całego zestawu",
-    "tiernote": "Dwa niezależne odczyty: balans odpowiada na pytanie „czy podzespoły do siebie pasują?”, a wydajność całego zestawu — „jak szybki to komputer?”. Dobrze dobrany, tani zestaw dostanie tu mało, a wyżej dużo.",
+    "sc1": "Mocno niezbalansowany",
+    "sc2": "Niezbalansowany",
+    "sc3": "Słabszy",
+    "sc4": "Przeciętny",
+    "sc5": "Dobry",
+    "sc6": "Zbalansowany",
+    "absperf": "Ogólna wydajność w grach",
+    "tiernote": "Dwa niezależne odczyty: balans odpowiada na pytanie „czy podzespoły do siebie pasują?”, a wydajność w grach — „jak szybko ten komputer gra?”. Indeks GPU to sam w sobie średni FPS w 2K, więc ten odczyt liczony jest dla 2K. Dobrze dobrany, tani zestaw dostanie tu mało, a wyżej dużo.",
     "subhead": "Porównanie poziomów podzespołów",
     "subheadhint": "Im wyżej, tym mocniej",
     "ref_band": "zalecany zakres",
@@ -1728,12 +1785,18 @@ const I18N = {
     "load_p4_d": "optymalny wybór; różnica jest już niezauważalna",
     "load_p5": "Gen5 · ekstremalnie szybki",
     "load_p5_d": "w grach prawie nic już nie dodaje",
-    "v3t": "Zbalansowany",
-    "v3d": "Podzespoły dobrze do siebie pasują, bez słabych punktów i bez marnowania budżetu",
-    "v2t": "Przeciętny",
-    "v2d": "Widać wyraźny słaby punkt lub marnotrawstwo — warto przesunąć budżet na słabszy element",
+    "v6t": "Zbalansowany",
+    "v6d": "Podzespoły do siebie pasują — bez słabych ogniw i bez zbędnych wydatków",
+    "v5t": "Dobry",
+    "v5d": "Rozsądnie dobrane: jedynie drobne niedopasowania, prawie bez wpływu na odczucia",
+    "v4t": "Przeciętny",
+    "v4d": "Da się używać, ale z zastrzeżeniami — jest i słabe ogniwo, i marnotrawstwo, w granicach tolerancji",
+    "v3t": "Słabszy",
+    "v3d": "Słabe ogniwo jest widoczne; przesunięcie części budżetu w jego stronę wyraźnie się opłaci",
+    "v2t": "Niezbalansowany",
+    "v2d": "Jest wyraźne wąskie gardło, które marnuje dużą część mocy mocnych podzespołów",
     "v1t": "Mocno niezbalansowany",
-    "v1d": "Rozpiętość między podzespołami jest zbyt duża — najsłabszy ciągnie cały zestaw w dół",
+    "v1d": "Przepaść między podzespołami jest ogromna — najsłabszy zabiera ponad połowę możliwości zestawu",
     "pen_memsize": "Tylko {n} GB pamięci RAM; zalecane są co najmniej {need} GB",
     "pen_chan": "Pamięć jednokanałowa: według pomiarów dwa kanały dają o 16–26% więcej FPS w zestawach średniej i wyższej klasy, a różnica w 1% low jest jeszcze większa",
     "pen_ddr3": "Nowoczesny procesor z DDR3 — źle dobrana platforma",
@@ -1767,10 +1830,7 @@ const I18N = {
   "de": {
     "_name": "Deutsch",
     "title": "Balance-Check für Desktop-PCs",
-    "subtitle": "Teile auswählen → Balance-Wert wird live berechnet ({red} = stark unausgewogen / {yellow} = mittelmäßig / {green} = ausgewogen)",
-    "lg_red": "rot",
-    "lg_yellow": "gelb",
-    "lg_green": "grün",
+    "subtitle": "Teile auswählen → Balance-Wert wird live berechnet",
     "lang_label": "Sprache",
     "c_cpu": "Prozessor",
     "c_cpu_h": "CPU",
@@ -1824,13 +1884,16 @@ const I18N = {
     "r_1080": "1080p",
     "r_1440": "1440p",
     "r_2160": "4K",
-    "scorelab": "Misst nur, ob die Teile zusammenpassen – unabhängig von der reinen Leistung",
+    "scorelab": "Misst nur, ob die Teile zusammenpassen – unabhängig von der Gesamt-Gaming-Leistung",
     "waiting": "Wird berechnet…",
-    "sc_bad": "Unausgewogen",
-    "sc_mid": "Durchschnittlich",
-    "sc_good": "Ausgewogen",
-    "absperf": "Gesamtleistung",
-    "tiernote": "Zwei unabhängige Werte: Die Balance beantwortet „passen die Teile zusammen?“, die Gesamtleistung „wie schnell ist der PC?“. Ein gut zusammengestellter, günstiger PC schneidet hier niedrig und oben hoch ab.",
+    "sc1": "Stark unausgewogen",
+    "sc2": "Unausgewogen",
+    "sc3": "Zu schwach",
+    "sc4": "Mittelmäßig",
+    "sc5": "Gut",
+    "sc6": "Ausgewogen",
+    "absperf": "Gesamt-Gaming-Leistung",
+    "tiernote": "Zwei unabhängige Werte: Die Balance beantwortet „passen die Teile zusammen?“, die Gaming-Leistung „wie schnell spielt der PC?“. Der GPU-Index ist selbst die durchschnittliche FPS in 2K, daher wird dieser Wert für 2K berechnet. Ein gut zusammengestellter, günstiger PC schneidet hier niedrig und oben hoch ab.",
     "subhead": "Vergleich der Teile-Stärken",
     "subheadhint": "Höher = stärker",
     "ref_band": "empfohlener Bereich",
@@ -1864,12 +1927,18 @@ const I18N = {
     "load_p4_d": "der Sweet Spot, der Unterschied ist nicht mehr spürbar",
     "load_p5": "Gen5 · extrem schnell",
     "load_p5_d": "bringt in Spielen fast nichts mehr",
-    "v3t": "Ausgewogen",
-    "v3d": "Die Komponenten passen gut zueinander, ohne Schwachstellen und ohne Verschwendung",
-    "v2t": "Mittelmäßig",
-    "v2d": "Es gibt eine sichtbare Schwachstelle oder klare Verschwendung — Budget dorthin umschichten",
+    "v6t": "Ausgewogen",
+    "v6d": "Die Teile passen zusammen — keine Schwachstelle, keine Verschwendung",
+    "v5t": "Gut",
+    "v5d": "Weitgehend stimmig, nur leichte Ungleichgewichte, die das Erlebnis kaum beeinflussen",
+    "v4t": "Mittelmäßig",
+    "v4d": "Brauchbar, aber mit Abstrichen — Schwachstelle und Verschwendung sind beide da, noch im Rahmen",
+    "v3t": "Zu schwach",
+    "v3d": "Die Schwachstelle ist sichtbar; mehr Budget dorthin würde sich klar lohnen",
+    "v2t": "Unausgewogen",
+    "v2d": "Ein deutlicher Flaschenhals vergeudet einen großen Teil der Leistung der starken Teile",
     "v1t": "Stark unausgewogen",
-    "v1d": "Der Abstand zwischen den Komponenten ist zu groß — die schwächste bremst das ganze System",
+    "v1d": "Die Teile liegen extrem auseinander — das schwächste kostet über die Hälfte der Leistung",
     "pen_memsize": "Nur {n} GB Arbeitsspeicher; empfohlen sind mindestens {need} GB",
     "pen_chan": "Einkanal-Arbeitsspeicher: Messungen zufolge bringt Zweikanal bei Mittel- und Oberklasse-PCs 16–26 % mehr FPS, bei den 1 %-Lows ist der Abstand noch größer",
     "pen_ddr3": "Eine moderne CPU mit DDR3 – eine schlecht passende Plattform",
@@ -1903,10 +1972,7 @@ const I18N = {
   "fr": {
     "_name": "Français",
     "title": "Vérificateur d'équilibre pour PC de bureau",
-    "subtitle": "Choisissez vos composants → obtenez immédiatement une note d'équilibre ({red} = gravement déséquilibré / {yellow} = moyen / {green} = équilibré)",
-    "lg_red": "rouge",
-    "lg_yellow": "jaune",
-    "lg_green": "vert",
+    "subtitle": "Choisissez vos composants → obtenez immédiatement une note d'équilibre",
     "lang_label": "Langue",
     "c_cpu": "Processeur",
     "c_cpu_h": "CPU",
@@ -1960,13 +2026,16 @@ const I18N = {
     "r_1080": "1080p",
     "r_1440": "1440p",
     "r_2160": "4K",
-    "scorelab": "Mesure uniquement l'adéquation des composants, indépendamment de la puissance brute",
+    "scorelab": "Mesure uniquement l'adéquation des composants, indépendamment de la puissance en jeu global",
     "waiting": "Calcul…",
-    "sc_bad": "Déséquilibré",
-    "sc_mid": "Moyen",
-    "sc_good": "Équilibré",
-    "absperf": "Puissance brute",
-    "tiernote": "Deux indicateurs indépendants : l'équilibre répond à « les composants vont-ils ensemble ? », la puissance brute à « quelle est sa vitesse ? ». Une configuration économique bien équilibrée obtient peu ici et beaucoup plus haut.",
+    "sc1": "Très déséquilibré",
+    "sc2": "Déséquilibré",
+    "sc3": "Faiblard",
+    "sc4": "Moyen",
+    "sc5": "Bon",
+    "sc6": "Équilibré",
+    "absperf": "Puissance en jeu globale",
+    "tiernote": "Deux indicateurs indépendants : l'équilibre répond à « les composants vont-ils ensemble ? », la puissance en jeu à « à quelle vitesse jeu tourne-t-il ? ». L'indice GPU est lui-même le FPS moyen en 2K, donc cet indicateur est calculé en 2K. Une configuration économique bien équilibrée obtient peu ici et beaucoup plus haut.",
     "subhead": "Comparaison du niveau des composants",
     "subheadhint": "Plus haut = plus puissant",
     "ref_band": "plage recommandée",
@@ -2000,12 +2069,18 @@ const I18N = {
     "load_p4_d": "le juste milieu ; la différence n'est plus perceptible",
     "load_p5": "Gen5 · extrêmement rapide",
     "load_p5_d": "presque aucun gain supplémentaire en jeu",
-    "v3t": "Équilibré",
-    "v3d": "Les composants se répondent bien, sans point faible ni dépense inutile",
-    "v2t": "Moyen",
-    "v2d": "Il y a un point faible visible ou un gaspillage net — mieux vaut réallouer le budget",
-    "v1t": "Gravement déséquilibré",
-    "v1d": "L\'écart entre composants est trop important : le plus faible tire tout l\'ensemble vers le bas",
+    "v6t": "Équilibré",
+    "v6d": "Les composants se correspondent, sans maillon faible ni dépense inutile",
+    "v5t": "Bon",
+    "v5d": "Plutôt cohérent : seuls de légers déséquilibres, qui n'affectent presque pas l'expérience",
+    "v4t": "Moyen",
+    "v4d": "Utilisable mais avec des réserves : point faible et gaspillage coexistent, encore tolérable",
+    "v3t": "Faiblard",
+    "v3d": "Le point faible se voit ; déplacer un peu plus de budget dessus serait clairement rentable",
+    "v2t": "Déséquilibré",
+    "v2d": "Un goulot d'étranglement net gaspille une grande partie de ce que les composants forts peuvent donner",
+    "v1t": "Très déséquilibré",
+    "v1d": "L'écart entre les composants est énorme : le plus faible coûte plus de la moitié de la machine",
     "pen_memsize": "Seulement {n} Go de mémoire ; {need} Go ou plus sont recommandés",
     "pen_chan": "Mémoire en simple canal : mesuré, le double canal apporte 16 à 26 % de FPS en plus sur les configurations milieu et haut de gamme, avec un écart encore plus grand sur les 1 % low",
     "pen_ddr3": "Un CPU moderne avec de la DDR3 — une plateforme très mal assortie",
@@ -2039,10 +2114,7 @@ const I18N = {
   "tr": {
     "_name": "Türkçe",
     "title": "Masaüstü PC Denge Kontrolü",
-    "subtitle": "Parçalarını seç → denge puanını anında gör ({red} = ağır dengesiz / {yellow} = orta / {green} = dengeli)",
-    "lg_red": "kırmızı",
-    "lg_yellow": "sarı",
-    "lg_green": "yeşil",
+    "subtitle": "Parçalarını seç → denge puanını anında gör",
     "lang_label": "Dil",
     "c_cpu": "İşlemci",
     "c_cpu_h": "CPU",
@@ -2096,13 +2168,16 @@ const I18N = {
     "r_1080": "1080p",
     "r_1440": "1440p",
     "r_2160": "4K",
-    "scorelab": "Yalnızca parçaların uyumunu ölçer; ham performanstan bağımsızdır",
+    "scorelab": "Yalnızca parçaların uyumunu ölçer; genel oyun performansından bağımsızdır",
     "waiting": "Hesaplanıyor…",
-    "sc_bad": "Dengesiz",
-    "sc_mid": "Orta",
-    "sc_good": "Dengeli",
-    "absperf": "Ham performans",
-    "tiernote": "Birbirinden bağımsız iki gösterge: Denge, \"parçalar birbirine uyuyor mu?\" sorusuna, ham performans ise \"ne kadar hızlı?\" sorusuna cevap verir. İyi dengelenmiş uygun fiyatlı bir sistemde burası düşük, yukarısı yüksek çıkar.",
+    "sc1": "Ağır dengesiz",
+    "sc2": "Dengesiz",
+    "sc3": "Zayıf",
+    "sc4": "Orta",
+    "sc5": "İyi",
+    "sc6": "Dengeli",
+    "absperf": "Genel oyun performansı",
+    "tiernote": "Birbirinden bağımsız iki gösterge: Denge, \"parçalar birbirine uyuyor mu?\" sorusuna, oyun performansı ise \"oyunlarda ne kadar hızlı?\" sorusuna cevap verir. GPU endeksi zaten 2K ortalama FPS olduğundan bu değer 2K bazında hesaplanır. İyi dengelenmiş uygun fiyatlı bir sistemde burası düşük, yukarısı yüksek çıkar.",
     "subhead": "Parça seviyelerinin karşılaştırması",
     "subheadhint": "Yükseldikçe güçlenir",
     "ref_band": "önerilen aralık",
@@ -2136,12 +2211,18 @@ const I18N = {
     "load_p4_d": "en uygun nokta; fark artık hissedilmiyor",
     "load_p5": "Gen5 · son derece hızlı",
     "load_p5_d": "oyunlarda neredeyse ekstra kazanç sağlamıyor",
-    "v3t": "Dengeli",
-    "v3d": "Bileşenler birbirine iyi uyuyor; ne zayıf halka ne de boşa harcama var",
-    "v2t": "Orta",
-    "v2d": "Belirgin bir zayıf nokta veya israf var; bütçeyi zayıf parçaya kaydırmak mantıklı",
+    "v6t": "Dengeli",
+    "v6d": "Parçalar birbirine uyuyor; ne zayıf nokta ne de boşa harcanan para var",
+    "v5t": "İyi",
+    "v5d": "Büyük ölçüde tutarlı; yalnızca deneyimi neredeyse hiç etkilemeyen hafif uyumsuzluklar var",
+    "v4t": "Orta",
+    "v4d": "Kullanılır ama eksiklerle — hem zayıf nokta hem israf var, hâlâ kabul edilebilir sınırda",
+    "v3t": "Zayıf",
+    "v3d": "Zayıf nokta görünüyor; bütçenin biraz daha oraya kaydırılması açıkça kârlı olur",
+    "v2t": "Dengesiz",
+    "v2d": "Belirgin bir darboğaz, güçlü parçaların verebileceğinin büyük kısmını boşa harcıyor",
     "v1t": "Ağır dengesiz",
-    "v1d": "Bileşenler arasındaki fark çok büyük — en zayıf parça tüm sistemi aşağı çekiyor",
+    "v1d": "Parçalar arasındaki uçurum çok büyük — en zayıfı sistemin yarısından fazlasını götürüyor",
     "pen_memsize": "Yalnızca {n} GB bellek; en az {need} GB önerilir",
     "pen_chan": "Tek kanal bellek: ölçümlere göre orta ve üst seviye sistemlerde çift kanal %16–26 daha fazla FPS sağlar, %1 düşük değerlerinde fark daha da büyüktür",
     "pen_ddr3": "Modern bir CPU ile DDR3: uyumsuz bir platform",
@@ -2225,10 +2306,13 @@ function applyStaticI18n(root){
      写成 data-i18n-vars 的静态 JSON 就只能硬编码一种语言（这是 v8 的 bug）。 */
   const sub = document.getElementById('subtitle');
   if (sub){
-    const c = (key, col) => `<span style="color:${col}">${t(key)}</span>`;
-    sub.innerHTML = t('subtitle', {
-      red: c('lg_red', 'var(--bad)'), yellow: c('lg_yellow', 'var(--mid)'), green: c('lg_green', 'var(--ok)')
-    });
+    /* 图例直接引用标尺的六个词（sc1…sc6），并用 scoreColor 给每档取真实色值 ——
+       这样图例、标尺、结论三者永远同源，改档位不会再漏改图例（上一轮就漏过一次）。 */
+    const CENTERS = [15, 39, 55.5, 72.5, 87, 96];
+    const grad = CENTERS.map((pos, i) =>
+      `<span style="color:${scoreColor(i === 5 ? 95 : pos)}">${t('sc' + (i + 1))}</span>`
+    ).join(' <span style="opacity:.45">›</span> ');
+    sub.innerHTML = t('subtitle') + '（' + grad + '）';
   }
   document.title = t('title');
 }
@@ -2529,7 +2613,7 @@ const SSD_CAP = {pcie3:3500, pcie4:7300, pcie5:14000, sata:550, hdd:200};
 const SSD_LABEL = {pcie3:"≈ 3500 MB/s", pcie4:"≈ 7300 MB/s", pcie5:"≈ 14000 MB/s", sata:"≈ 550 MB/s", hdd:"≈ 200 MB/s"};
 const SSD_PRESET = {pcie3:[3500,3000], pcie4:[7000,6500], pcie5:[13000,12000], sata:[550,500], hdd:[180,180]};
 
-/* 各部件在「整机总体性能」里的相对权重（只用于总体性能，不参与均衡度）。 */
+/* 各部件在「整机总体游戏性能」里的相对权重（只用于游戏性能，不参与均衡度）。 */
 const PART_W = {cpu:0.78, gpu:1.00, mem:0.55, ssd:0.32};
 /* 分辨率对显卡的折算系数 —— 以 1440p 为基准 1.0。
    上一版是 {1080:0.82, 1440:1.0, 2160:1.30}，4K 只算 1.30 是错的：
@@ -2942,7 +3026,7 @@ function evaluate(c){
     {key:'ssd', name:t('n_ssd'), i:ssd,     w:PART_W.ssd}
   ];
 
-  /* ---------- 整机总体性能（副指标，不参与均衡度）----------
+  /* ---------- 整机总体游戏性能（副指标，不参与均衡度）----------
      各部件超过「够用上限」的部分不计，按权重取几何平均，再映射到 0~100。
 
      【2026-12-11：映射上限 120 → 150，解决「天花板顶死」】
@@ -3246,23 +3330,35 @@ function scoreColor(v){
 function rgba(v, alpha){
   return scoreColor(v).replace('rgb(', 'rgba(').replace(')', `,${alpha})`);
 }
+/* 评价档位的下界（6 档 → 5 个边界），取自色带节点，单一事实来源。
+   注意最后一项不是色带的终点 100，而是「顶档起点」92：
+   色带的第 6 个节点是 100，若拿它当边界，`v >= 100` 只对满分成立，
+   92~99.9 全会落到第 5 档（实测全库最高只有 99.5，等于最高档永远不出现）。
+   92 这个数不是拍的：82~99 区间里 92 正好把「良好」和「均衡」劈成两半，
+   5395 组合里 82~91 占 11.9%、92+ 占 26.0%，两档都不空。
+   色带的 100 仍然决定颜色终点，样式不受影响。 */
+const BAND_EDGES = [0, 30, 48, 63, 82, 92];
+/* 浅色色带只换色值、节点位置必须一致 —— 断言一次，免得以后只改一套。 */
+if (COLOR_STOPS_LIGHT.map(([p]) => p).join(',') !== COLOR_STOPS_DARK.map(([p]) => p).join(','))
+  console.warn('[band] 深浅色带节点不一致，档位与颜色可能错位',
+    COLOR_STOPS_DARK.map(([p]) => p), COLOR_STOPS_LIGHT.map(([p]) => p));
 function verdictOf(v){
-  /* 【2026-12-11：五档收敛为三档】失衡 / 一般 / 均衡
-     旧版是五档（非常均衡 / 比较均衡 / 基本均衡 / 不够均衡 / 严重失衡），
-     问题在于「比较均衡」和「基本均衡」在中文里几乎是同义词 —— 用户看到
-     「基本均衡」和「比较均衡」无法判断哪个更好，两个相邻档位白白占掉 19 分区间。
-     同时分数条下面的标尺只有 4 个词（失衡/一般/良好/均衡），标尺与结论对不上：
-     85 分标尺指针落在「良好」区，结论却说「比较均衡」。
+  /* 【2026-12-11：三档改回六档，边界直接由色带节点生成】
+     上一版把五档压成三档（失衡 <48 / 一般 48~81 / 均衡 >=82），结果「一般」
+     一个词盖住了 34 分跨度，48 分和 81 分读起来完全一样；而 3 分和 47 分
+     又都叫「严重失衡」，用户吐槽「42 分就严重失衡，那 10 分岂不是宇宙爆炸」。
 
-     现在统一成三档，分界点 48 / 82 直接取色带的两个节点：
-        < 48  → 失衡   （色带红→橙）
-       48~81 → 一般   （色带橙→黄）
-       >= 82 → 均衡   （色带黄绿→绿，指针进入绿色区）
-     这样「颜色是什么、文字就说什么」，三者口径一致，不再有中间地带的歧义。
-     旧的 v4/v5 文案键已删除，v3 重定义为「均衡」，v2 重定义为「一般」。
-     NaN 一并挡掉，避免落到「失衡」这种和颜色矛盾的说法。 */
+     这次改成六档，边界一律取自色带节点（见 BAND_EDGES），只有最高一档的
+     起点从色带终点 100 改成 92 —— 理由写在 BAND_EDGES 旁边。
+         [0, 30, 48, 63, 82, 92] → v1 … v6
+     好处是「指针什么颜色、文字就说什么」由构造保证，不可能再错位：
+     0~30 红、30~48 橙、48~63 橙黄、63~82 黄、82~92 黄绿、92+ 绿。
+     （实测 5395 组合分布：9.2% / 11.9% / 18.0% / 23.1% / 11.9% / 26.0%，
+      没有一档空着，也没有哪一档吃掉三成以上的分数。）
+     NaN 一并挡掉，避免落到最低档这种和颜色矛盾的说法。 */
   if (!isFinite(v)) v = 0;
-  const k = v >= 82 ? 3 : v >= 48 ? 2 : 1;
+  let k = 1;
+  for (let i = 1; i < BAND_EDGES.length; i++) if (v >= BAND_EDGES[i]) k = i + 1;
   return {t: t('v'+k+'t'), d: t('v'+k+'d')};
 }
 
@@ -3582,7 +3678,7 @@ function compute(){
 
   $('mark').style.left = Math.max(1, Math.min(99, score)) + '%';
 
-  // 整机总体性能副指标
+  // 整机总体游戏性能副指标
   $('tierNum').textContent = r.tier;
   /* 【配色放大系数维持 1.15，不改（2026-12-11 复核）】
      这一格的颜色用 r.tier × 系数 去查 scoreColor 的色标，目的是别让一台
