@@ -3097,7 +3097,52 @@ function evaluate(c){
   /* 分辨率越高，帧数越由显卡决定，显卡这项的权重越大 */
   const RES_GPU_W = {1080: 0.55, 1440: 0.65, 2160: 0.75};
   const wGpu = RES_GPU_W[+c.res] != null ? RES_GPU_W[+c.res] : 0.65;
-  const partLoss = bGpu.loss * wGpu + bMem.loss * (1 - wGpu);
+  /* 【2026-12-11：加权不得稀释单边严重失衡】
+     原写法 partLoss = bGpu.loss×wGpu + bMem.loss×(1−wGpu) 有一个致命副作用：
+     它让【一边的扣分】按权重被稀释，而正常/轻微的那一边会把严重问题抵消掉。
+        i3-8100 + RTX 5090 @2K 低画质：显卡项算出 0.596
+        （5090 只发挥 47%，一半以上算力白买），×0.65 后只剩 0.387，打 6.5 折，
+        页面给 50.9 分「基本均衡」。同样的浪费放到内存上，用户立刻会说「内存白买了」。
+     加权是为了表达「不同分辨率下谁的瓶颈更要紧」，不是为了把严重问题按比例缩小。
+     下面用「主项保护」修正，详见紧邻注释。 */
+  const weighted = bGpu.loss * wGpu + bMem.loss * (1 - wGpu);
+  /* 【主项保护：只针对「显卡被浪费」这一种失衡】
+     触发条件必须同时满足，缺一不可：
+       · bGpu.side === 'over'   —— 显卡强于匹配值
+       · gEst.limitBy === 'cpu' —— 且瓶颈真的在 CPU 上，即显卡能力确实用不上
+     只满足 over 还不够：4070 Super 配 9800X3D 也是 over，但瓶颈在显卡自己
+     （limitBy='gpu'），那是「显卡刚好够用、CPU 有余量」，不算浪费。
+
+     【为什么不能对所有 over/under 都按 loss 大小惩罚】
+     试过把门槛设在 loss>0.30 就全额计入，结果 RTX 4060 + 9800X3D 从 33 分
+     直接掉到 3 分（触底）。那是「显卡不够用」，不是「显卡被浪费」，
+     两种情况的价值判断完全不同，不能共用同一条惩罚。
+
+     【连续性】t 从 loss=0.45 起用 smoothstep 渐变，到 0.85 完全生效。
+     下端点 0.45 高于 5090+13490F 的 0.243（不该动），
+     上端点 0.85 低于 4080S+8100 的 0.544 之后的极端值（该动且不触底）。 */
+  const PROTECT_AT = 0.45, PROTECT_SPAN = 0.40;
+  const wasteLoss = (bGpu.side === 'over' && gEst.limitBy === 'cpu') ? bGpu.loss : 0;
+  /* 注意变量名不能叫 t —— 全局的 t() 是翻译函数，局部 const t 会把它遮蔽掉，
+     导致本函数后面所有 t('...') 全部抛 ReferenceError（TDZ）。 */
+  const protectT = Math.max(0, Math.min(1, (wasteLoss - PROTECT_AT) / PROTECT_SPAN));
+  const prot = protectT * protectT * (3 - 2 * protectT);   // smoothstep，C1 连续
+  /* 【保护目标值不能直接取 loss 本身】
+     第一版写成 partLoss = loss，结果 i3-8100+5090 @1080p 的 gpuLoss=0.976
+     → cohesion=0.024 → 3 分（触底）。带外曲线本身就是无上限递增的，
+     全额计入等于给了显卡项一票否决权，把权重机制彻底废掉。
+     第二版把系数压到 0.775，又太软：5090+8100 @2K 只从 40 掉到 37，
+     而那张卡在那套配置里只发挥了 37%，仍然是「基本失衡」档，违背改这条的初衷。
+
+     最终取 loss × (0.80 + 0.25 × wGpu)：
+       1080p (w=.55) → ×0.9375   2K (w=.65) → ×0.9625   4K (w=.75) → ×0.9875
+     显卡权重越大越接近全额计入（4K 显卡本就是主角），但始终留 1.25%~20% 的缓冲，
+     极端配置不会一键归零。校准结果：
+       5090+8100  @1080p  gpuLoss .976 → partLoss .915 → 约 12 分（严重失衡）✓
+       5090+8100  @2K     gpuLoss .766 → partLoss .737 → 约 24 分（重度失衡）✓
+       5090+9600K @2K     gpuLoss .573 → partLoss .552 → 约 42 分（中度失衡）✓ */
+  const protectTarget = wasteLoss * (0.80 + 0.25 * wGpu);
+  const partLoss = weighted + (protectTarget - weighted) * prot;
 
   const lossRate = Math.min(0.97, partLoss);
   const cohesion = Math.max(0.03, Math.min(1, 1 - lossRate));
