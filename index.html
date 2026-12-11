@@ -2071,8 +2071,15 @@ function compute(){
     const b = it.band;
     const dPct = (b.ratio - 1) * 100;
     const dTxt = `${dPct >= 0 ? '+' : ''}${dPct.toFixed(0)}%`;
+    /* 严重偏低：实际值不到匹配值的一半（进度条已被钳到最小值）。
+       这时改用红色、并比普通最小值再短一截，让「少得可怜」一眼可见。 */
+    const SEVERE_MIN = 1.5;
+    const severe = b.side === 'under' && b.ratio < 0.5;
     let barCol, tag;
-    if (!b.inBand){
+    if (severe){
+      barCol = 'var(--bad)';
+      tag = `<span style="color:${barCol}">${t('drag')} ${dTxt}</span>`;
+    } else if (!b.inBand){
       barCol = b.side === 'under' ? 'var(--warn)' : 'var(--over)';
       tag = `<span style="color:${barCol}">${b.side === 'under' ? t('drag') : t('underuse')} ${dTxt}</span>`;
     } else {
@@ -2080,7 +2087,7 @@ function compute(){
       tag = `<span style="color:var(--ok2)">${t('match')} ${dTxt}</span>`;
     }
     /* 上下限刻度：±15% 建议范围，在相对刻度下固定落在 35% 与 65% */
-    const pos = relPct(it.i, it.need);
+    const pos = severe ? SEVERE_MIN : relPct(it.i, it.need);
     const loPct = relPct(it.lo, it.need), hiPct = relPct(it.hi, it.need);
     const loOut = '', hiOut = '';
     const rangeTxt = t('need_by_cpu', {lo: it.lo.toFixed(0), hi: it.hi.toFixed(0), need: it.need.toFixed(0)});
