@@ -2556,6 +2556,84 @@ function gpuNeedHigh(res, game){
   return Math.max(floor, trend);
 }
 
+/* ========== 显卡的能力上限（gpuCeil）==========
+   【为什么需要这个概念】
+   实测结论（pcpartguide / mypcbottleneck / botleneckcalculator 三方一致）：
+   RTX 5090 在 2K 下即便配 9800X3D 也有 13~14% 的 CPU 瓶颈，在 1080p 高达 26~34%。
+   mypcbottleneck 的原话是「no CPU on the market fully eliminates bottleneck with this
+   GPU at 1080p or 1440p … That is not a flaw in your build」，并且指出 9800X3D 是
+   唯一能把 2K 瓶颈压到 MEDIUM 档的处理器。
+
+   也就是说：图中最强的显卡，其算力在低分辨率下已经超出任何处理器能喂饱的范围。
+   这部分「喂不饱」是【显卡自身的固有属性】，与用户选了哪颗 CPU 无关 ——
+   买 5090 的人是为了 4K，在 2K 下跑不满不是错配。
+
+   旧版把它当成「显卡过剩 N%」按同样的斜率扣分，于是 9800X3D + RTX 5090 这种
+   公认的当代旗舰组合永远拿不到满分（2K 96.5 分），用户会误以为配置有问题。
+
+   【做法】不看具体是哪颗 CPU，只看「这张卡在当前分辨率下，最强的处理器能喂到多少」。
+   取数据库里游戏指数最高的处理器（9850X3D = 103）代入 gpuNeedHigh，
+   得到的就是该分辨率下的物理天花板。这个上限随游戏指数走、不硬编码 X3D 分支 ——
+   若将来出现游戏指数更高的处理器（无论是不是 X3D），天花板会自动跟着抬高。 */
+function gpuCeil(res){
+  let top = 0;
+  for (const brand in CPU_DB) for (const row of CPU_DB[brand]) top = Math.max(top, row[4] || 0);
+  return gpuNeedHigh(res, top || 101);
+}
+/* 显卡建议范围的上限倍率 —— 旧版恒为 1.15，现在按 CPU 的强弱放宽。
+   【为什么放宽上限，而不是给显卡指数打折】
+   先记一笔失败方案，免得以后走回头路：给显卡指数打 CEIL_BETA 折（218→197）看似更"物理"，
+   但折算后的指数会和上限边界打架 —— i7-13700K + 5090 原本 1.27× 在带外（走陡峭惩罚），
+   折算后 1.147× 刚好跨回带内，一下多拿 4~5 分，比真正的旗舰组合 9800X3D 涨得还多。
+   那只是把突变从一处搬到另一处。
+
+   改成放宽上限倍率：不动显卡指数，只把「什么算过剩」的界线往外推。
+   界线本身连续变化，不产生跨界跳变，物理含义也直接 ——
+   「CPU 越强，配一张略微超前的显卡越不算浪费」。
+
+   【两部分放宽，分开依据】
+   1) 固有瓶颈项（最多 +0.10）
+      实测 9800X3D + RTX 5090 在 2K 有 13~14% 的 CPU 瓶颈，1080p 高达 26~34%，
+      且没有任何处理器能消除它（mypcbottleneck 原文：not a flaw in your build）。
+      对「CPU 已接近天花板」的配置（need/ceil→1），上限放宽到 1.25，
+      让 218/190 = 1.147× 落进带内，不再因显卡自身的超前而扣分。
+      按 (need/ceil)^3 加权，只有最顶端那一小撮配置吃得到。
+
+   2) 游戏帧数稳定性项（最多 +0.04）
+      X3D 那类大缓存处理器的优势不只是平均帧数高，更在于【1% low 与帧时间抖动】好得多。
+      平均帧相同的两种配置，大缓存那颗在显卡略微超前时仍然更跟手 ——
+      也就是说它的"有效可承载显卡"比平均帧所暗示的更宽。
+      这部分不加在匹配值上（平均帧已经算过一次，重复计会虚高），
+      而是体现为「过剩容忍度更宽」，正对应「X3D 的显卡上限应该更宽」。
+
+      【不硬编码 x3d 标记，只按游戏指数动态算】
+      理由：过去的表现说明 x3d 这个字段不能直接代表游戏实力 ——
+      R9 9950X3D 带 x3d 但游戏指数只有 94（双 CCD 跨核延迟），
+      反而不如不带标记的 7800X3D（98）。若按标记一律给更宽的范围，9950X3D 会被判得比 7800X3D 还宽松，
+      这是错的。改用「游戏指数超过 2K 参考位（101）多少」来衡量：
+       7800X3D(98)   → +0.000   和普通强 CPU 一样
+       9800X3D(101)  → +0.000   刚好在参考位
+       9850X3D(103)  → +0.030   超出 2 点，已取到 74%
+       i9-14900K(96) → +0.000   非 X3D，不吃这一项
+      这样将来若有非 X3D 处理器在游戏上真正超过 9850X3D，它同样会自动获得更宽的范围，
+      判据始终跟着实测游戏性能走，而不是跟着市场标签走。 */
+const GAME_REF = 101;                            // 参考位：9800X3D 的游戏指数
+function bandHiFor(need, res, game){
+  const ceil = gpuCeil(res);
+  const w = Math.max(0, Math.min(1, need / ceil));
+  const floorGain = 0.10 * Math.pow(w, 3);       // 固有瓶颈项：只有最顶配吃得到，封顶 +0.10
+  /* 帧时间稳定性项：用「超出参考位多少」的饱和指数，而不是 min(1,g/2) 的硬截断。
+     g/2 在 g=2 处斜率从 0.03 突然归零，是个可被测试抓到的折角；
+     1-exp(-g/1.5) 处处可导，g=2 时已取到 74%，g=5 时 96%，同样会饱和。
+     幅度压到 0.04（而非 0.06），使总上限保持在 1.30 以内（实测 1.15~1.287）：
+     原 0.06 会把 9850X3D 顶到 1.31，超过 1.30 这道坎后，
+     9800X3D(1.25) 与 9850X3D(1.31) 之间出现 6 个百分点的空档，
+     而两者的真实游戏差距只有 2 个指数点。 */
+  const g = Math.max(0, (game == null ? GAME_REF : game) - GAME_REF);
+  const cacheGain = 0.04 * (1 - Math.exp(-g / 1.5));
+  return 1.15 + floorGain + cacheGain;
+}
+
 /* 画质的影响：显卡帧数按画质系数折算；处理器帧数上限按另一组系数折算（高画质 = 1） */
 const QUALITY_FPS = {low:0.55, mid:0.78, high:1.00, ultra:1.28};
 const CPU_CAP_Q   = {low:3.6 / 1.55, mid:2.4 / 1.55, high:1.00, ultra:1.15 / 1.55};
@@ -2742,7 +2820,8 @@ function evaluate(c){
        处理器帧数上限 = 匹配的显卡能给出的帧数（= 匹配值 × 分辨率倍率）× capQ
      分辨率倍率与显卡指数有关，所以用迭代法求「两者相等时的指数」。 */
   const gpuNeed = Math.max(20, gpuNeedHigh(+c.res, Math.max(1, cpu.game)) * capQ * qk);
-  const gpuHi = gpuNeed * BAND_HI;
+  const gCpu = Math.max(1, cpu.game);
+  const gpuHi = gpuNeed * bandHiFor(gpuNeed, +c.res, gCpu);
   /* 显卡建议范围的下限：由「匹配值的相对比例」推出，不再用一条独立的经验曲线。
      旧版下限 = 63 × (游戏指数/78)^2.9，再乘 gpuResFactor —— 两条曲线形状不同，
      导致范围宽度随 CPU 剧烈漂移：低端 CPU 宽 8.6 倍（GTX1650 都算"范围内"），
@@ -2751,9 +2830,10 @@ function evaluate(c){
      但用「缩小相对比例」比「叠加第二条绝对曲线」更可控，也不会与分辨率互相打架：
        弱 CPU（<78）：÷1.75   中端（78~90）：÷1.55   高端（>90）：÷1.35
      区间宽度因此稳定在 2.0 ~ 1.55 倍，与内存的 1.5 倍同量级。 */
-  const gCpu = Math.max(1, cpu.game);
   const loRatio = gCpu > 90 ? 1.35 : gCpu >= 78 ? 1.55 : 1.75;
   const gpuLo = Math.max(6, gpuNeed / loRatio);
+  /* 【固有瓶颈豁免】显卡建议范围的上限按 CPU 强度放宽（见 bandHiFor）。
+     这里不折算显卡指数 —— 指数一旦折算就会和上限边界打架，产生跨界突变。 */
   const bGpu = bandLoss(c.gpu, gpuNeed, gpuLo, gpuHi);
 
   /* 显示用的文字：显卡低于匹配值时，如果限制帧数的正是显卡，显示「显卡是瓶颈」；
@@ -2783,8 +2863,13 @@ function evaluate(c){
      实测 i3-12100F 显卡指数 35→36（边界内侧→刚进范围）分数 32 → 97。
      现在的写法在 u=0 处严格等于 IN_A，单档之间只有 slope × Δd 的增量。 */
   const IN_A = 0.05, STEP = 0.22, GROW = 0.42, T = 0.45;
-  const devLoss = (b, halfUnder) => {
-    const half = b.side === 'under' ? halfUnder : HALF_HI;
+  /* halfOver 必须传进来，不能再用全局 HALF_HI。
+     显卡的上限已经从固定的 1.15 放宽成 bandHiFor() 的 1.15~1.29，
+     如果这里仍按 log2(1.15) 算「超出多少档」，带内带外的分界就和 bandLoss 的
+     inBand 对不上 —— 会出现「被判带内、却按带外的档数算扣分」的自相矛盾。
+     内存侧仍用 BAND_HI（内存上限没改）。 */
+  const devLoss = (b, halfUnder, halfOver) => {
+    const half = b.side === 'under' ? halfUnder : halfOver;
     /* 越界判定必须与 bandLoss 里的 inBand 完全一致。
        另用 d<=half 判会撞上浮点误差：同一档显卡可能一边判成带内、一边判成带外。 */
     if (b.inBand) return IN_A * Math.pow(Math.min(b.d, half) / half, 1.5);
@@ -2795,8 +2880,8 @@ function evaluate(c){
      钳位是为了让分辨率拟合曲线不外推，但用它算偏离度会让「显卡过剩 2 倍 / 3 倍 / 4 倍」
      得到完全相同的扣分（实测都是 0.562 分，均衡度都是 63），严重过剩反而不罚。
      偏离度这里只需要一个单调的比值，不需要拟合曲线。 */
-  bGpu.loss = devLoss(bGpu, Math.log2(gpuNeed / Math.max(1e-6, gpuLo)));
-  bMem.loss = devLoss(bMem, Math.log2(1 / MEM_LO));
+  bGpu.loss = devLoss(bGpu, Math.log2(gpuNeed / Math.max(1e-6, gpuLo)), Math.log2(gpuHi / gpuNeed));
+  bMem.loss = devLoss(bMem, Math.log2(1 / MEM_LO), HALF_HI);
 
   /* 分辨率越高，帧数越由显卡决定，显卡这项的权重越大 */
   const RES_GPU_W = {1080: 0.55, 1440: 0.65, 2160: 0.75};
