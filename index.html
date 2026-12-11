@@ -629,7 +629,7 @@ const I18N = {
     "up3": "处理器余量不多，显卡与 CPU 需一并考虑。",
     "up4": "处理器已达上限，单独升级显卡收益有限，需同时升级平台。",
     "foot1t": "均衡度怎么算",
-    "foot1p": "以处理器为基准，分别算出与它最匹配的显卡水平和内存水平（匹配值）。显卡或内存离匹配值越远，扣分越多：<b>越接近匹配值扣分越少，越偏离扣分越多</b>。建议范围（匹配值的 0.77 到 1.15 倍）内扣分很少，超出后先有明显下降，再随偏离加重；偏高和偏低同等对待。分辨率越高，显卡这项的权重越大。最后再对内存容量不足、单通道、平台不兼容等情况直接减分。",
+    "foot1p": "以处理器为基准，分别算出与它最匹配的显卡水平和内存水平（匹配值）。显卡或内存离匹配值越远，扣分越多：<b>越接近匹配值扣分越少，越偏离扣分越多</b>。建议范围因处理器而异，范围内扣分很少，超出后先有明显下降，再随偏离加重；偏高和偏低同等对待。分辨率越高，显卡这项的权重越大。最后再对内存容量不足、单通道、平台不兼容等情况直接减分。",
     "foot2t": "游戏帧数怎么估",
     "foot2p": "以「RTX 3070 跑 2K 高画质 3A 约 78 帧」为基准，按显卡强弱等比缩放，再用分辨率、画质两个系数打折；最后看处理器能不能撑住这个帧数。",
     "foot3t": "数据从哪来",
@@ -767,7 +767,7 @@ const I18N = {
     "up3": "處理器餘裕不多，建議顯示卡和處理器一起考量。",
     "up4": "處理器已經是瓶頸，單獨升級顯示卡效果有限，平台也需要一併升級。",
     "foot1t": "均衡度怎麼算",
-    "foot1p": "以處理器為基準，分別算出與它最匹配的顯示卡水準和記憶體水準（匹配值）。顯示卡或記憶體離匹配值越遠，扣分越多：<b>越接近匹配值扣分越少，越偏離扣分越多</b>。建議範圍（匹配值的 0.77 到 1.15 倍）內扣分很少，超出後先明顯下降，再隨偏離加重；偏高與偏低同等對待。解析度越高，顯示卡這一項的權重越大。最後再對記憶體容量不足、單通道、平台不相容等情況直接扣分。",
+    "foot1p": "以處理器為基準，分別算出與它最匹配的顯示卡水準和記憶體水準（匹配值）。顯示卡或記憶體離匹配值越遠，扣分越多：<b>越接近匹配值扣分越少，越偏離扣分越多</b>。建議範圍因處理器而異，範圍內扣分很少，超出後先明顯下降，再隨偏離加重；偏高與偏低同等對待。解析度越高，顯示卡這一項的權重越大。最後再對記憶體容量不足、單通道、平台不相容等情況直接扣分。",
     "foot2t": "遊戲幀數怎麼估",
     "foot2p": "以「RTX 3070 在 1440p 高畫質 3A 遊戲約 78 FPS」為基準，依顯示卡強弱等比換算，再依解析度與畫質調整。最後檢查處理器能否支撐這個幀數。",
     "foot3t": "資料從哪來",
@@ -905,7 +905,7 @@ const I18N = {
     "up3": "CPU headroom is thin — consider the GPU and CPU together.",
     "up4": "The CPU is already the limit — a GPU upgrade alone gains little; the platform needs upgrading too.",
     "foot1t": "How balance is scored",
-    "foot1p": "The processor is the baseline. For each build the tool works out the graphics-card level and the memory level that best match it (the matched value). The further the graphics card or memory sits from that value, the more points are lost: <b>the closer to the matched value, the smaller the deduction; the further away, the larger</b>. Inside the recommended range (77% to 115% of the matched value) the deduction is small; outside it the score drops noticeably at first and then faster as the gap grows. Being above or below the matched value counts the same. The higher the resolution, the more weight the graphics card carries. Finally, fixed points are subtracted for issues such as insufficient memory, a single memory channel or an incompatible platform.",
+    "foot1p": "The processor is the baseline. For each build the tool works out the graphics-card level and the memory level that best match it (the matched value). The further the graphics card or memory sits from that value, the more points are lost: <b>the closer to the matched value, the smaller the deduction; the further away, the larger</b>. The recommended range depends on the processor; inside it the deduction is small the deduction is small; outside it the score drops noticeably at first and then faster as the gap grows. Being above or below the matched value counts the same. The higher the resolution, the more weight the graphics card carries. Finally, fixed points are subtracted for issues such as insufficient memory, a single memory channel or an incompatible platform.",
     "foot2t": "How frame rate is estimated",
     "foot2p": "Anchored on \"an RTX 3070 runs 1440p high-quality AAA at about 78 FPS\", scaled by GPU strength, then discounted by resolution and quality. Finally it checks whether the processor can sustain that frame rate.",
     "foot3t": "Where the data comes from",
@@ -1043,7 +1043,7 @@ const I18N = {
     "up3": "CPUの余裕はわずか。GPUとCPUを同時に検討してください。",
     "up4": "CPUがすでに上限です。GPU単独の強化では効果が薄く、プラットフォーム全体の更新が必要です。",
     "foot1t": "バランスの算出方法",
-    "foot1p": "プロセッサーを基準に、それに最も合うグラフィックボードとメモリの水準（適合値）をそれぞれ算出します。グラフィックボードやメモリが適合値から離れるほど減点が大きくなります。<b>適合値に近いほど減点は小さく、離れるほど大きくなります</b>。推奨範囲（適合値の0.77～1.15倍）内では減点がわずかで、範囲外ではまず明確に下がり、その後は離れるほど大きくなります。適合値より上でも下でも同じ扱いです。解像度が高いほどグラフィックボードの比重が大きくなります。最後に、メモリ容量不足・シングルチャネル・プラットフォーム非互換などに対して定点的に減点します。",
+    "foot1p": "プロセッサーを基準に、それに最も合うグラフィックボードとメモリの水準（適合値）をそれぞれ算出します。グラフィックボードやメモリが適合値から離れるほど減点が大きくなります。<b>適合値に近いほど減点は小さく、離れるほど大きくなります</b>。推奨範囲はプロセッサーごとに異なり、範囲内では減点がわずかで減点がわずかで、範囲外ではまず明確に下がり、その後は離れるほど大きくなります。適合値より上でも下でも同じ扱いです。解像度が高いほどグラフィックボードの比重が大きくなります。最後に、メモリ容量不足・シングルチャネル・プラットフォーム非互換などに対して定点的に減点します。",
     "foot2t": "FPSの推定方法",
     "foot2p": "「RTX 3070 で 1440p 高画質AAAが約78FPS」を基準に、GPU性能で比例換算し、解像度と画質の2係数で割り引きます。最後にCPUがそのFPSを支えられるかを確認します。",
     "foot3t": "データの出典",
@@ -1181,7 +1181,7 @@ const I18N = {
     "up3": "CPU 여유가 얼마 없습니다. 그래픽카드와 CPU를 함께 고려하세요.",
     "up4": "이미 CPU가 한계입니다. 그래픽카드만 바꾸면 이득이 적고, 플랫폼도 함께 업그레이드해야 합니다.",
     "foot1t": "밸런스 점수 계산 방법",
-    "foot1p": "프로세서를 기준으로 가장 잘 어울리는 그래픽카드 수준과 메모리 수준(적합값)을 각각 계산합니다. 그래픽카드나 메모리가 적합값에서 멀어질수록 더 많이 감점됩니다. <b>적합값에 가까울수록 감점이 적고, 멀어질수록 커집니다</b>. 권장 범위(적합값의 0.77~1.15배) 안에서는 감점이 작고, 범위를 벗어나면 처음에 뚜렷하게 내려간 뒤 멀어질수록 더 커집니다. 적합값보다 높아도 낮아도 같게 처리합니다. 해상도가 높을수록 그래픽카드의 비중이 커집니다. 마지막으로 메모리 용량 부족, 싱글 채널, 플랫폼 비호환 등에는 정해진 점수를 뺍니다.",
+    "foot1p": "프로세서를 기준으로 가장 잘 어울리는 그래픽카드 수준과 메모리 수준(적합값)을 각각 계산합니다. 그래픽카드나 메모리가 적합값에서 멀어질수록 더 많이 감점됩니다. <b>적합값에 가까울수록 감점이 적고, 멀어질수록 커집니다</b>. 권장 범위는 프로세서마다 다르며, 범위 안에서는 감점이 작고 감점이 작고, 범위를 벗어나면 처음에 뚜렷하게 내려간 뒤 멀어질수록 더 커집니다. 적합값보다 높아도 낮아도 같게 처리합니다. 해상도가 높을수록 그래픽카드의 비중이 커집니다. 마지막으로 메모리 용량 부족, 싱글 채널, 플랫폼 비호환 등에는 정해진 점수를 뺍니다.",
     "foot2t": "FPS 추정 방법",
     "foot2p": "\"RTX 3070이 1440p 고화질 AAA 게임에서 약 78 FPS\"를 기준으로 삼아 그래픽카드 성능에 비례해 환산하고, 해상도와 품질로 보정합니다. 마지막으로 프로세서가 그 FPS를 유지할 수 있는지 확인합니다.",
     "foot3t": "데이터 출처",
@@ -1319,7 +1319,7 @@ const I18N = {
     "up3": "Запас процессора почти исчерпан: лучше менять видеокарту и процессор вместе.",
     "up4": "Процессор уже является ограничением: апгрейд одной видеокарты даст мало; нужно обновлять и платформу.",
     "foot1t": "Как считается сбалансированность",
-    "foot1p": "За основу берётся процессор: для него рассчитываются уровни видеокарты и памяти, которые лучше всего ему соответствуют (подходящее значение). Чем дальше видеокарта или память от этого значения, тем больше вычитается баллов: <b>чем ближе к подходящему значению, тем меньше вычет, а чем дальше — тем больше</b>. Внутри рекомендуемого диапазона (77–115% от подходящего значения) вычет невелик; за его пределами оценка сначала заметно снижается, а затем падает всё быстрее. Превышение и недобор учитываются одинаково. Чем выше разрешение, тем больше вес видеокарты. В конце вычитаются фиксированные баллы за недостаток объёма памяти, одноканальный режим, несовместимость платформы и т. п.",
+    "foot1p": "За основу берётся процессор: для него рассчитываются уровни видеокарты и памяти, которые лучше всего ему соответствуют (подходящее значение). Чем дальше видеокарта или память от этого значения, тем больше вычитается баллов: <b>чем ближе к подходящему значению, тем меньше вычет, а чем дальше — тем больше</b>. Рекомендуемый диапазон зависит от процессора; внутри него вычет невелик вычет невелик; за его пределами оценка сначала заметно снижается, а затем падает всё быстрее. Превышение и недобор учитываются одинаково. Чем выше разрешение, тем больше вес видеокарты. В конце вычитаются фиксированные баллы за недостаток объёма памяти, одноканальный режим, несовместимость платформы и т. п.",
     "foot2t": "Как оценивается FPS",
     "foot2p": "За основу взято «RTX 3070 выдаёт около 78 FPS в ААА-играх в 1440p на высоком качестве», значение масштабируется по мощности видеокарты, затем корректируется с учётом разрешения и качества. В конце проверяется, сможет ли процессор удержать такую частоту кадров.",
     "foot3t": "Откуда взяты данные",
@@ -1457,7 +1457,7 @@ const I18N = {
     "up3": "A la CPU le queda poco margen: valora mejorar GPU y CPU a la vez.",
     "up4": "La CPU ya es el límite: mejorar solo la GPU aporta poco; también hay que renovar la plataforma.",
     "foot1t": "Cómo se calcula el equilibrio",
-    "foot1p": "El procesador es la referencia: para cada equipo se calculan el nivel de tarjeta gráfica y el nivel de memoria que mejor le corresponden (el valor adecuado). Cuanto más lejos están la tarjeta gráfica o la memoria de ese valor, más puntos se pierden: <b>cuanto más cerca del valor adecuado, menor es la penalización, y cuanto más lejos, mayor</b>. Dentro del intervalo recomendado (77 % a 115 % del valor adecuado) la penalización es pequeña; fuera de él la nota baja de forma apreciable al principio y luego cada vez más. Estar por encima o por debajo se penaliza igual. Cuanto mayor es la resolución, más peso tiene la tarjeta gráfica. Por último se restan puntos fijos por situaciones como memoria insuficiente, un solo canal de memoria o una plataforma incompatible.",
+    "foot1p": "El procesador es la referencia: para cada equipo se calculan el nivel de tarjeta gráfica y el nivel de memoria que mejor le corresponden (el valor adecuado). Cuanto más lejos están la tarjeta gráfica o la memoria de ese valor, más puntos se pierden: <b>cuanto más cerca del valor adecuado, menor es la penalización, y cuanto más lejos, mayor</b>. El intervalo recomendado depende del procesador; dentro de él la penalización es pequeña la penalización es pequeña; fuera de él la nota baja de forma apreciable al principio y luego cada vez más. Estar por encima o por debajo se penaliza igual. Cuanto mayor es la resolución, más peso tiene la tarjeta gráfica. Por último se restan puntos fijos por situaciones como memoria insuficiente, un solo canal de memoria o una plataforma incompatible.",
     "foot2t": "Cómo se estiman los FPS",
     "foot2p": "Toma como referencia que «una RTX 3070 mueve AAA en 1440p con calidad alta a unos 78 FPS», lo escala según la potencia de la GPU y luego lo ajusta por resolución y calidad. Por último comprueba si el procesador puede sostener esa tasa de fotogramas.",
     "foot3t": "De dónde salen los datos",
@@ -1595,7 +1595,7 @@ const I18N = {
     "up3": "A folga da CPU é pequena: considere melhorar GPU e CPU juntas.",
     "up4": "A CPU já é o limite: melhorar só a GPU rende pouco; a plataforma também precisa de atualização.",
     "foot1t": "Como o equilíbrio é calculado",
-    "foot1p": "O processador é a referência: para cada conjunto são calculados o nível de placa de vídeo e o nível de memória que melhor combinam com ele (o valor adequado). Quanto mais longe a placa de vídeo ou a memória estão desse valor, mais pontos são perdidos: <b>quanto mais perto do valor adequado, menor a penalidade; quanto mais longe, maior</b>. Dentro da faixa recomendada (77 % a 115 % do valor adequado) a penalidade é pequena; fora dela a nota cai de forma perceptível no início e depois cada vez mais. Estar acima ou abaixo do valor vale o mesmo. Quanto maior a resolução, maior o peso da placa de vídeo. Por fim, são descontados pontos fixos por situações como memória insuficiente, canal único de memória ou plataforma incompatível.",
+    "foot1p": "O processador é a referência: para cada conjunto são calculados o nível de placa de vídeo e o nível de memória que melhor combinam com ele (o valor adequado). Quanto mais longe a placa de vídeo ou a memória estão desse valor, mais pontos são perdidos: <b>quanto mais perto do valor adequado, menor a penalidade; quanto mais longe, maior</b>. A faixa recomendada depende do processador; dentro dela a penalidade é pequena a penalidade é pequena; fora dela a nota cai de forma perceptível no início e depois cada vez mais. Estar acima ou abaixo do valor vale o mesmo. Quanto maior a resolução, maior o peso da placa de vídeo. Por fim, são descontados pontos fixos por situações como memória insuficiente, canal único de memória ou plataforma incompatível.",
     "foot2t": "Como os FPS são estimados",
     "foot2p": "Parte de «uma RTX 3070 roda AAA em 1440p com qualidade alta a cerca de 78 FPS», escala pela potência da GPU e depois ajusta pela resolução e pela qualidade. Por fim, verifica se o processador consegue sustentar essa taxa de quadros.",
     "foot3t": "De onde vêm os dados",
@@ -1733,7 +1733,7 @@ const I18N = {
     "up3": "Zapas CPU jest mały — lepiej brać kartę graficzną i procesor razem pod uwagę.",
     "up4": "To już CPU jest ograniczeniem — sama wymiana karty da niewiele; trzeba też wymienić platformę.",
     "foot1t": "Jak liczony jest balans",
-    "foot1p": "Punktem odniesienia jest procesor: dla każdego zestawu obliczany jest poziom karty graficznej i poziom pamięci, które najlepiej do niego pasują (wartość dopasowana). Im dalej karta graficzna lub pamięć jest od tej wartości, tym więcej punktów jest odejmowanych: <b>im bliżej wartości dopasowanej, tym mniejsza kara, a im dalej, tym większa</b>. W zalecanym zakresie (77–115% wartości dopasowanej) kara jest mała; poza nim wynik najpierw wyraźnie spada, a potem coraz bardziej. Wartość powyżej i poniżej jest traktowana tak samo. Im wyższa rozdzielczość, tym większa waga karty graficznej. Na końcu odejmowane są stałe punkty za sytuacje takie jak za mało pamięci, jeden kanał pamięci lub niezgodna platforma.",
+    "foot1p": "Punktem odniesienia jest procesor: dla każdego zestawu obliczany jest poziom karty graficznej i poziom pamięci, które najlepiej do niego pasują (wartość dopasowana). Im dalej karta graficzna lub pamięć jest od tej wartości, tym więcej punktów jest odejmowanych: <b>im bliżej wartości dopasowanej, tym mniejsza kara, a im dalej, tym większa</b>. Zalecany zakres zależy od procesora; w jego obrębie kara jest mała kara jest mała; poza nim wynik najpierw wyraźnie spada, a potem coraz bardziej. Wartość powyżej i poniżej jest traktowana tak samo. Im wyższa rozdzielczość, tym większa waga karty graficznej. Na końcu odejmowane są stałe punkty za sytuacje takie jak za mało pamięci, jeden kanał pamięci lub niezgodna platforma.",
     "foot2t": "Jak szacowane są FPS",
     "foot2p": "Punktem wyjścia jest „RTX 3070 osiąga około 78 FPS w grach AAA w 1440p na wysokich ustawieniach”. Wartość jest skalowana według mocy GPU, a potem korygowana o rozdzielczość i jakość. Na końcu sprawdzane jest, czy procesor utrzyma taką liczbę klatek.",
     "foot3t": "Skąd pochodzą dane",
@@ -1871,7 +1871,7 @@ const I18N = {
     "up3": "Die Reserven der CPU sind knapp – GPU und CPU sollten zusammen betrachtet werden.",
     "up4": "Die CPU ist bereits das Limit – ein reines GPU-Upgrade bringt wenig; auch die Plattform muss erneuert werden.",
     "foot1t": "Wie die Balance berechnet wird",
-    "foot1p": "Maßstab ist der Prozessor: Für jedes System werden der Grafikkarten- und der Speicher-Level berechnet, die am besten dazu passen (der passende Wert). Je weiter sich Grafikkarte oder Speicher von diesem Wert entfernen, desto mehr Punkte werden abgezogen: <b>je näher am passenden Wert, desto kleiner der Abzug, und je weiter entfernt, desto größer</b>. Innerhalb des empfohlenen Bereichs (77 % bis 115 % des passenden Werts) ist der Abzug gering; außerhalb sinkt die Punktzahl zuerst deutlich und dann immer stärker. Zu viel und zu wenig werden gleich behandelt. Je höher die Auflösung, desto größer das Gewicht der Grafikkarte. Zum Schluss werden feste Punkte für Situationen wie zu wenig Speicher, ein einzelner Speicherkanal oder eine inkompatible Plattform abgezogen.",
+    "foot1p": "Maßstab ist der Prozessor: Für jedes System werden der Grafikkarten- und der Speicher-Level berechnet, die am besten dazu passen (der passende Wert). Je weiter sich Grafikkarte oder Speicher von diesem Wert entfernen, desto mehr Punkte werden abgezogen: <b>je näher am passenden Wert, desto kleiner der Abzug, und je weiter entfernt, desto größer</b>. Der empfohlene Bereich hängt vom Prozessor ab; innerhalb davon ist der Abzug gering ist der Abzug gering; außerhalb sinkt die Punktzahl zuerst deutlich und dann immer stärker. Zu viel und zu wenig werden gleich behandelt. Je höher die Auflösung, desto größer das Gewicht der Grafikkarte. Zum Schluss werden feste Punkte für Situationen wie zu wenig Speicher, ein einzelner Speicherkanal oder eine inkompatible Plattform abgezogen.",
     "foot2t": "Wie die Framerate geschätzt wird",
     "foot2p": "Grundlage ist „eine RTX 3070 erreicht in 1440p mit hohen Einstellungen in AAA-Spielen etwa 78 FPS“, skaliert nach GPU-Stärke und dann um Auflösung und Qualität korrigiert. Zuletzt wird geprüft, ob der Prozessor diese Framerate halten kann.",
     "foot3t": "Woher die Daten stammen",
@@ -2009,7 +2009,7 @@ const I18N = {
     "up3": "La marge du CPU est faible — envisagez le GPU et le CPU ensemble.",
     "up4": "Le CPU est déjà la limite — changer uniquement le GPU apporte peu ; il faudra aussi changer de plateforme.",
     "foot1t": "Comment l'équilibre est calculé",
-    "foot1p": "Le processeur sert de référence : pour chaque configuration, l’outil calcule le niveau de carte graphique et le niveau de mémoire qui lui correspondent le mieux (la valeur adaptée). Plus la carte graphique ou la mémoire s’éloignent de cette valeur, plus la perte de points est importante : <b>plus on est proche de la valeur adaptée, moins la pénalité est forte ; plus on s’en éloigne, plus elle augmente</b>. Dans la plage recommandée (77 % à 115 % de la valeur adaptée), la pénalité est faible ; au-delà, la note baisse d’abord nettement, puis de plus en plus. Être au-dessus ou en dessous de la valeur compte autant. Plus la résolution est élevée, plus le poids de la carte graphique est grand. Enfin, des points fixes sont retirés dans certains cas : mémoire insuffisante, un seul canal de mémoire, plateforme incompatible, etc.",
+    "foot1p": "Le processeur sert de référence : pour chaque configuration, l’outil calcule le niveau de carte graphique et le niveau de mémoire qui lui correspondent le mieux (la valeur adaptée). Plus la carte graphique ou la mémoire s’éloignent de cette valeur, plus la perte de points est importante : <b>plus on est proche de la valeur adaptée, moins la pénalité est forte ; plus on s’en éloigne, plus elle augmente</b>. La plage recommandée dépend du processeur ; dans cette plage, la pénalité est faible, la pénalité est faible ; au-delà, la note baisse d’abord nettement, puis de plus en plus. Être au-dessus ou en dessous de la valeur compte autant. Plus la résolution est élevée, plus le poids de la carte graphique est grand. Enfin, des points fixes sont retirés dans certains cas : mémoire insuffisante, un seul canal de mémoire, plateforme incompatible, etc.",
     "foot2t": "Comment les FPS sont estimés",
     "foot2p": "À partir de « une RTX 3070 fait environ 78 FPS en 1440p qualité haute sur un AAA », ajusté selon la puissance du GPU, puis corrigé selon la résolution et la qualité. Enfin, on vérifie si le processeur peut soutenir ce débit d'images.",
     "foot3t": "D'où viennent les données",
@@ -2147,7 +2147,7 @@ const I18N = {
     "up3": "CPU'daki pay az: ekran kartı ve CPU'yu birlikte değerlendirin.",
     "up4": "CPU zaten sınır: tek başına ekran kartı yükseltmesi az kazandırır; platformun da yenilenmesi gerekir.",
     "foot1t": "Denge nasıl hesaplanır",
-    "foot1p": "Ölçüt işlemcidir: her sistem için ona en iyi uyan ekran kartı ve bellek düzeyi (uygun değer) hesaplanır. Ekran kartı veya bellek bu değerden uzaklaştıkça daha çok puan düşer: <b>uygun değere yaklaştıkça kesinti azalır, uzaklaştıkça artar</b>. Önerilen aralıkta (uygun değerin %77’si ile %115’i arasında) kesinti küçüktür; aralığın dışında puan önce belirgin biçimde düşer, sonra giderek daha çok. Uygun değerin üzerinde ya da altında olmak aynı şekilde hesaplanır. Çözünürlük yükseldikçe ekran kartının ağırlığı artar. Son olarak yetersiz bellek, tek kanal bellek veya uyumsuz platform gibi durumlarda sabit puanlar düşülür.",
+    "foot1p": "Ölçüt işlemcidir: her sistem için ona en iyi uyan ekran kartı ve bellek düzeyi (uygun değer) hesaplanır. Ekran kartı veya bellek bu değerden uzaklaştıkça daha çok puan düşer: <b>uygun değere yaklaştıkça kesinti azalır, uzaklaştıkça artar</b>. Önerilen aralık işlemciye göre değişir; bu aralıkta kesinti küçüktür; aralığın dışında puan önce belirgin biçimde düşer, sonra giderek daha çok. Uygun değerin üzerinde ya da altında olmak aynı şekilde hesaplanır. Çözünürlük yükseldikçe ekran kartının ağırlığı artar. Son olarak yetersiz bellek, tek kanal bellek veya uyumsuz platform gibi durumlarda sabit puanlar düşülür.",
     "foot2t": "FPS nasıl tahmin edilir",
     "foot2p": "\"Bir RTX 3070, 1440p yüksek kaliteli AAA oyunda yaklaşık 78 FPS verir\" referans alınır, GPU gücüne göre ölçeklenir, ardından çözünürlük ve kaliteye göre düzeltilir. Son olarak işlemcinin bu kare hızını sürdürebileceği kontrol edilir.",
     "foot3t": "Veriler nereden geliyor",
@@ -2704,17 +2704,24 @@ function evaluate(c){
   /* 处理器的匹配水平：固定按游戏为主混合，与分辨率、画质无关 */
   const cpuLevel = Math.max(1, cpu.game) * CPU_CAP_REF;
 
-  /* 建议范围不对称（依据 TechPowerUp 的单款游戏实测，见 ARCHITECTURE.md）：
-       上限 = 匹配值 × 1.15    显卡比处理器能带动的更强时，在大型游戏里会有明显的性能用不上
-       下限 = 匹配值 ÷ 1.30    显卡弱一些时，在大型游戏里仍会被充分利用，只是处理器有余量 */
-  const BAND_LO = 1 / 1.30, BAND_HI = 1.15;
-  const HALF_LO = Math.log2(1.30), HALF_HI = Math.log2(BAND_HI);
+  /* 建议范围的上限：匹配值 × 1.15 —— 显卡比处理器能带动的更强时，在大型游戏里会有明显的性能用不上。 */
+  const BAND_HI = 1.15;
+  const HALF_HI = Math.log2(BAND_HI);
+  /* 内存的建议范围不对称：上限 × 1.15，下限 ÷ 1.30（内存弱一些时仍会被充分利用） */
+  const MEM_LO = 1 / 1.30;
+  const REF_LO = Math.log2(1.30);      // 范围外扣分曲线在「低于」一侧使用的基准半宽
   /* 显卡匹配值：能给的帧数正好等于处理器帧数上限的显卡指数。
        显卡帧数 = 指数 × 分辨率倍率(指数) ÷ 画质系数
        处理器帧数上限 = 匹配的显卡能给出的帧数（= 匹配值 × 分辨率倍率）× capQ
      分辨率倍率与显卡指数有关，所以用迭代法求「两者相等时的指数」。 */
   const gpuNeed = Math.max(20, gpuNeedHigh(+c.res, Math.max(1, cpu.game)) * capQ * qk);
-  const gpuLo = gpuNeed * BAND_LO, gpuHi = gpuNeed * BAND_HI;
+  const gpuHi = gpuNeed * BAND_HI;
+  /* 显卡建议范围的下限：在最吃处理器的游戏里，这颗处理器能带动的显卡水平。每颗处理器各不相同。
+     由 TechPowerUp 单款游戏实测拟合（2K）：下限 = 63 × (游戏指数 ÷ 78)^2.9
+       i5-13490F 级（78）≈ 63     i5-13600K 级（86）≈ 87     i9-14900K 级（94）≈ 117     R7 9800X3D（101）≈ 148
+     （实测值依次约为 63、84、105、131）。其他分辨率按显卡的分辨率倍率换算。 */
+  const gpuLoBase = Math.max(12, 63 * Math.pow(Math.max(1, cpu.game) / 78, 2.9));
+  const gpuLo = gpuLoBase * gpuResFactor(+c.res, gpuLoBase) * capQ * qk;
   const bGpu = bandLoss(c.gpu, gpuNeed, gpuLo, gpuHi);
 
   /* 显示用的文字：显卡低于匹配值时，如果限制帧数的正是显卡，显示「显卡是瓶颈」；
@@ -2725,7 +2732,7 @@ function evaluate(c){
   /* 内存匹配值 */
   const ddr = cpuDdr(c.cpuSpecObj);
   const memNeed = Math.max(40, 81 + 0.40 * (cpuLevel - 84));
-  const memLo = memNeed * BAND_LO, memHi = memNeed * BAND_HI;
+  const memLo = memNeed * MEM_LO, memHi = memNeed * BAND_HI;
   const bMem = bandLoss(mem, memNeed, memLo, memHi);
 
   /* 扣分曲线（显卡与内存共用一条）：
@@ -2734,13 +2741,16 @@ function evaluate(c){
        建议范围外：0.22 + 0.09 × (u − 1) 一出范围先有明显下降，之后越偏离越陡
      高于或低于匹配值同等对待。 */
   const IN_A = 0.05, STEP = 0.22, GROW = 0.09;
-  const devLoss = b => {
-    const half = b.side === 'under' ? HALF_LO : HALF_HI;
-    const u = Math.pow(b.d / half, 1.5);
-    return b.d <= half ? IN_A * u : STEP + GROW * (u - 1);
+  /* 范围内：扣分从 0 平滑增加到 0.05（半宽 = 到该侧边界的偏离）。
+     范围外：先有 0.22 的落差，再随偏离增加；这里的偏离以固定的基准半宽计算，与范围多宽无关。 */
+  const devLoss = (b, halfUnder) => {
+    const half = b.side === 'under' ? halfUnder : HALF_HI;
+    if (b.d <= half) return IN_A * Math.pow(b.d / half, 1.5);
+    const ref = b.side === 'under' ? REF_LO : HALF_HI;
+    return STEP + GROW * (Math.pow(b.d / ref, 1.5) - 1);
   };
-  bGpu.loss = devLoss(bGpu);
-  bMem.loss = devLoss(bMem);
+  bGpu.loss = devLoss(bGpu, Math.log2(gpuNeed / Math.max(1e-6, gpuLo)));
+  bMem.loss = devLoss(bMem, Math.log2(1 / MEM_LO));
 
   /* 分辨率越高，帧数越由显卡决定，显卡这项的权重越大 */
   const RES_GPU_W = {1080: 0.55, 1440: 0.65, 2160: 0.75};
