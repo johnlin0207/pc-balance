@@ -1354,7 +1354,11 @@ function evaluate(c){
   // 整机"够用的性能上限"：仅用于绝对性能计算（防堆料刷分），不参与均衡度
   const capGpu = c.usage === 'office' ? 26
     : (ANCHOR * (RES_GPU[+c.res] || 1) * (c.usage === 'work' ? 0.85 : 1.0) * 1.42);
-  const capCpu = c.usage === 'office' ? 70
+  /* 办公场景的 CPU 上限原为 70：超过它的处理器一律按 70 计，
+     于是 13490F 和 14900K 的「整机绝对性能」完全相同（都是 79）。
+     办公确实用不满旗舰，但不该毫无差别 —— 提到 120（本刻度的最高点），
+     即不再额外封顶，由下面按对数压缩的刻度本身来体现收益递减。 */
+  const capCpu = c.usage === 'office' ? 120
     : (c.usage === 'work' ? 150 : 108);
   const capMem = 112;      // 再往上对体验几乎无感知
   const capSsd = 96;       // PCIe4 满速(90)已够，Gen5 的额外顺序带宽几乎用不到
