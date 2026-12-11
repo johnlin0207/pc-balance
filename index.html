@@ -163,7 +163,7 @@
     transform:translateY(-65%) rotate(45deg);pointer-events:none;transition:transform .15s;}
   .combo.open::after{transform:translateY(-25%) rotate(-135deg);}
   .combo input:focus{border-color:var(--focus);}
-  .combo-list{position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:0;max-height:230px;overflow-y:auto;
+  .combo-list{position:absolute;z-index:30;top:calc(100% + 4px);left:0;min-width:100%;width:max-content;max-width:min(520px,86vw);max-height:230px;overflow-y:auto;
     background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px;
     box-shadow:0 8px 24px var(--shadow);display:none;}
   .combo-list.open{display:block;}
@@ -172,6 +172,9 @@
   .combo-opt:hover,.combo-opt.on{background:var(--hover);color:var(--txt);}
   .combo-opt.sel{color:var(--tagblue2);font-weight:600;}
   .combo-opt small{color:var(--txt3);font-size:11px;white-space:nowrap;}
+  /* 三栏布局：型号 | 规格（可省略）| 得分（始终完整显示）。 */
+  .combo-opt .c-sub{flex:1 1 auto;min-width:0;margin:0 8px;text-align:right;overflow:hidden;text-overflow:ellipsis;}
+  .combo-opt .c-extra{flex:0 0 auto;}
   .combo-empty{padding:8px 9px;font-size:12px;color:var(--txt3);}
   .combo-hint{padding:5px 9px 3px;font-size:10.5px;color:var(--txt3);}
   /* 小标题与图例统一 center 对齐。
@@ -695,6 +698,8 @@ const I18N = {
     "sp_x3d": "3D缓存",
     "sp_bigcache": "大缓存版",
     "sp_binned": "官方特挑",
+    "idx_game": "游戏 {n}",
+    "idx_mt": "多线程 {n}",
     "sp_launch": "首发",
     "sp_sep": " · "
   },
@@ -865,6 +870,8 @@ const I18N = {
     "sp_x3d": "3D V-Cache",
     "sp_bigcache": "大快取版",
     "sp_binned": "原廠篩選",
+    "idx_game": "遊戲 {n}",
+    "idx_mt": "多執行緒 {n}",
     "sp_launch": "首發版",
     "sp_sep": " · "
   },
@@ -1035,6 +1042,8 @@ const I18N = {
     "sp_x3d": "3D V-Cache",
     "sp_bigcache": "large-cache edition",
     "sp_binned": "factory-binned",
+    "idx_game": "Gaming {n}",
+    "idx_mt": "Multi-thread {n}",
     "sp_launch": "launch edition",
     "sp_sep": " · "
   },
@@ -1205,6 +1214,8 @@ const I18N = {
     "sp_x3d": "3Dキャッシュ",
     "sp_bigcache": "大容量キャッシュ版",
     "sp_binned": "選別品",
+    "idx_game": "ゲーム {n}",
+    "idx_mt": "マルチスレッド {n}",
     "sp_launch": "発売時モデル",
     "sp_sep": " · "
   },
@@ -1375,6 +1386,8 @@ const I18N = {
     "sp_x3d": "3D V-Cache",
     "sp_bigcache": "대용량 캐시 버전",
     "sp_binned": "공장 선별",
+    "idx_game": "게임 {n}",
+    "idx_mt": "멀티스레드 {n}",
     "sp_launch": "출시 기념 에디션",
     "sp_sep": " · "
   },
@@ -1545,6 +1558,8 @@ const I18N = {
     "sp_x3d": "3D V-Cache",
     "sp_bigcache": "версия с увеличенным кэшем",
     "sp_binned": "отборный экземпляр",
+    "idx_game": "Игры {n}",
+    "idx_mt": "Многопоток {n}",
     "sp_launch": "издание на старте продаж",
     "sp_sep": " · "
   },
@@ -1715,6 +1730,8 @@ const I18N = {
     "sp_x3d": "3D V-Cache",
     "sp_bigcache": "edición con caché grande",
     "sp_binned": "seleccionado de fábrica",
+    "idx_game": "Juegos {n}",
+    "idx_mt": "Multihilo {n}",
     "sp_launch": "edición de lanzamiento",
     "sp_sep": " · "
   },
@@ -1885,6 +1902,8 @@ const I18N = {
     "sp_x3d": "3D V-Cache",
     "sp_bigcache": "edição com cache grande",
     "sp_binned": "selecionado de fábrica",
+    "idx_game": "Jogos {n}",
+    "idx_mt": "Multithread {n}",
     "sp_launch": "edição de lançamento",
     "sp_sep": " · "
   },
@@ -2055,6 +2074,8 @@ const I18N = {
     "sp_x3d": "3D V-Cache",
     "sp_bigcache": "wersja z dużym cache",
     "sp_binned": "selekcjonowany fabrycznie",
+    "idx_game": "Gry {n}",
+    "idx_mt": "Wielowątkowo {n}",
     "sp_launch": "edycja premierowa",
     "sp_sep": " · "
   },
@@ -2225,6 +2246,8 @@ const I18N = {
     "sp_x3d": "3D V-Cache",
     "sp_bigcache": "Version mit großem Cache",
     "sp_binned": "werksselektiert",
+    "idx_game": "Gaming {n}",
+    "idx_mt": "Multithread {n}",
     "sp_launch": "Launch-Edition",
     "sp_sep": " · "
   },
@@ -2395,6 +2418,8 @@ const I18N = {
     "sp_x3d": "3D V-Cache",
     "sp_bigcache": "version à grand cache",
     "sp_binned": "sélectionné en usine",
+    "idx_game": "Jeux {n}",
+    "idx_mt": "Multithread {n}",
     "sp_launch": "édition de lancement",
     "sp_sep": " · "
   },
@@ -2565,6 +2590,8 @@ const I18N = {
     "sp_x3d": "3D V-Cache",
     "sp_bigcache": "büyük önbellekli sürüm",
     "sp_binned": "fabrika seçilmiş",
+    "idx_game": "Oyun {n}",
+    "idx_mt": "Çok iş parçacıklı {n}",
     "sp_launch": "lansman sürümü",
     "sp_sep": " · "
   }
@@ -3523,7 +3550,7 @@ const EMPTY = {cpu:true, gpu:true, mem:true};
    为什么不用 datalist：它在各浏览器里样式不可控、匹配行为不一致，且无法显示规格副标题。
    值始终存在隐藏 select 里，所以 readConfig / loadPreset 等既有代码完全不用改。 */
 const COMBOS = {};
-function makeCombo(key, selId, inputId, listId, getList, getSub){
+function makeCombo(key, selId, inputId, listId, getList, getSub, getExtra){
   const sel = $(selId), input = $(inputId), list = $(listId);
   let hits = [], hi = -1;
 
@@ -3551,8 +3578,9 @@ function makeCombo(key, selId, inputId, listId, getList, getSub){
     list.innerHTML = hits.map((i, k) => {
       const it = items[i];
       const sub = getSub ? getSub(it) : '';
+    const extra = getExtra ? getExtra(it) : '';
       return `<div class="combo-opt${k === hi ? ' on' : ''}${i === cur ? ' sel' : ''}" data-i="${i}" role="option">` +
-             `<span>${it[0]}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
+             `<span>${it[0]}</span>${sub ? `<small class="c-sub">${sub}</small>` : ''}${extra ? `<small class="c-extra">${extra}</small>` : ''}</div>`;
     }).join('');
   }
   function pick(i){
@@ -4037,7 +4065,10 @@ function setTheme(theme){
 /* ---------- 可搜索下拉 ---------- */
 makeCombo('cpu', 'cpuModel', 'cpuSearch', 'cpuList',
   () => CPU_DB[state.cpuBrand],
-  it => cpuSpec(it[3]));
+  /* 右侧依次显示：规格 → 游戏指数 → 多线程指数（两项指数均以 i5-13490F = 72 为基准） */
+  it => cpuSpec(it[3]),
+  /* 最右侧固定显示两项得分（均以 i5-13490F = 72 为基准）；中间的规格放不下时用省略号 */
+  it => t('idx_game', {n: it[4]}) + t('sp_sep') + t('idx_mt', {n: it[1]}));
 makeCombo('gpu', 'gpuModel', 'gpuSearch', 'gpuList',
   () => GPU_DB[state.gpuBrand],
   it => t('raster') + ' ' + tsScore(it[1]));
