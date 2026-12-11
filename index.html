@@ -615,7 +615,6 @@ const I18N = {
     tip_over:'<b>{name}偏过剩</b>：{why}，把预算向{target}倾斜更划算。',
     tip_spread:'最强件是<b>{n} 倍</b>于最弱件（搭配协调的配置通常在 {tol} 倍以内），两极分化明显。',
     tip_solo:'<b>处理器比显卡高出一整档以上</b>（{n} 倍）：游戏帧数由显卡决定，多花的处理器预算换不到画面提升，属于配比失衡。',
-    tip_ok:'处理器、显卡、内存处在同一性能水平，未发现短板或硬性瓶颈，搭配合理。',
     tip_sum:'各部件协调度 {a} 分 ｜ 硬伤扣分 −{b} 分{capped} → 均衡度',
     tip_capped:'（最多扣 45）',
     // 硬性扣分
@@ -718,7 +717,6 @@ const I18N = {
     tip_over:'<b>{name} is over-specified</b> — {why}. Shift the budget toward {target}.',
     tip_spread:'The strongest part is <b>{n}×</b> the weakest (well-matched builds stay within {tol}×) — a clear split.',
     tip_solo:'<b>The processor is a full tier above the graphics card</b> ({n}×): frame rate is set by the GPU, so the extra CPU budget buys no visual gain.',
-    tip_ok:'Processor, graphics card and memory sit at the same performance level — no weak link or hard bottleneck.',
     tip_sum:'Part harmony {a} ｜ penalties −{b}{capped} → balance',
     tip_capped:' (capped at 45)',
     pen_memsize:'Only {n}GB of memory; this use case wants ≥ {need}GB',
@@ -816,7 +814,6 @@ const I18N = {
     tip_over:'<b>{name}が過剰</b>：{why}。予算を{target}に回す方が得です。',
     tip_spread:'最強パーツは最弱パーツの<b>{n} 倍</b>です（適正な構成は通常 {tol} 倍以内）。両極に分かれています。',
     tip_solo:'<b>CPUがグラフィックボードより1ランク以上上</b>（{n} 倍）：FPSはGPUで決まるため、CPUへの追加投資は画質向上に結びつきません。',
-    tip_ok:'CPU・グラフィックボード・メモリが同じ性能水準にあり、弱点や明確なボトルネックはありません。',
     tip_sum:'パーツ間の調和 {a} 点 ｜ 減点 −{b} 点{capped} → バランス',
     tip_capped:'（最大 45 点）',
     pen_memsize:'メモリが {n}GB しかありません。この用途では {need}GB 以上を推奨',
@@ -1968,6 +1965,7 @@ function renderEmpty(){
   $('tierBar').style.width = '0%';
   $('subList').innerHTML = `<div class="combo-empty" style="padding:10px 0">${t('empty_sub', {list: miss.join(' / ')})}</div>`;
   $('tips').innerHTML = '';
+  $('tips').style.display = 'none';
   const gc = $('gameCard');
   if (gc) gc.style.display = 'none';
 }
@@ -2147,14 +2145,17 @@ function compute(){
   // 建议：按范围匹配的结果给出，谁超范围就说谁
   const tips = [];
   const resTxt = t('r_' + c.res);
-  const cpuIt = r.items.find(it => it.key === 'cpu');
+  const gpuIt = r.items.find(it => it.key === 'gpu');
   const memIt = r.items.find(it => it.key === 'mem');
 
-  // ① 显卡→CPU 超范围
-  if (cpuIt && cpuIt.band && !cpuIt.band.inBand){
-    const under = cpuIt.band.side === 'under';
+  /* ① 显卡超出建议范围。
+     【踩坑】这里原来读的是 cpuIt.band —— 那是「显卡为基准」时代的写法；
+     改成 CPU 为基准后，范围挂在显卡行和内存行上，处理器行没有 band，
+     于是这条建议永远不会出现（显卡偏强 45% 也一条建议都没有）。 */
+  if (gpuIt && gpuIt.band && !gpuIt.band.inBand){
+    const under = gpuIt.band.side === 'under';
     tips.push(`<div class="t"><span class="dot" style="background:${under ? 'var(--warn)' : 'var(--over)'}"></span><div>${t(under ? 'tip_cpu_low' : 'tip_cpu_high', {
-      lo: cpuIt.lo.toFixed(0), hi: cpuIt.hi.toFixed(0), cur: cpuIt.i.toFixed(0), res: resTxt
+      lo: gpuIt.lo.toFixed(0), hi: gpuIt.hi.toFixed(0), cur: gpuIt.i.toFixed(0), res: resTxt
     })}</div></div>`);
   }
   // ② CPU→内存 超范围
@@ -2175,10 +2176,10 @@ function compute(){
     const capped = r.penRaw > 45;
     tips.push(`<div class="t" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)"><span class="dot" style="background:var(--neutral)"></span><div style="color:var(--txt3)">${t('tip_sum', {a: r.base.toFixed(1), b: r.penRaw.toFixed(1), capped: capped ? t('tip_capped') : ''})} <b style="color:${scoreColor(score)}">${score.toFixed(1)}</b></div></div>`);
   }
-  if (!tips.length){
-    tips.push(`<div class="t"><span class="dot" style="background:var(--ok)"></span><div>${t('tip_ok')}</div></div>`);
-  }
+  /* 没有建议时留空，不再显示「处在同一性能水平」这类总结语。
+     容器带顶部分隔线，空的时候要隐藏，否则会留下一条孤零零的线。 */
   $('tips').innerHTML = tips.join('');
+  $('tips').style.display = tips.length ? '' : 'none';
 
   renderGame(c);
 }
