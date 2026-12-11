@@ -146,8 +146,8 @@
   /* 上下限刻度：两条竖线，标出 CPU 要求的建议范围。
      超出刻度条范围时钳到端点（读作"远超可见范围"）。 */
   /* 上下限刻度：放在进度条**下方边缘**，完全不进入条内 —— 放进条内会被填充色盖住。 */
-  .track .tick{position:absolute;top:100%;margin-top:1px;height:3px;width:2px;margin-left:-1px;
-    background:var(--tick);border-radius:1px;opacity:.6;}
+  .track .tick{position:absolute;top:100%;margin-top:-1px;height:4px;width:2px;margin-left:-1px;
+    background:var(--tick);border-radius:1px;opacity:.6;z-index:2;}
   .track .tick.out{opacity:.45;}
   /* CPU 匹配值：±15% 范围的中心，用倒三角标在进度条上边缘 */
   .track .need-mark{position:absolute;bottom:100%;margin-bottom:2px;width:0;height:0;
@@ -2398,10 +2398,14 @@ setLang(detectLang());
    于是选型号时输入框显示正确、但 sel.value 是空字符串，
    readConfig() 拿到的永远是 CPU_DB[brand][0]（第一个型号）—— 分数不随选择变化。
    fillSelect 末尾的 sync() 会尊重 EMPTY 标志，所以填充后输入框仍是空的。 */
-fillSelect($('cpuModel'), CPU_DB[state.cpuBrand], 0);
-fillSelect($('gpuModel'), GPU_DB[state.gpuBrand], 0);
-refreshMemFreq();
-compute();
+loadPreset({
+  /* 调试用默认配置：i5-13490F + RTX 3070 + DDR4-2666（用户指定）。
+     注意这是 1080p 口径下的均衡组合；默认 2K 下显卡会显示偏弱约 30%。 */
+  cpuBrand:'intel', cpuName:'i5-13490F', gpuBrand:'nvidia', gpuName:'RTX 3070',
+  memGen:'ddr4', memFreq:2666, memChan:2, memSize:32,
+  bus:'pcie3', read:2400, write:1950, ssdSize:1024, usage:'game', res:'1440',
+  fpsTarget:60, quality:'high'
+});
 </script>
 </body>
 </html>
