@@ -2525,16 +2525,28 @@ function gpuResFactor(res, idx){
    把帧数换算成「能给出同样帧数的显卡指数」，得到匹配值的下限。
    【趋势外推】强处理器在 2K / 4K 下实测时已被 4090 卡住，下限偏低，再按趋势补一个估计值：
      以 i3-12100F（游戏指数 64，实测确实受处理器限制）为下端、9800X3D（101）为上端，按游戏指数线性插值：
-       2K：120 → 190        4K：145 → 230
-   （190 ≈ RTX 4090 与 RTX 5090 之间，230 ≈ RTX 5090 及以上：显卡评测用 9800X3D 做测试平台，
-     5090 在 4K 下的 147.5 帧就是用它测出来的，说明 9800X3D 在 4K 下能发挥 5090 的全部性能。）
+       2K：120 → 190        4K：145 → 218
+   （190 ≈ RTX 4090 与 RTX 5090 之间。4K 的上端卡在 218 = RTX 5090 的指数：
+     旧版写 230，是按「230 ≈ RTX 5090 及以上」估的，但 218 已是数据库里最强的显卡，
+     230 在物理上不存在 —— 结果是 9800X3D + RTX 5090 在 4K 下永远被判「显卡不够」，
+     偏离 0.08 档，分数被压到 73。而它恰恰是页面自己拿来做测量基准的测试平台：
+     5090 在 4K 下的 147.5 帧就是用 9800X3D 测出来的，说明这颗处理器完全发挥得出 5090。)
    两者取较大值作为匹配值（弱于 i3-12100F 的处理器只有实测下限，按幂次关系随游戏指数下降）。 */
-const TREND = {1440: [120, 190], 2160: [145, 230]};
+const TREND = {1440: [120, 190], 2160: [145, 218]};
 function gpuNeedHigh(res, game){
   const g = Math.max(1, game), r = g / 101;
-  if (res === 1080){                      // 处理器帧数 ÷ 显卡的分辨率倍率 = 显卡指数，迭代求解
-    let n = 1.98 * g / gpuResFactor(1080, 160);
-    for (let i = 0; i < 4; i++) n = Math.max(20, 1.98 * g / gpuResFactor(1080, n));
+  if (res === 1080){
+    /* 处理器帧数 ÷ 该指数显卡在 1080p 的倍率 = 显卡指数，两边都依赖指数，只能迭代。
+       【这里必须用「当前估值」算倍率，不能用固定值】
+       旧版把倍率写死成 gpuResFactor(1080, 160) = 1.24（相当于按 RTX 4090 级显卡折算），
+       而 1080p 下 1.24 这个倍率只在指数 ≥ 170 时才成立；中低端显卡的倍率是 1.30~1.47。
+       拿强卡的倍率去除弱 CPU 的帧数，等于把弱 CPU 的匹配值算低了 10~15%，
+       同一套硬件从 2K 切到 1080p 会突然「显得显卡过剩」（实测 i3-12100F + RTX 3060：
+       2K 72 分 → 1080p 88 分）。改成从「中端卡」起步再迭代到不动点：
+       1080p 下倍率随指数变化，不动点 n = 1.98g ÷ rf(n) 与「帧数吻合」等价，
+       弱 CPU 的匹配值因此不再受强卡倍率影响，三个分辨率口径一致。 */
+    let n = 1.98 * g / gpuResFactor(1080, 120);
+    for (let i = 0; i < 6; i++) n = Math.max(20, 1.98 * g / gpuResFactor(1080, n));
     return n;
   }
   const t = TREND[res] || TREND[1440];
@@ -2611,6 +2623,13 @@ const MEM_B = 0.184, MEM_P = 1.39;    // 高频侧缓增
    提到 0.184 后 DDR5-8000 = 112，与最强 CPU/显卡同一档。
    低频侧（A/Q）不受影响，2666→3200 仍是 +9.3%，单通道仍是 55.0。 */
 function memIndex(gen, freq, chan){
+  /* 输入兜底：freq / chan 缺失时（预设缺字段、URL 回填不完整）
+     `freq * 8 * chan / 1000` 会得到 NaN，一路污染到 bMem.loss → partLoss → 最终 score。
+     NaN 分不会报错，只会让页面显示 NaN 或 "--"，比崩溃更难排查，所以在入口就挡住。
+     取值口径：频率缺失按该代际的标准频率（DDR4-3200 等），通道缺失按双通道，
+     这样算出来的是"这台机器应有的正常水平"，不会平白给一记重罚。 */
+  if (freq == null || !isFinite(freq) || freq <= 0) freq = (MEM_STD && MEM_STD[gen]) || 3200;
+  if (chan == null || !isFinite(chan) || chan <= 0) chan = 2;
   const bw = freq * 8 * chan / 1000;            // GB/s
   const x = bw / 51.2;                          // 相对 DDR4-3200 双通道
   const r = x <= 1
@@ -2795,7 +2814,11 @@ function evaluate(c){
      12~14 代酷睿 DDR4/DDR5 都能上（cpuDdr 返回 0），不该罚。
      旧版对 ddr===0 时因为两个条件都不成立，恰好也没罚 —— 这里显式写出来，避免以后改坏。 */
   if (ddr !== 0 && ((ddr === 5 && c.memGen !== 'ddr5') || (ddr === 4 && c.memGen !== 'ddr4'))){
-    pens.push({v: 26, t: t('pen_platform', {need: ddr === 5 ? 'DDR5' : 'DDR4', got: c.memGen.toUpperCase()})});
+    /* c.memGen 可能是 undefined（预设数据缺字段、URL/localStorage 回填不完整）。
+       直接 .toUpperCase() 会让整个 compute() 抛错、页面白屏，连带显卡那项的判定也一起没了。
+       这里兜底成空串，惩罚逻辑照常（不匹配才会走到这一支）。 */
+    const got = String(c.memGen || '').toUpperCase() || '—';
+    pens.push({v: 26, t: t('pen_platform', {need: ddr === 5 ? 'DDR5' : 'DDR4', got})});
   }
   if (cpuLevel > 70 && c.memGen === 'ddr3') pens.push({v: 16, t: t('pen_ddr3')});
   /* 硬盘：页面明确说「不参与均衡度判定、单独评价加载体验」，所以只对机械盘给一笔固定小扣分。
@@ -2885,6 +2908,11 @@ const COLOR_STOPS_LIGHT = [
 ];
 function scoreColor(v){
   const STOPS = isLightTheme() ? COLOR_STOPS_LIGHT : COLOR_STOPS_DARK;
+  /* NaN 必须先挡掉：Math.max(0, Math.min(100, NaN)) 仍然是 NaN，
+     而 `v >= a && v <= b` 对 NaN 恒为 false，循环一次都不进，最后落到
+     “返回最后一个色标”的分支 —— 结果 NaN 会被画成满分的绿色，
+     比直接报错更糟（用户以为配置完美）。这里统一退回最低档的红色。 */
+  if (!isFinite(v)) v = 0;
   v = Math.max(0, Math.min(100, v));
   for (let i = 0; i < STOPS.length - 1; i++){
     const [a, ca] = STOPS[i], [b, cb] = STOPS[i+1];
@@ -2901,9 +2929,13 @@ function rgba(v, alpha){
   return scoreColor(v).replace('rgb(', 'rgba(').replace(')', `,${alpha})`);
 }
 function verdictOf(v){
-  // 与色带对齐：<45 红 / 45-62 橙黄 / 62-72 黄 / 72-85 黄绿 / ≥85 绿
-  // 返回键而非文案：切换语言时不用重建判定逻辑
-  const k = v >= 88 ? 5 : v >= 76 ? 4 : v >= 65 ? 3 : v >= 48 ? 2 : 1;
+  /* 与色带对齐：色带的分段点是 0 / 30 / 48 / 63 / 82 / 100，
+     所以文字档位也必须落在这几个节点附近，否则会出现「颜色是绿的、文字说不够均衡」。
+     旧阈值 88 / 76 / 65 / 48 与色带对不上：85 分显示绿色但文案是「比较均衡」，
+     82~88 之间颜色已到位、文字还差一档；63~65 同理。这里统一到色带的节点。
+     NaN 一并挡掉，避免落到「严重失衡」这种和颜色矛盾的说法。 */
+  if (!isFinite(v)) v = 0;
+  const k = v >= 82 ? 5 : v >= 63 ? 4 : v >= 48 ? 3 : v >= 30 ? 2 : 1;
   return {t: t('v'+k+'t'), d: t('v'+k+'d')};
 }
 
@@ -3508,17 +3540,17 @@ $('gpuSearch').placeholder = t('combo_ph');
 /* 窗口尺寸变化会改变 track 宽度，参考线需要重画 */
 window.addEventListener('resize', () => { if (typeof compute === 'function') compute(); });
 
-/* ---------- 初始化：先定主题，再按浏览器语言启动，最后载入调试默认配置 ---------- */
+/* ---------- 初始化：先定主题，再按浏览器语言启动，最后载入默认配置 ---------- */
 setTheme(detectTheme());
 setLang(detectLang());
-/* 启动不载入示例 —— CPU / 显卡 / 内存留空，等用户自己挑。
-   
+/* 启动会载入下面这份默认配置（i5-13490F + RTX 3070 + DDR4-2666），
+   但 EMPTY 标志先被 fillSelect 的 sync() 尊重，输入框在用户动手前保持空白外观。
+   早先的注释写的是「启动不载入示例」，与这里实际调用 loadPreset 矛盾，已更正。
 
    【必须先 fillSelect】隐藏的 <select> 是值存储，readConfig() 按 +sel.value 取型号。
    早先靠「均衡示例」按钮间接触发填充；去掉它之后 select 里一个 option 都没有，
    于是选型号时输入框显示正确、但 sel.value 是空字符串，
-   readConfig() 拿到的永远是 CPU_DB[brand][0]（第一个型号）—— 分数不随选择变化。
-   fillSelect 末尾的 sync() 会尊重 EMPTY 标志，所以填充后输入框仍是空的。 */
+   readConfig() 拿到的永远是 CPU_DB[brand][0]（第一个型号）—— 分数不随选择变化。 */
 loadPreset({
   /* 调试用默认配置：i5-13490F + RTX 3070 + DDR4-2666（用户指定）。
      注意这是 1080p 口径下的均衡组合；默认 2K 下显卡会显示偏弱约 30%。 */
