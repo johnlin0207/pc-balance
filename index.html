@@ -210,10 +210,6 @@
      填充条 <i> 自带 border-radius:999px，本来就不依赖父级裁剪。 */
   .track{height:6px;background:var(--panel2);border-radius:999px;position:relative;}
   .track i{display:block;height:100%;border-radius:999px;transition:width .5s cubic-bezier(.4,0,.2,1),background .45s;}
-
-  .tips{margin-top:13px;border-top:1px solid var(--line);padding-top:11px;font-size:12px;color:var(--txt2);line-height:1.65;}
-  .tips .t{display:flex;gap:7px;margin-bottom:6px;}
-  .tips .t:last-child{margin-bottom:0;}
   .dot{flex:0 0 auto;width:5px;height:5px;border-radius:50%;margin-top:8px;}
   .pen{color:var(--pen);font-variant-numeric:tabular-nums;}
 
@@ -476,7 +472,6 @@
         </div>
         </div>
         <div class="sub-list" id="subList"></div>
-        <div class="tips" id="tips"></div>
 
       </div>
 
@@ -604,21 +599,6 @@ const I18N = {
     f2t:'难以达标', f2d:'需要降分辨率、降画质或开启超分才能达标',
     f1t:'远低于目标', f1d:'这台机器的定位与目标帧率不在同一档，建议重设目标',
     // 建议
-    tip_cpu_low:'<b>显卡低于这颗 CPU 的匹配值</b>：在 {res} 下 CPU 匹配显卡 {lo}~{hi}，当前只有 {cur}。显卡会先成为瓶颈，处理器的性能用不满。',
-    tip_cpu_high:'<b>显卡高于这颗 CPU 的匹配值</b>：在 {res} 下 CPU 匹配显卡 {lo}~{hi}，当前已达 {cur}。处理器喂不动，显卡多出的性能换不成帧数。',
-    tip_mem_low:'<b>内存低于这颗 CPU 的匹配值</b>：CPU 匹配内存 {lo}~{hi}，当前只有 {cur}。内存带宽会卡住处理器，升级内存比换 CPU 更划算。',
-    tip_mem_high:'<b>内存高于这颗 CPU 的匹配值</b>：CPU 匹配内存 {lo}~{hi}，当前已达 {cur}。再往上的内存几乎用不满。',
-    tip_short_gpu:'在 {res} 下显卡最先成为瓶颈，帧数会受限',
-    tip_short_cpu:'处理器明显跟不上其他部件的水平',
-    tip_short_oth:'它是三项中偏离重心最远的一项，整机的实际发挥被它压住',
-    tip_short:'<b>主要短板是{name}</b>：{why}，优先补强它收益最大。',
-    tip_over_gpu:'游戏主要吃显卡，{name}已是其余部件的 {n} 倍',
-    tip_over_oth:'它比重心高出 {n}%，多花的钱换不到对应体验',
-    tip_over:'<b>{name}偏过剩</b>：{why}，把预算向{target}倾斜更划算。',
-    tip_spread:'最强件是<b>{n} 倍</b>于最弱件（搭配协调的配置通常在 {tol} 倍以内），两极分化明显。',
-    tip_solo:'<b>处理器比显卡高出一整档以上</b>（{n} 倍）：游戏帧数由显卡决定，多花的处理器预算换不到画面提升，属于配比失衡。',
-    tip_sum:'各部件协调度 {a} 分 ｜ 硬伤扣分 −{b} 分{capped} → 均衡度',
-    tip_capped:'（最多扣 45）',
     // 硬性扣分
     pen_memsize:'内存仅 {n}GB，该用途建议 ≥ {need}GB',
     pen_memfreq:'{gen}-{f} 偏低，主流为 {std}',
@@ -707,21 +687,6 @@ const I18N = {
     f3t:'Close', f3d:'Playable in most scenes; big fights will drop below target',
     f2t:'Falls short', f2d:'Lower resolution, quality or enable upscaling to hit it',
     f1t:'Far below target', f1d:'This build sits in a different class than your target — reconsider the goal',
-    tip_cpu_low:'<b>GPU is below this CPU\'s match</b>: at {res} the CPU matches a GPU at {lo}~{hi}, yours is {cur}. The GPU becomes the bottleneck first and the processor goes underused.',
-    tip_cpu_high:'<b>GPU is above this CPU\'s match</b>: at {res} the CPU matches a GPU at {lo}~{hi}, yours reaches {cur}. The processor cannot feed it, so the extra GPU power buys no frames.',
-    tip_mem_low:'<b>Memory is below this CPU\'s match</b>: the CPU matches memory at {lo}~{hi}, yours is {cur}. Memory bandwidth is capping the processor; upgrading RAM pays off more than a new CPU.',
-    tip_mem_high:'<b>Memory is above this CPU\'s match</b>: the CPU matches memory at {lo}~{hi}, yours reaches {cur}. Faster memory would go largely unused.',
-    tip_short_gpu:'at {res} the graphics card becomes the bottleneck first, capping frame rate',
-    tip_short_cpu:'the processor is clearly behind the other parts',
-    tip_short_oth:'it is the part furthest from the system average and caps what the rest can do',
-    tip_short:'<b>Main weak link: {name}</b> — {why}. Upgrading it first pays off most.',
-    tip_over_gpu:'games lean on the GPU, and the {name} is already {n}× the rest',
-    tip_over_oth:'it sits {n}% above the system average, so the extra money buys little',
-    tip_over:'<b>{name} is over-specified</b> — {why}. Shift the budget toward {target}.',
-    tip_spread:'The strongest part is <b>{n}×</b> the weakest (well-matched builds stay within {tol}×) — a clear split.',
-    tip_solo:'<b>The processor is a full tier above the graphics card</b> ({n}×): frame rate is set by the GPU, so the extra CPU budget buys no visual gain.',
-    tip_sum:'Part harmony {a} ｜ penalties −{b}{capped} → balance',
-    tip_capped:' (capped at 45)',
     pen_memsize:'Only {n}GB of memory; this use case wants ≥ {need}GB',
     pen_memfreq:'{gen}-{f} is low; the common speed is {std}',
     pen_ssdutil:'Only {n} MB/s on a {iface} interface — bandwidth unused',
@@ -805,21 +770,6 @@ const I18N = {
     f3t:'ほぼ達成', f3d:'多くの場面でプレイ可能。大きな戦闘では目標を下回ります',
     f2t:'達成困難', f2d:'解像度・画質を下げるか、超解像を有効にしてください',
     f1t:'目標に遠く及ばず', f1d:'この構成と目標FPSは別のクラスです。目標を見直しましょう',
-    tip_cpu_low:'<b>GPUがCPUの適合値を下回っています</b>：{res} ではCPUに適合するGPUは {lo}~{hi} ですが、現在は {cur} です。GPUが先にボトルネックになり、CPUの性能を使い切れません。',
-    tip_cpu_high:'<b>GPUがCPUの適合値を上回っています</b>：{res} ではCPUに適合するGPUは {lo}~{hi} ですが、現在は {cur} です。CPUがGPUに追いつけず、追加の性能はFPSに換算されません。',
-    tip_mem_low:'<b>メモリがCPUの適合値を下回っています</b>：CPUに適合するメモリは {lo}~{hi} ですが、現在は {cur} です。メモリ帯域がCPUの足を引っ張ります。',
-    tip_mem_high:'<b>メモリがCPUの適合値を上回っています</b>：CPUに適合するメモリは {lo}~{hi} ですが、現在は {cur} です。これ以上速いメモリはほぼ使い切れません。',
-    tip_short_gpu:'{res} ではグラフィックボードが最初にボトルネックになり、FPSが頭打ちになります',
-    tip_short_cpu:'CPUが他のパーツに明らかに追いついていません',
-    tip_short_oth:'3つの中で全体平均から最も離れているパーツで、全体の性能を制限しています',
-    tip_short:'<b>主な弱点は{name}</b>：{why}。最優先で強化するのが最も効率的です。',
-    tip_over_gpu:'ゲームはGPUが支配的です。{name}は他のパーツの {n} 倍に達しています',
-    tip_over_oth:'全体平均を {n}% 上回っており、追加の出費が効果に結びついていません',
-    tip_over:'<b>{name}が過剰</b>：{why}。予算を{target}に回す方が得です。',
-    tip_spread:'最強パーツは最弱パーツの<b>{n} 倍</b>です（適正な構成は通常 {tol} 倍以内）。両極に分かれています。',
-    tip_solo:'<b>CPUがグラフィックボードより1ランク以上上</b>（{n} 倍）：FPSはGPUで決まるため、CPUへの追加投資は画質向上に結びつきません。',
-    tip_sum:'パーツ間の調和 {a} 点 ｜ 減点 −{b} 点{capped} → バランス',
-    tip_capped:'（最大 45 点）',
     pen_memsize:'メモリが {n}GB しかありません。この用途では {need}GB 以上を推奨',
     pen_memfreq:'{gen}-{f} は低めです。主流は {std}',
     pen_ssdutil:'{iface} 規格で {n} MB/s しか出ていません。帯域を活かせていません',
@@ -1967,8 +1917,6 @@ function renderEmpty(){
   $('tierNum').style.color = 'var(--txt3)';
   $('tierBar').style.width = '0%';
   $('subList').innerHTML = `<div class="combo-empty" style="padding:10px 0">${t('empty_sub', {list: miss.join(' / ')})}</div>`;
-  $('tips').innerHTML = '';
-  $('tips').style.display = 'none';
   const gc = $('gameCard');
   if (gc) gc.style.display = 'none';
 }
@@ -2044,26 +1992,8 @@ function compute(){
   const relPct = (actual, need) =>
     Math.max(BAR_MIN, Math.min(100, 50 + (actual / Math.max(1e-6, need) - 1) * 100));
 
-  $('subList').innerHTML = r.items.map(it => {
-    // 硬盘：独立一行，不显示"偏离重心"（它不参与判定，显示出来会误导）
-    if (it.key === 'ssd'){
-      const cap = SSD_CAP[c.bus];
-      const util = Math.min(1, Math.min(c.read, cap) / cap);
-      const utilTxt = c.bus === 'hdd' ? '' : ` · ${t('ssd_util', {p: (util * 100).toFixed(0)})}`;
-      /* 硬盘条形画「接口带宽利用率」而不是 ssdIndex —— 后者是个内部标度，
-         对用户没有意义；利用率才和下面那句「跑到接口 69%」对应得上。 */
-      const ssdBar = c.bus === 'hdd' ? 100 : Math.max(4, Math.min(100, util * 100));
-      return `<div class="sub-item" data-k="${it.key}">
-        <div class="sub-top">
-          <span class="nm">${catIcon(it.key)}${it.name}</span>
-          <span class="vv"><em>${t('read', {n: c.read})}</em> · <span style="color:${ssdLoad.c}">${ssdLoad.t}</span></span>
-        </div>
-        <div class="track"><i style="width:${ssdBar.toFixed(1)}%;background:${ssdLoad.c}"></i></div>
-        <div style="font-size:10.5px;color:var(--txt3);margin-top:4px;line-height:1.5">${ssdLoad.d}${utilTxt} · ${t('ssd_notin')}</div>
-      </div>`;
-    }
-    /* 范围匹配显示：每项给出"谁要求什么范围、实际落在哪"。
-       显卡是基准项（它决定 CPU 的要求），不显示范围。 */
+  /* 只显示处理器、显卡、内存三行；硬盘不参与均衡度判定，不再在这里展示 */
+  $('subList').innerHTML = r.items.filter(it => it.key !== 'ssd').map(it => {
     if (!it.judged){
       return `<div class="sub-item" data-k="${it.key}">
         <div class="sub-top">
@@ -2144,45 +2074,6 @@ function compute(){
       track.appendChild(m);
     });
   })();
-
-  // 建议：按范围匹配的结果给出，谁超范围就说谁
-  const tips = [];
-  const resTxt = t('r_' + c.res);
-  const gpuIt = r.items.find(it => it.key === 'gpu');
-  const memIt = r.items.find(it => it.key === 'mem');
-
-  /* ① 显卡超出建议范围。
-     【踩坑】这里原来读的是 cpuIt.band —— 那是「显卡为基准」时代的写法；
-     改成 CPU 为基准后，范围挂在显卡行和内存行上，处理器行没有 band，
-     于是这条建议永远不会出现（显卡偏强 45% 也一条建议都没有）。 */
-  if (gpuIt && gpuIt.band && !gpuIt.band.inBand){
-    const under = gpuIt.band.side === 'under';
-    tips.push(`<div class="t"><span class="dot" style="background:${under ? 'var(--warn)' : 'var(--over)'}"></span><div>${t(under ? 'tip_cpu_low' : 'tip_cpu_high', {
-      lo: gpuIt.lo.toFixed(0), hi: gpuIt.hi.toFixed(0), cur: gpuIt.i.toFixed(0), res: resTxt
-    })}</div></div>`);
-  }
-  // ② CPU→内存 超范围
-  if (memIt && memIt.band && !memIt.band.inBand){
-    const under = memIt.band.side === 'under';
-    tips.push(`<div class="t"><span class="dot" style="background:${under ? 'var(--warn)' : 'var(--over)'}"></span><div>${t(under ? 'tip_mem_low' : 'tip_mem_high', {
-      lo: memIt.lo.toFixed(0), hi: memIt.hi.toFixed(0), cur: memIt.i.toFixed(0)
-    })}</div></div>`);
-  }
-  // ③ 预算错配（判据 B2）：解释为什么分数掉了
-  if (r.lossB2 > 0.02){
-    tips.push(`<div class="t"><span class="dot" style="background:var(--pen2)"></span><div>${t('tip_solo', {n: r.soloSpan.toFixed(1)})}</div></div>`);
-  }
-  r.pens.forEach(p => {
-    tips.push(`<div class="t"><span class="dot" style="background:var(--pen)"></span><div>${p.t} <span class="pen">(−${p.v.toFixed(1)})</span></div></div>`);
-  });
-  if (r.penRaw > 0){
-    const capped = r.penRaw > 45;
-    tips.push(`<div class="t" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)"><span class="dot" style="background:var(--neutral)"></span><div style="color:var(--txt3)">${t('tip_sum', {a: r.base.toFixed(1), b: r.penRaw.toFixed(1), capped: capped ? t('tip_capped') : ''})} <b style="color:${scoreColor(score)}">${score.toFixed(1)}</b></div></div>`);
-  }
-  /* 没有建议时留空，不再显示「处在同一性能水平」这类总结语。
-     容器带顶部分隔线，空的时候要隐藏，否则会留下一条孤零零的线。 */
-  $('tips').innerHTML = tips.join('');
-  $('tips').style.display = tips.length ? '' : 'none';
 
   renderGame(c);
 }
