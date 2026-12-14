@@ -353,6 +353,9 @@
   .gg .gt i{display:block;height:100%;border-radius:999px;transition:width .45s,background .45s;}
   .gg .gv{text-align:right;font-variant-numeric:tabular-nums;font-weight:500;}
   .game-note{margin-top:10px;font-size:10.5px;color:var(--txt3);line-height:1.6;}
+  .site-views{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:20px;
+    font-size:11px;color:var(--txt3);opacity:.8;}
+  .site-views img{height:18px;border-radius:3px;opacity:.85;display:block;}
 </style>
 <!-- ========== 访问量统计（百度统计）==========
      【为什么选它】服务器在国内，不受 GFW 影响。
@@ -622,6 +625,19 @@
       </div>
     </div>
   </div>
+
+  <!-- 累计访问量徽章：komarev（免注册、免登录）
+       实测国内可正常访问（DNS 正常、多次请求均 200），但跨境链路慢（约 2~5 秒）。
+       因此：loading=lazy 懒加载、异步、不阻塞页面；
+       onerror 时整个徽章隐藏，避免出现破图图标。
+       徽章只显示数字，前面的「累计访问」走多语言。
+       它只是总浏览量（PV）计数，没有 PV/UV/来源等后台报表；
+       需要详细数据时再用已接入的百度统计（见 head 内 BAIDU_TJ_ID）。 -->
+  <div class="site-views" id="siteViews">
+    <span data-i18n="site_views">累计访问</span>
+    <img src="https://komarev.com/ghpvc/?username=johnlin0207-pc-balance&label=&color=gray&style=flat-square"
+         alt="views" loading="lazy" onerror="document.getElementById('siteViews').style.display='none'">
+  </div>
 </div>
 
 <script>
@@ -634,6 +650,7 @@
 const I18N = {
   "zh-CN": {
     "_name": "简体中文",
+    "site_views": "累计访问",
     "title": "台式机配置均衡度检测器",
     "subtitle": "选好各部件 → 实时算出均衡度评分",
     "lang_label": "语言",
@@ -773,6 +790,7 @@ const I18N = {
   },
   "zh-TW": {
     "_name": "繁體中文",
+    "site_views": "累計訪問",
     "title": "桌上型電腦均衡度檢測器",
     "subtitle": "選好各零件 → 即時算出均衡度評分",
     "lang_label": "語言",
@@ -912,6 +930,7 @@ const I18N = {
   },
   "en": {
     "_name": "English",
+    "site_views": "Total views",
     "title": "Desktop PC Balance Checker",
     "subtitle": "Pick your parts → get a live balance score",
     "lang_label": "Language",
@@ -1051,6 +1070,7 @@ const I18N = {
   },
   "ja": {
     "_name": "日本語",
+    "site_views": "累計訪問数",
     "title": "デスクトップPC バランス診断",
     "subtitle": "パーツを選ぶと → リアルタイムでバランススコアを算出",
     "lang_label": "言語",
@@ -1190,6 +1210,7 @@ const I18N = {
   },
   "ko": {
     "_name": "한국어",
+    "site_views": "누적 방문",
     "title": "데스크톱 PC 밸런스 체커",
     "subtitle": "부품을 선택하면 실시간으로 밸런스 점수를 계산합니다",
     "lang_label": "언어",
@@ -1329,6 +1350,7 @@ const I18N = {
   },
   "ru": {
     "_name": "Русский",
+    "site_views": "Всего просмотров",
     "title": "Проверка сбалансированности сборки ПК",
     "subtitle": "Выберите комплектующие → сразу получите оценку сбалансированности",
     "lang_label": "Язык",
@@ -1468,6 +1490,7 @@ const I18N = {
   },
   "es": {
     "_name": "Español",
+    "site_views": "Visitas totales",
     "title": "Comprobador de equilibrio para PC de escritorio",
     "subtitle": "Elige tus componentes → obtén una puntuación de equilibrio en directo",
     "lang_label": "Idioma",
@@ -1607,6 +1630,7 @@ const I18N = {
   },
   "pt-BR": {
     "_name": "Português (Brasil)",
+    "site_views": "Visitas totais",
     "title": "Verificador de equilíbrio para PC desktop",
     "subtitle": "Escolha suas peças → veja a nota de equilíbrio na hora",
     "lang_label": "Idioma",
@@ -1746,6 +1770,7 @@ const I18N = {
   },
   "pl": {
     "_name": "Polski",
+    "site_views": "Łączne odwiedzenia",
     "title": "Sprawdzacz balansu zestawu PC",
     "subtitle": "Wybierz podzespoły → od razu zobaczysz ocenę balansu",
     "lang_label": "Język",
@@ -1885,6 +1910,7 @@ const I18N = {
   },
   "de": {
     "_name": "Deutsch",
+    "site_views": "Gesamtaufrufe",
     "title": "Balance-Check für Desktop-PCs",
     "subtitle": "Teile auswählen → Balance-Wert wird live berechnet",
     "lang_label": "Sprache",
@@ -2024,6 +2050,7 @@ const I18N = {
   },
   "fr": {
     "_name": "Français",
+    "site_views": "Visites totales",
     "title": "Vérificateur d'équilibre pour PC de bureau",
     "subtitle": "Choisissez vos composants → obtenez immédiatement une note d'équilibre",
     "lang_label": "Langue",
@@ -2163,6 +2190,7 @@ const I18N = {
   },
   "tr": {
     "_name": "Türkçe",
+    "site_views": "Toplam görüntülenme",
     "title": "Masaüstü PC Denge Kontrolü",
     "subtitle": "Parçalarını seç → denge puanını anında gör",
     "lang_label": "Dil",
