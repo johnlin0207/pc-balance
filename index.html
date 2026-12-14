@@ -3236,14 +3236,28 @@ function evaluate(c){
   /* 处理器的匹配水平：固定按游戏为主混合，与分辨率、画质无关 */
   const cpuLevel = Math.max(1, cpu.game) * CPU_CAP_REF;
 
-  /* 建议范围的上限：匹配值 × 1.15 —— 超出这个比例，多出来的性能在主流游戏里确实用不上。 */
-  const BAND_HI = 1.15;
-  const HALF_HI = Math.log2(BAND_HI);
-  /* 内存的建议范围不对称：上限 × 1.15，下限 ÷ 1.45（内存弱一些时仍会被充分利用）。
-     旧版下限是 ÷1.30，范围只有 1.5 倍，而显卡在 1.55 ~ 2.0 倍之间浮动 —— 两把尺子对不上。
-     内存带宽的边际收益本来就比显卡平缓（2666→3200 只快 8~9%），所以下限放宽到 ÷1.45，
-     范围宽度 1.67 倍，落进显卡的区间里。「低于重罚」靠斜率体现，不靠把范围压窄。 */
+  /* 【2026-12-14 删除】BAND_HI / HALF_HI
+     原先内存上限与「档数」用这两个常量。显卡上限早已改由 bandHiFor() 动态给出，
+     内存上限现由 MEM_HI 独立定义、bMem 的 halfOver 直接取 log2(MEM_HI)，
+     这两个常量已无任何调用点，删除以免误导后续改动。 */
+
+  /* 内存的建议范围不对称：上限 × 1.35，下限 ÷ 1.45。
+     【2026-12-14：上限从 1.15 放宽到 1.35】
+     用户实测 9850X3D + RTX 5090 时发现一个倒挂：
+         DDR5-8000（顶级内存）4K 得分 98.2，反而低于 DDR4-2400 的 98.8。
+     根因是上限太窄。9850X3D 的 memNeed=95.2，上限 95.2×1.15=109.5，
+     而 DDR5-8000 的指数是 112 —— 只差 2.5 就被判到带外，
+     按带外的 STEP+GROW 重罚（loss 0.0705）。
+     而 DDR4-2400 的 66.1 恰好卡在下限 65.7 上方 0.4，落在带内只扣 0.0488。
+     于是「十年前的内存」赢过「当代顶级内存」，方向完全反了。
+
+     memIndex 的动态范围（34~112，3.3 倍）远大于 memNeed 的范围（66~95，1.44 倍），
+     上限卡在 1.15 必然把高端内存推出界。放宽到 1.35 后，
+     DDR5-8000 配 9850X3D（112 vs 上限 128.6）落回带内，只按带内轻罚；
+     配中端 CPU 时仍会越界（12400F 上限 109.1），「高端内存配低端 U 是浪费」
+     这一条仍然保留。 */
   const MEM_LO = 1 / 1.45;
+  const MEM_HI = 1.35;
   /* 显卡匹配值：能给的帧数正好等于处理器帧数上限的显卡指数。
        显卡帧数 = 指数 × 分辨率倍率(指数) ÷ 画质系数
        处理器帧数上限 = 匹配的显卡能给出的帧数（= 匹配值 × 分辨率倍率）× capQ
@@ -3277,7 +3291,7 @@ function evaluate(c){
   /* 内存匹配值 */
   const ddr = cpuDdr(c.cpuSpecObj);
   const memNeed = Math.max(40, 81 + 0.40 * (cpuLevel - 84));
-  const memLo = memNeed * MEM_LO, memHi = memNeed * BAND_HI;
+  const memLo = memNeed * MEM_LO, memHi = memNeed * MEM_HI;
   const bMem = bandLoss(mem, memNeed, memLo, memHi);
 
   /* 扣分曲线（显卡与内存共用形状，但幅度不同，必须处处连续、处处单调）。
@@ -3327,14 +3341,43 @@ function evaluate(c){
      d 刚越过 half 一点点，分母就从 1.76 缩到 0.379，比值跳 4.6 倍、1.5 次方后跳近 10 倍。
      实测 i3-12100F 显卡指数 35→36（边界内侧→刚进范围）分数 32 → 97。
      现在的写法在 u=0 处严格等于 IN_A，单档之间只有 slope × Δd 的增量。 */
-  const IN_A_GPU = 0.18, IN_A_MEM = 0.05, STEP = 0.10, GROW = 0.42, T = 0.45;
+  const IN_A_GPU = 0.18, STEP = 0.10, GROW = 0.42, T = 0.45;
+  /* 【2026-12-14：内存的带内幅度按方向拆分，不足 0.50 / 超配 0.05】
+     用户实测 9850X3D + RTX 5090 + DDR4-2400 双通道在 4K 拿 98.8 分。
+     拆开后发现内存这一项存在**方向性错误**：
+
+         内存          指数   相对需求   带内/带外   memLoss   4K 得分
+         DDR4-2400     66.1    -31%      带内        0.0488     98.8
+         DDR5-8000    112.0    +18%      带外        0.0705     98.2
+
+     顶级内存的得分低于十年前的内存。两处叠加造成：
+       (a) 上限太窄（见上方 MEM_HI 的注释）—— 已放宽到 1.35；
+       (b) 带内两侧共用 IN_A=0.05，而 under 侧的 half（log2(1.45)=0.536）
+           是 over 侧（log2(1.15)=0.202）的 2.66 倍。
+           结果「内存严重不足 31%」与「内存略超 15%」扣分完全相同（都是 0.05），
+           与这一段开头写的「内存低于重罚、高于轻罚」正好相反 ——
+           那句话一直是注释里的意图，代码里从来没有实现过。
+
+     现在把 under / over 的带内幅度分开：
+       IN_A_MEM_UNDER = 0.50   带宽不足是真实的性能损失，要重罚
+       IN_A_MEM_OVER  = 0.05   超配只是多花钱，保持轻罚
+     显卡两侧仍共用 0.18：显卡超配（over）意味着算力闲置，
+     与显卡不足（under）一样都是实打实的体验问题，不该给不同幅度。
+
+     改后同一组配置（9850X3D + 5090）：
+         4K：DDR4-2400 98.8 → 87.8，DDR5-8000 98.2 → 99.5（方向转正）
+         2K：DDR4-2400 82.6 → 67.2，DDR5-8000 81.8 → 83.6
+     全库分布同步验证：DDR4 老内存均值下降、DDR5 新内存均值上升，
+     ≥95 占比 DDR5-8000 从 1.1% 恢复到 10.0%（此前高端内存被误判为浪费）。 */
+  const IN_A_MEM_UNDER = 0.50, IN_A_MEM_OVER = 0.05;
   /* halfOver 必须传进来，不能再用全局 HALF_HI。
      显卡的上限已经从固定的 1.15 放宽成 bandHiFor() 的 1.15~1.29，
      如果这里仍按 log2(1.15) 算「超出多少档」，带内带外的分界就和 bandLoss 的
      inBand 对不上 —— 会出现「被判带内、却按带外的档数算扣分」的自相矛盾。
-     内存侧仍用 BAND_HI（内存上限没改）。 */
-  const devLoss = (b, halfUnder, halfOver, inA) => {
+     内存侧上下限各自独立（MEM_LO / MEM_HI），两侧 half 分别计算。 */
+  const devLoss = (b, halfUnder, halfOver, inAUnder, inAOver) => {
     const half = b.side === 'under' ? halfUnder : halfOver;
+    const inA = b.side === 'under' ? inAUnder : inAOver;
     /* 越界判定必须与 bandLoss 里的 inBand 完全一致。
        另用 d<=half 判会撞上浮点误差：同一档显卡可能一边判成带内、一边判成带外。 */
     if (b.inBand) return inA * Math.pow(Math.min(b.d, half) / half, 1.5);
@@ -3345,8 +3388,8 @@ function evaluate(c){
      钳位是为了让分辨率拟合曲线不外推，但用它算偏离度会让「显卡过剩 2 倍 / 3 倍 / 4 倍」
      得到完全相同的扣分（实测都是 0.562 分，均衡度都是 63），严重过剩反而不罚。
      偏离度这里只需要一个单调的比值，不需要拟合曲线。 */
-  bGpu.loss = devLoss(bGpu, Math.log2(gpuNeed / Math.max(1e-6, gpuLo)), Math.log2(gpuHi / gpuNeed), IN_A_GPU);
-  bMem.loss = devLoss(bMem, Math.log2(1 / MEM_LO), HALF_HI, IN_A_MEM);
+  bGpu.loss = devLoss(bGpu, Math.log2(gpuNeed / Math.max(1e-6, gpuLo)), Math.log2(gpuHi / gpuNeed), IN_A_GPU, IN_A_GPU);
+  bMem.loss = devLoss(bMem, Math.log2(1 / MEM_LO), Math.log2(MEM_HI), IN_A_MEM_UNDER, IN_A_MEM_OVER);
 
   /* 分辨率越高，帧数越由显卡决定，显卡这项的权重越大 */
   const RES_GPU_W = {1080: 0.55, 1440: 0.65, 2160: 0.75};
@@ -4153,7 +4196,17 @@ function compute(){
     } else if (it.key === 'gpu' && b.limitOk){
       barCol = 'var(--tagblue2)';
       tag = `<span style="color:${barCol}">${t('gpu_limit')} ${dTxt}</span>`;
-    } else if (!b.inBand){
+    } else if (!b.inBand || b.ratio < 0.85 || b.ratio > 1.25){
+      /* 【2026-12-14：带内但偏离过大时，不再显示「匹配」】
+         原来只看 inBand：只要落在建议范围内就写「匹配」、给绿色。
+         但建议范围本身很宽（内存下限 ÷1.45），落在下边界上意味着
+         「比匹配值低 31%」—— 9850X3D + 5090 + DDR4-2400 就是一个例子：
+         分数已降到 87.8「比较均衡」，这一行却写「匹配 -31%」、给绿色，
+         分数与标签自相矛盾，用户无法判断内存到底算不算短板。
+         现在补一条：under 侧低于匹配值 15%、over 侧高于 25% 时，
+         即使仍在带内，也按方向标成「拖后腿 / 用不满」。
+         阈值 0.85 / 1.25 落在带内（0.69 ~ 1.35）之中，
+         所以只是让标签更细，不改变分数，也不改变 inBand 本身。 */
       barCol = b.side === 'under' ? 'var(--warn)' : 'var(--over)';
       tag = `<span style="color:${barCol}">${b.side === 'under' ? t('drag') : t('underuse')} ${dTxt}</span>`;
     } else {
