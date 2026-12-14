@@ -354,6 +354,32 @@
   .gg .gv{text-align:right;font-variant-numeric:tabular-nums;font-weight:500;}
   .game-note{margin-top:10px;font-size:10.5px;color:var(--txt3);line-height:1.6;}
 </style>
+<!-- ========== 访问量统计（百度统计）==========
+     【为什么选它】服务器在国内，不受 GFW 影响。
+     Google Analytics / Umami Cloud / GoatCounter 的公共实例均在海外，
+     国内访客可能统计不到，或脚本加载缓慢拖慢页面。
+
+     【启用方法】
+     1. 打开 https://tongji.baidu.com/ 注册并「新增站点」，填入本站地址
+     2. 在「代码获取」里复制 hm.js 地址中 ? 后面的那串 32 位站点 ID
+     3. 填到下面的 BAIDU_TJ_ID，提交部署即生效
+     4. 数据在 百度统计 → 我的站点 → 对应站点 里查看（PV / UV / 访客来源等）
+
+     【容错】ID 为空时不发起任何请求；脚本异步加载、失败静默，
+     统计服务异常不影响页面本身的功能与加载速度。 -->
+<script>
+(function(){
+  var BAIDU_TJ_ID = '';   // ← 在此填入你的百度统计站点 ID
+  if (!BAIDU_TJ_ID) return;
+  window._hmt = window._hmt || [];
+  var hm = document.createElement('script');
+  hm.src = 'https://hm.baidu.com/hm.js?' + BAIDU_TJ_ID;
+  hm.async = true;
+  hm.onerror = function(){};
+  var s = document.getElementsByTagName('script')[0];
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
 </head>
 <body>
 <div class="wrap">
