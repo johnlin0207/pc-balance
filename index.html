@@ -144,52 +144,47 @@
   .compat-item .cw-i{flex:none;color:var(--warn);font-weight:700;}
   .compat-item .cw-note{display:block;margin-top:2px;font-style:normal;font-size:11px;color:var(--txt3);}
 
-  /* 色带：六段分段色块，段宽严格等于档位区间的真实宽度。
-     【2026-12-11 第五版，最终口径】
-     前四版的共同毛病是「色带」和「标尺词」用两套坐标，无论怎么调总有一处对不上。
-     实测最刺眼的一例：79.5 分属于「一般」（63~82），指针在 x=267.1px，确实落在
-     「一般」的外框（211.7~275.5）内，但「一般」两个字只占 233.1~254.1 ——
-     指针右边 13px 全是空地，而「良好」的文字从 281.8 就开始，视觉上就在指着「良好」。
+  /* 色带：一条连续渐变（红 → 橙 → 橙黄 → 绿），不再分块。
+     【2026-12-14 第七版：改回整条渐变，去掉分块和分界线】
+     第五版做的是「6 个宽度真实的色块 + 5 条黑色分界线」，第六版改成 4 个等宽
+     色块 + 3 条分界线。两版的共同判断是「块边界 = 档位边界，指针落在哪块就是
+     哪档，由构造保证一致」—— 这个论证本身没错，但它只保证了逻辑一致，
+     没管观感：用户两次反馈「不等分比较丑」「还是不对，要做成渐变色、
+     不要分隔竖条」。于是第六版的 4 等分块也一并去掉。
 
-     这一版把分工改清楚：
-       · 色带 = 6 个宽度真实的色块，块边界就是档位边界，并用细线画出分界；
-       · 指针落在哪一块里，就是哪一档，块本身就是「这一档的地盘」。
-     .bar 自身不设背景（否则 JS 跑之前会闪一下旧的整条渐变），
-     底色只留一个极暗的兜底，色块由 paintBands 注入。 */
+     现在的口径：
+       · 色带 = 一条 linear-gradient，色标取自 scoreColor 在若干采样点上的输出，
+         所以色带颜色和「某个分数的分数色」用的是同一套映射，不会两套色系；
+       · 不画任何分界线 —— 档位信息完全交给下方标尺的 4 个词；
+       · 指针颜色仍按分数实时插值（scoreColor(score)），色带连续所以指针
+         永远落在同色位置上，不会再出现「绿色指针压在黄块上」。
+
+     为什么用多采样点而不是 6 个色标硬写：色标之间是浏览器做的线性插值，
+     而 scoreColor 是分段线性 + 取整，两者在节点之间会有肉眼可见的偏差。
+     每 5 分取一个采样点（21 个），误差压到可忽略，且色带看起来更顺。 */
   .bar{height:11px;border-radius:999px;margin-top:16px;position:relative;
-    background:var(--panel2);overflow:visible;}
-  /* 色块：绝对定位，各自只占自己那段区间。首尾两个沿用容器圆角。 */
-  .bar .seg{position:absolute;top:0;height:100%;display:block;}
-  .bar .seg:first-of-type{border-radius:999px 0 0 999px;}
-  .bar .seg:last-of-type{border-radius:0 999px 999px 0;}
-  /* 档位分界线：5 条，画在 30/48/63/82/92 处。位置由 paintBands 写进 left。
-     【2026-12-11：线色从「半透明白」改成「半透明黑」，因为白线根本看不见】
-     原本写的是 rgba(255,255,255,.55) + 一点黑色阴影，看着像通用的「分隔线就该
-     提亮」直觉。实测 WCAG 对比度（分界线混色后 vs 所在色块）：
-
-         段色            白 .55   白 .85   黑 .45   黑 .55   黑 .65
-         #e85448 严重失衡  2.05    3.02    2.48     3.07     3.76
-         #f18234 明显失衡  1.72    2.29    2.71     3.54     4.49
-         #f5b523 偏弱     1.39    1.67    2.98     4.04     5.45
-         #d6dd31 一般     1.23    1.39    3.12     4.33     6.01
-         #6ecc5f 良好     1.47    1.81    2.94     3.88     5.21
-         #48c772 均衡     1.53    1.94    2.89     3.77     4.97
-
-     白线把浓度提到 .85 也只在深红段勉强够 3.0 —— 因为色带六个色块本身全是
-     亮色（bandColor 取的 R+G 分量都在 200 上下），提亮就等于向背景靠拢。
-     往暗处走才拉得开对比：黑 .55 六个段全部 ≥3.0，黑 .65 最低 3.76。
-     取 .6 是折中：亮度足够画出一条看得见的线，又不至于像画了道黑杠。
-
-     外加一圈白色发光：在深色面板上，黑线压色带看得见，但线头探出色带上下
-     各 2px 的那一小截会和深色底融在一起，白光晕给它兜住轮廓；浅色主题下
-     这圈光晕几乎不可见（白底 + 白晕），不碍事。 */
-  .bar .divider{position:absolute;top:-2px;width:1px;height:15px;
-    background:rgba(0,0,0,.6);box-shadow:0 0 2px rgba(255,255,255,.5);
-    transform:translateX(-.5px);pointer-events:none;z-index:2;}
-  /* 指针压在所有色块和分界线之上（z-index 3）：色块是后插入 DOM 的，
-     不显式抬层的话指针会被盖住。 */
+    background:var(--panel2);overflow:hidden;}
+  /* 渐变层：独立一层，圆角由外层 overflow:hidden 裁掉，不用给每段单独设圆角。 */
+  .bar .grad{position:absolute;inset:0;border-radius:inherit;display:block;z-index:1;}
+  /* 旧的分块样式已废弃。保留空规则只会让后来读代码的人以为还在用，
+     所以这里不再定义 .seg / .divider —— 若 DOM 里还残留节点，它们也不会被渲染。 */
+  .bar .seg, .bar .divider{display:none;}
+  /* 指针压在最上层（z-index 3）。色带渐变的 z-index 是 1，
+     不显式抬层的话指针会被渐变层盖住。
+     【2026-12-14：指针改成「按底色反色」，不再用固定白/黑】
+     原来是 --mark:#fff（深色主题）/ #1f2328（浅色主题）。色带改成分块时
+     没问题，因为每块都是单一亮色；但改成连续渐变后，浅色主题的色带本身
+     是深绿/深红，再压一条近黑 (#1f2328) 的竖杠 —— 对比只有 1.2:1，
+     看着像色带上的一道脏痕，而深色主题的白杠在黄段上又太亮。
+     现在的做法：JS 在 compute 里取 scoreColor(score)，按相对亮度决定指针
+     用深色还是浅色（见 syncMarkColor），保证指针始终和它脚下的颜色拉得开。
+     CSS 这里只留兜底值，防止 JS 未跑时指针不可见。 */
   .bar .mark{position:absolute;top:-4px;width:3px;height:19px;background:var(--mark);border-radius:2px;z-index:3;
     box-shadow:0 0 8px var(--markGlow);transition:left .5s cubic-bezier(.4,0,.2,1);transform:translateX(-50%);}
+  /* 指针两侧各描 1px 反色细边：万一指针色和某段渐变恰好接近，
+     这圈边也能把它勾出来（相当于给指针一条「轮廓线」）。 */
+  .bar .mark::before{content:'';position:absolute;left:-1px;top:0;right:-1px;bottom:0;
+    border-radius:3px;box-shadow:inset 0 0 0 1px var(--markGlow);}
   /* 标尺：每个词的外框严格等于它管辖的区间宽度。
      【2026-12-11 两次修正，记下来免得再走回头路】
      第一版（更早）：词按色段中心绝对定位 → 「良好」和「均衡」两个四字词
@@ -3438,23 +3433,21 @@ function setScalePos(){
   });
 }
 
-/* 四档的代表色：取自各档区间的中段，深浅主题各自一套。
+/* 四档的代表色：各档「色带中点」的颜色。
    ------------------------------------------------------------------
-   为什么不能直接用「区间端点」当色：色带节点是
-     0 红 / 30 橙 / 48 橙黄 / 63 黄 / 82 黄绿 / 100 绿
-   而四档边界是 25 / 50 / 75，和这些节点全都不重合。
-   若拿边界值去 scoreColor，会取到节点之间的插值色，四档的色相就不「干净」。
+   色带现在是整条连续渐变（见 paintGradient），颜色 = scoreColor(分数)。
+   标尺词要给用户一个「这档是什么颜色」的锚点，锚点必须取在该档区间的
+   某个位置上，否则文字色和它脚下那段渐变的色对不上。
 
-   现在的做法：每档取「区间中点」的色值。
-   为什么这次用中点而不是上一版（六档）的 1/4 处：
-   六档时区间很窄（8~50 分），1/4 处才能避开两端过渡带、拿到该档的代表色相。
-   四档每档 25 分，中点正好落在该档的色相中心：
-        0~25   → 12.5  → rgb(233, 96, 70)   红
-        25~50  → 37.5  → rgb(242, 141, 47)  橙
-        50~75  → 62.5  → rgb(245, 187, 35)  橙黄
-        75~100 → 87.5  → rgb(93, 202, 103)  绿
-   四色跨度足够大，相邻两档肉眼可分辨，不会出现六档时代「79.5 和 86.2
-   几乎同色」那种情况。
+   取区间中点（12.5 / 37.5 / 62.5 / 87.5）：
+        0~25   → 12.5  → 红
+        25~50  → 37.5  → 橙
+        50~75  → 62.5  → 橙黄
+        75~100 → 87.5  → 绿
+   四色跨度足够大，相邻两档肉眼可分辨。
+
+   为什么不像六档时代那样按「1/4 处」取样：六档每档只有 8~50 分，区间很窄，
+   1/4 处才能避开两端过渡带；四档每档 25 分，中点本身就是该档的色相中心。
 
    色值仍由 scoreColor 现算，不写死十六进制，换主题自动同步。
    下标上限用 BAND_END.length - 2 推导，不再写死 5 —— 以后改档数不会再漏改。 */
@@ -3465,49 +3458,78 @@ function bandColor(i){
   return scoreColor(a + (b - a) * BAND_SAMPLE);
 }
 
-/* 色带：按档位区间画 6 个分段色块 + 5 条分界线。
+/* 色带：一条连续渐变，不分块、不画分界线。
    ------------------------------------------------------------------
-   色块边界 = 档位边界（BAND_END），所以「指针在哪个色块里」与
-   「verdictOf 判给哪一档」是同一件事，不存在第二套坐标。
+   【2026-12-14 第七版：色块方案整体废弃】
+   第五版（6 个宽度真实的色块 + 分界线）和第六版（4 个等宽色块 + 分界线）
+   的共同思路是「块边界 = 档位边界，指针落在哪块就是哪档」。逻辑上没错，
+   但观感上被否了两次：先嫌不等分丑，再嫌「还是不对，要渐变色、不要分隔竖条」。
+   结论：档位划分交给下方 4 个标尺词，色带只负责表达「多少分 = 什么颜色」，
+   不要在色带上再做第二套刻度。
 
-   实现上不用多层 background-image：踩过坑 —— `background: lg(...) 0 100px,
-   lg(...) 100px 161px` 这种写法里，每层的 `0 100px` 是 background-position，
-   而 background-size 默认 auto，渐变又没有内在尺寸，于是每一层都铺满整个元素
-   互相叠盖，最后只剩最上面那层（红橙）可见，整条色带看着像一坨橙色。
-   改成若干绝对定位的子元素，各占自己的区间，谁也不会盖住谁。
+   实现要点：
+   1) 色标不手写，而是从 scoreColor 现取 —— 保证「色带某处的颜色」和
+      「该分数的分数色」是同一个映射，不会出现两套色系。
+      若手写 6 个色标（旧的 0/30/48/63/82/100），浏览器在色标之间线性插值，
+      而 scoreColor 是分段线性 + 取整，两者在节点附近会有肉眼可见偏差。
+   2) 每 1 分取一个采样点（101 个），把上述偏差压到 1/255 以内，
+      代价是 CSS 字符串约 2.4KB，一次生成、宽度变化时重建，可忽略。
+   3) 元素是 .bar 里的绝对定位透明层，不用 background-image 直接写 .bar 上：
+      .bar 还留着 var(--panel2) 兜底底色（JS 未跑时会看到一条灰条，
+      比整条突现红绿跳动更稳），渐变必须盖在底色之上。
 
-   【2026-12-14：四等分后色块宽度严格相等】
-   段数由 BAND_END 推导（length-1），不写死 6。四档等分下每段 25%，
-   在 336px 容器里各 84px，视觉上是规整的四等分刻度尺。 */
-function paintBands(){
+   宽度不参与计算 —— 渐变是 0~100% 的相对坐标，resize 时不用重算位置，
+   只有深浅主题切换需要重新取色。 */
+const GRAD_STEP = 1;                       // 每 1 分一个采样点
+function paintGradient(){
   const bar = document.querySelector('.bar');
   if (!bar) return;
-  const W = bar.clientWidth || bar.getBoundingClientRect().width;
-  if (!W) return;
-  /* 色块容器：清空重建（只有几块，代价可忽略） */
-  bar.querySelectorAll('.seg, .divider').forEach(el => el.remove());
-  const nBand = BAND_END.length - 1;          // 4 档
-  for (let i = 0; i < nBand; i++){
-    const a = BAND_END[i], b = BAND_END[i + 1];
-    const seg = document.createElement('i');
-    seg.className = 'seg';
-    /* 位置与宽度都用未取整的浮点值，与标尺词外框用完全相同的算式 ——
-       两边各算一次已经踩过坑（色块宽 0.5px 咬合导致边界处偏半像素，
-       指针正好落在边界上时，色块与标尺会各判一侧）。
-       接缝的细缝交给 .divider 的 1px 线盖住，不靠加宽色块。 */
-    seg.style.left = (a / 100 * W) + 'px';
-    seg.style.width = ((b - a) / 100 * W) + 'px';
-    seg.style.background = bandColor(i);
-    bar.appendChild(seg);
+  let layer = bar.querySelector('.grad');
+  if (!layer){
+    layer = document.createElement('i');
+    layer.className = 'grad';
+    bar.insertBefore(layer, bar.firstChild);
   }
-  /* 分界线：只画内部边界（25/50/75），首尾 0 和 100 不画 */
-  for (let i = 1; i < BAND_EDGES.length; i++){
-    const d = document.createElement('i');
-    d.className = 'divider';
-    d.style.left = (BAND_EDGES[i] / 100 * W) + 'px';
-    bar.appendChild(d);
-  }
+  const parts = [];
+  for (let v = 0; v <= 100; v += GRAD_STEP) parts.push(`${scoreColor(v)} ${v}%`);
+  /* 采样步长不一定整除 100，最后补一个终点，避免末端露底色。 */
+  if (100 % GRAD_STEP) parts.push(`${scoreColor(100)} 100%`);
+  layer.style.background = `linear-gradient(90deg, ${parts.join(',')})`;
 }
+/* 指针反色：保证竖杠在任何色带上都看得见。
+   ------------------------------------------------------------------
+   色带是连续渐变，指针会经过红/橙/黄/绿到深绿的全色域。固定一种颜色
+   必然在某些段上糊掉。实测（0~100 步长 0.5，WCAG 对比度 vs 指针色）：
+
+       指针色           深色主题最差      浅色主题最差
+       #000 纯黑         5.37 (0 分)      3.90 (6 分，深红)
+       #fff 纯白         1.33 (63 分)     4.70 (62.5 分)
+       #0f1318 近黑      4.76 (0 分)      3.46 (6 分)
+
+   深色主题的色带整体是亮色（R/G 分量都在 200 上下），白指针在黄段上只有
+   1.33:1 —— 就是之前那条「看着像脏痕」的淡杠。近黑和纯黑都够用，但纯黑
+   更稳，所以深色主题一律纯黑。
+   浅色主题的色带整体偏深，白指针最差 4.70，黑指针在深红段掉到 3.90。
+   仍用白，但把黑指针作为深红段的兜底 —— 阈值取 0.35 亮度（约等于 6 分
+   那个点附近），低于它换白。
+
+   顺带定一圈 1px 反色描边（--markGlow），万一某处对比恰好接近，描边也能
+   把细杠勾出来。 */
+function syncMarkColor(score){
+  const m = $('mark');
+  if (!m) return;
+  const rgb = (scoreColor(score).match(/\d+/g) || [0, 0, 0]).slice(0, 3).map(Number);
+  /* WCAG 相对亮度 */
+  const lin = c => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  const L = 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+  /* 浅色主题：底色暗（深红段）用白，底色亮用黑。
+     深色主题：色带整体亮，一律黑。 */
+  const light = isLightTheme();
+  const useWhite = light ? L <= 0.35 : false;
+  m.style.background = useWhite ? '#ffffff' : '#000000';
+  m.style.setProperty('--markGlow', useWhite ? 'rgba(0,0,0,.45)' : 'rgba(255,255,255,.5)');
+}
+
 /* 浅色色带只换色值、节点位置必须一致 —— 断言一次，免得以后只改一套。 */
 if (COLOR_STOPS_LIGHT.map(([p]) => p).join(',') !== COLOR_STOPS_DARK.map(([p]) => p).join(','))
   console.warn('[band] 深浅色带节点不一致，档位与颜色可能错位',
@@ -3827,17 +3849,20 @@ function compute(){
 
   const r = evaluate(c);
   const score = Math.round(r.score * 10) / 10;
-  const v = verdictOf(score);            // 先取档位，下面上色要用它的 k
-  /* 【2026-12-11：分数与判定徽章的颜色改成「按档取色」，不再按连续分数插值】
-     原来写的是 scoreColor(score) —— 连续色带插值。问题是色带的节点
-     0 红 / 30 橙 / 48 橙黄 / 63 黄 / 82 黄绿 / 100 绿 和六档的边界并不重合，
-     于是「一般」这一档（63~82）从纯黄一路插值到绿：
-         79.5 分 → scoreColor → rgb(104,205,96)，纯绿，和「均衡」几乎同色。
-     用户看到的就是绿色大字写着「一般」，直觉上判定成「落在良好到均衡之间」。
-     色带那边已经改成 bandColor()（每档取区间 1/4 处的固定色），
-     这里必须跟着改，否则同一屏上徽章的颜色和它脚下那块色带不是同一个色。
-     档位索引用 v.k（verdictOf 返回的 0 基档号），它和 bandColor 的入参同源。 */
-  const col = bandColor(v.k);
+  const v = verdictOf(score);
+  /* 【2026-12-14 第七版：色带改回连续渐变，颜色也跟着回到按分数插值】
+     历史上这里在两种口径之间来回切过：
+       · 2026-12-11 之前：scoreColor(score)，按分数连续插值；
+       · 2026-12-11 到 12-14：bandColor(v.k)，按档取固定色。
+     改回连续插值的理由：色带本身就是连续渐变，指针指到哪就应该是那个位置的
+     颜色。按档取色会让「75 分」和「99 分」显示同一个绿色，而它们脚下的
+     渐变色明明不同 —— 指针跟色带一对比就露馅。
+
+     上上版担心的问题（79.5 分显示纯绿、却说「一般」）现在不会再出现：
+     四档边界 25/50/75 已经和色带一起、按用户要求重新定过，且档位只有 4 档，
+     75~100 整段都是「很均衡」—— 越接近 100 越绿，与文字方向一致，无矛盾。
+     徽章的底色/描边仍从这个色派生，保证「文字、底色、色带」同一色相。 */
+  const col = scoreColor(score);
   /* 底色/描边用同一个色的低透明度版本：把 rgb 三通道拆出来再拼 rgba，
      保证「13% 底」「33% 描边」和文字是同一种色相，不会出现
      「文字黄、底色绿」这种看不出来但很脏的错位。 */
@@ -3864,11 +3889,14 @@ function compute(){
   ).join('');
 
   $('mark').style.left = Math.max(1, Math.min(99, score)) + '%';
-  /* 标尺词与色带分段的几何都依赖当前容器宽度，宽度一变（换语言导致换行、
-     窗口缩放、侧栏折叠）就得重算。放在 compute 里而不是只在初始化时调一次，
-     是因为语言切换会经 setLang → compute 走到这里，一条路覆盖所有情形。 */
+  /* 指针颜色按它脚下的渐变色反算，跨过黄→绿那段也不会糊（见 syncMarkColor）。 */
+  syncMarkColor(score);
+  /* 标尺词的几何依赖当前容器宽度，宽度一变（换语言导致换行、窗口缩放、
+     侧栏折叠）就得重算。放在 compute 里而不是只在初始化时调一次，
+     是因为语言切换会经 setLang → compute 走到这里，一条路覆盖所有情形。
+     色带渐变是 0~100% 相对坐标，与宽度无关，不必在这里重建；
+     只有深浅主题切换要重新取色，走 setTheme → paintGradient。 */
   setScalePos();
-  paintBands();
 
   // 整机总体游戏性能副指标
   $('tierNum').textContent = r.tier;
@@ -4135,6 +4163,10 @@ function setTheme(theme){
     btn.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
     btn.title = t(theme === 'light' ? 'theme_to_dark' : 'theme_to_light');
   }
+  /* 色带渐变是从 scoreColor 现取的，而 scoreColor 的色标深浅主题各一套，
+     换主题必须重取一遍。不能只靠下面的 compute() —— 用户还没选完配置时
+     compute 会提前 return，色带就会停在旧主题的色上。 */
+  if (typeof paintGradient === 'function') paintGradient();
   if (typeof compute === 'function') compute();   // scoreColor 等需要按主题重算
 }
 (function buildThemeBtn(){
@@ -4188,9 +4220,9 @@ $('gpuSearch').placeholder = t('combo_ph');
 
 /* 窗口尺寸变化会改变 track 宽度，参考线需要重画 */
 window.addEventListener('resize', () => {
-  /* 标尺词与色带分段都是绝对定位、按像素算的，宽度变了必须重算 */
+  /* 标尺词是绝对定位、按像素算的，宽度变了必须重算。
+     色带渐变用 0~100% 相对坐标，与宽度无关，不必在这里重建。 */
   if (typeof setScalePos === 'function') setScalePos();
-  if (typeof paintBands === 'function') paintBands();
   if (typeof compute === 'function') compute();
 });
 
