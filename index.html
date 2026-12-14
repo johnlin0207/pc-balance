@@ -3253,9 +3253,9 @@ function evaluate(c){
      改成 partLoss = sqrt(gl² + ml²)（把两项失衡看作二维向量的模长），
      任一项严重失衡都会直接体现，加权与保护都不再需要。
 
-     【唯一保留的特判：顶级显卡不判 under】
-     显卡已是库中最强（RTX 5090）时，「不够强」不成立 —— 它已没有升级空间。
-     这条与分辨率无关，物理意义明确，也是 4K 旗舰组合应当满分的依据。
+     【under 与 over 的判据不同】
+     over 按帧数比罚（算力闲置），under 按「实际帧数是否达标」罚（与 CPU 强弱无关）。
+     详见下方 FPS_TARGET 处的说明 —— 显卡瓶颈时 CPU 富余不是浪费。
 
      【need 仍然计算，但只用于显示】
      面板上的「CPU 要求 78~144（理想 120）」需要一个匹配值与建议范围。
@@ -3270,22 +3270,51 @@ function evaluate(c){
                * capQ * memFactor;
   const rGpu = gpuFps / Math.max(1e-6, cpuFps);
 
-  const A_GU = 0.20, P_GU = 1.2;    // 显卡不足：幅度与指数
-  const A_GO = 0.45, P_GO = 1.15;    // 显卡过剩：幅度与指数
+  const A_GU = 0.30, P_GU = 1.2;    // 显卡不足：幅度与指数
+  const A_GO = 0.40, P_GO = 1.1;    // 显卡过剩：幅度与指数
   const A_MU = 0.45, P_MU = 1.1;    // 内存不足
   const A_MO = 0.06, P_MO = 1.2;    // 内存过剩
-  const imbalance = (r, aU, pU, aO, pO) => {
-    const d = Math.abs(Math.log2(Math.max(1e-6, r)));
-    return r < 1 ? aU * Math.pow(d, pU) : aO * Math.pow(d, pO);
-  };
-  /* 顶级显卡不判 under（见上方说明） */
-  const gl = (c.gpu >= GPU_4K_BASE && rGpu < 1) ? 0 : imbalance(rGpu, A_GU, P_GU, A_GO, P_GO);
+  /* 【2026-12-14：under 与 over 用不同的判据】
+     随机盲测抓到一个根本性错误：同一张 RTX 4090 @4K，
+     R7 2700X 得 98.3，而 R7 9850X3D 只有 84.3 —— 帧数完全相同（115），
+     CPU 越强分数反而越低。
+
+     根因：under 侧原来也用 r = gpuFps/cpuFps 罚，CPU 越强 r 越小、罚越重。
+     但**显卡瓶颈时，帧数由显卡决定，CPU 的富余并不是浪费** ——
+     真正浪费的是「显卡有富余」（over，多花的钱买不到帧数）。
+     「CPU 没跑满」是绝大多数配置的常态，不构成缺陷。
+
+     所以：
+       over（r > 1，显卡过剩）：按 r 罚，CPU 限制了显卡，算力确实闲置。
+       under（r < 1，显卡瓶颈）：按「实际帧数是否达标」罚，
+         缺口 = log2(目标帧数 / 实际帧数)，与 CPU 强弱无关。
+         达标（est ≥ 100）则缺口为 0，不扣分。
+
+     这一改同时带来了两个结果：
+       · 4K 下强 CPU 不再被罚：2700X 与 9850X3D 配 4090 帧数相同，
+         现在分别为 98.1 与 100.0（强的更高），方向恢复正常。
+       · 原先「顶级显卡不判 under」的特判可以删掉 ——
+         5090 在 4K 的 est=148 > 目标，缺口自然为 0，无需特判。
+
+     【目标帧数 FPS_TARGET = 100】
+     取 100 帧作为「这套配置在该分辨率下是否够用」的统一参照，
+     与分辨率无关（4K 下 100 帧同样是流畅高刷）。
+     它是一个有明确体验含义的量，不是按配置类型枚举的开关。 */
+  const FPS_TARGET = 100;
+  const est = Math.min(gpuFps, cpuFps);
+  const gl = rGpu >= 1
+    ? A_GO * Math.pow(Math.log2(rGpu), P_GO)                          // 浪费：算力闲置
+    : A_GU * Math.pow(Math.max(0, Math.log2(FPS_TARGET / Math.max(1, est))), P_GU);  // 不足：帧数缺口
 
   /* 内存匹配值 */
   const ddr = cpuDdr(c.cpuSpecObj);
   const memNeed = Math.max(40, 81 + 0.40 * (cpuLevel - 84));
   const memLo = memNeed * MEM_LO, memHi = memNeed * MEM_HI;
   const rMem = mem / memNeed;
+  const imbalance = (r, aU, pU, aO, pO) => {
+    const d = Math.abs(Math.log2(Math.max(1e-6, r)));
+    return r < 1 ? aU * Math.pow(d, pU) : aO * Math.pow(d, pO);
+  };
   const ml = imbalance(rMem, A_MU, P_MU, A_MO, P_MO);
 
   /* 保留显示用的结构：side / ratio / inBand / limitOk 供面板标注与配色 */
