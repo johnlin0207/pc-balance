@@ -4411,25 +4411,23 @@ window.addEventListener('resize', () => {
   if (typeof compute === 'function') compute();
 });
 
-/* ---------- 初始化：先定主题，再按浏览器语言启动，最后载入默认配置 ---------- */
+/* ---------- 初始化：先定主题，再按浏览器语言启动，最后进入空状态 ---------- */
 setTheme(detectTheme());
 setLang(detectLang());
-/* 启动会载入下面这份默认配置（i5-13490F + RTX 3070 + DDR4-2666），
-   但 EMPTY 标志先被 fillSelect 的 sync() 尊重，输入框在用户动手前保持空白外观。
-   早先的注释写的是「启动不载入示例」，与这里实际调用 loadPreset 矛盾，已更正。
+/* 【2026-12-14：去掉默认配置】
+   启动不再预填示例（原先的 i5-13490F + RTX 3070 + DDR4-2666 已移除），
+   打开页面即为「请先选择配件」的空状态，所有型号由用户自己挑。
 
-   【必须先 fillSelect】隐藏的 <select> 是值存储，readConfig() 按 +sel.value 取型号。
-   早先靠「均衡示例」按钮间接触发填充；去掉它之后 select 里一个 option 都没有，
-   于是选型号时输入框显示正确、但 sel.value 是空字符串，
-   readConfig() 拿到的永远是 CPU_DB[brand][0]（第一个型号）—— 分数不随选择变化。 */
-loadPreset({
-  /* 调试用默认配置：i5-13490F + RTX 3070 + DDR4-2666（用户指定）。
-     注意这是 1080p 口径下的均衡组合；默认 2K 下显卡会显示偏弱约 30%。 */
-  cpuBrand:'intel', cpuName:'i5-13490F', gpuBrand:'nvidia', gpuName:'RTX 3070',
-  memGen:'ddr4', memFreq:2666, memChan:2, memSize:32,
-  bus:'pcie3', read:2400, write:1950, ssdSize:1024, res:'1440',
-  quality:'high'
-});
+   【仍必须先 fillSelect】隐藏的 <select> 是值存储，readConfig() 按 +sel.value 取型号。
+   若不先把选项填进去，用户选择时 readConfig() 会读到空值、分数不随选择变化。
+   所以：填充选项 → 清空可见输入框 → 空状态。
+   分辨率（2K）、画质（高）、通道（双）、容量（32GB）、硬盘（PCIe4）
+   这些通用默认值保留在 HTML 里，不属于「示例配置」，不动。 */
+fillSelect($('cpuModel'), CPU_DB[state.cpuBrand]);
+fillSelect($('gpuModel'), GPU_DB[state.gpuBrand]);
+$('cpuSearch').value = '';
+$('gpuSearch').value = '';
+renderEmpty();
 </script>
 </body>
 </html>
